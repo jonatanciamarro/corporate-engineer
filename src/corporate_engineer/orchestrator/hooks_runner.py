@@ -60,8 +60,16 @@ def generate_pre_invocation_hook_output(
             plan = anticipator.anticipate(last_user_input)
             agents = ",".join(plan.recommended_agents[:2]) or "architect"
             action = " ".join(plan.step_immediate_1.action.split())
+            rt_part = ""
+            if plan.adversarial_verdict and not plan.adversarial_verdict.bypassed:
+                rt_part = (
+                    f" {plan.dialectical_summary.split(' [', 1)[0]}"
+                    if plan.dialectical_summary
+                    else f" RT:{plan.adversarial_verdict.status.value}"
+                )
             summary = (
-                f"{header} {plan.target_domain.upper()}({plan.risk_level})[{agents}]: {action}"
+                f"{header} {plan.target_domain.upper()}({plan.risk_level})"
+                f"[{agents}]{rt_part}: {action}"
             )
         except Exception as exc:  # noqa: BLE001
             summary = f"{header} Active (fallback: {exc})"

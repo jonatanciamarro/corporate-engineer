@@ -14,8 +14,9 @@ Run inline by default, or delegate exploration to the Antigravity native `resear
 1. **Restate Requirements** - Clarify what needs to be built and check `state.md`
 2. **Refine Prompt Context** - Optionally ground scope with `.venv\Scripts\python -m corporate_engineer.cli prompt refine "<request>"` or `.venv\Scripts\python -m corporate_engineer.cli anticipate "<request>"`
 3. **Inspect Blast Radius & Symbols** - Use MCP tools `ast_symbols` and `blast_radius` (or `corporate-engineer index` / `blast-radius`)
-4. **Create Step Plan & ADR** - Break down implementation into Shift-Left TDD phases, trade-offs, STRIDE threats, and Pydantic v2 `_FrozenDTO` contracts
-5. **Wait for Confirmation (Gate 1)** - MUST receive user approval before proceeding
+4. **Run Adversarial Red Team & Transcendence (`MEDIUM`/`HIGH` Risk)** - Invoke MCP tool `dialectic` (or `corporate-engineer dialectic "<plan>"`) to stress-test concurrency, SPOF/rollback, MCP privileges, timeouts, and data integrity, capturing structural invariants and `chaos_matrix` scenarios
+5. **Create Step Plan & ADR** - Break down implementation into Shift-Left TDD phases (including Chaos Matrix negative tests), trade-offs, STRIDE threats, and Pydantic v2 `_FrozenDTO` contracts
+6. **Wait for Confirmation (Gate 1)** - MUST receive user approval before proceeding
 
 ## When to Use
 

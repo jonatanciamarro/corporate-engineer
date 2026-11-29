@@ -46,7 +46,7 @@ O orquestrador seleciona automaticamente a menor combinação efetiva de recurso
 |---|---|---|---|
 | **Exploração Read-Only de Código** | Subagente nativo `research` | Tools MCP `ast_symbols`, `blast_radius`; CLI `index` | Evidências exatas com caminhos e símbolos verificados |
 | **Nova Feature Corporativa** | Skill `corp-pipeline` | Subagentes `research` / `self` / `swarm` com personas `.agents/agents/` | Gate 1 (ADR + Plano), TDD (`RED→GREEN`), Gate 2 |
-| **Arquitetura & Contratos DTO** | Subagente `self` (`architect.md`) | Skills `grill-me_v2`, `plan_v2`, `api-design` | ADR em `docs/adr/` e `_FrozenDTO` em `models.py` |
+| **Arquitetura & Contratos DTO** | Subagente `self` (`architect.md`) | Skills `grill-me_v2`, `plan_v2`, `api-design`; MCP `dialectic` (`MEDIUM`/`HIGH`) | ADR em `docs/adr/`, `_FrozenDTO` em `models.py` e Chaos Matrix |
 | **Implementação & Testes TDD** | Subagente `self` (`tdd-guide.md`) | Skills `tdd-workflow`, `python-testing`; MCP `surgical_tests_plan` | Teste `RED` inicial, `GREEN`, cobertura `>=80%` |
 | **Revisão de Código & Padrões** | Subagente `self` (`code-reviewer.md`, `python-reviewer.md`) | MCP `eval_scorecard`; skill `python-patterns` | `ruff check .`, `ruff format --check .`, `mypy .` |
 | **Auditoria de Segurança & OWASP** | Subagente `self` (`security-reviewer.md`) | MCP `secret_scan`, `audit_wiring`; `secret_scanner.py` | 0 segredos expostos, confinamento de caminho, `shell=False` |

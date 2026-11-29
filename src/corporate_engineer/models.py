@@ -537,6 +537,14 @@ class AnticipationPlan(_FrozenDTO):
     structured_metaprompt: str = Field(
         default="", description="Refined metaprompt guidance for LLM execution"
     )
+    adversarial_verdict: "AdversarialVerdict | None" = Field(
+        default=None,
+        description="Optional Red Team + Transcendence verdict for medium/high risk tasks",
+    )
+    dialectical_summary: str = Field(
+        default="",
+        description="Compact dialectical hardening and chaos summary for hooks and plans",
+    )
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
@@ -645,6 +653,9 @@ class AdversarialVerdict(_FrozenDTO):
     bypassed: bool = Field(default=False, description="Whether the loop was bypassed via fast-path")
     bypass_reason: str = Field(default="", description="Reason for bypass")
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
+AnticipationPlan.model_rebuild()
 
 
 class DialecticalLoopResult(_FrozenDTO):

@@ -11,17 +11,17 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `feat/IMP-0040-p3-frozen-dtos-and-skills-curation` | 🟢 Baseada em `7277aeb` (Onda `IMP-0042` / `ADR-036` em execução) |
+| **Branch Ativa** | `feat/IMP-0043-preinvocation-redteam` | 🟢 Baseada em `main` (`4a652e2`, pós-merge do PR #40); implementando `IMP-0043` / `ADR-037` |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ambiente virtual ativo (`--system-site-packages` + `.pth` apontando para `src/`) |
 | **Armazenamento Total** | 🟢 **74.6 GB Livres (Multi-Disco)** | C: 20.77 GB, D: 17.85 GB, E: 35.99 GB, F: 24.49 GB (+27.9 GB recuperados) |
-| **Testes (Pytest + Hypothesis)** | 🟢 **436/436 PASS** | `IMP-0042` concluído em 239.31s (`test_mcp_server_and_plugin.py` + `test_runtime_honesty_and_wiring.py` + `test_concurrency_thread_safety.py` incluídos) |
-| **Linter & Formatação (Ruff)** | 🟢 **0 Erros** | Validação limpa com Ruff (188 arquivos formatados — `IMP-0042`) |
-| **Tipagem Estática (Mypy)** | 🟢 **0 Erros** | 108 arquivos fonte validados estritamente (`IMP-0042`) |
+| **Testes (Pytest + Hypothesis)** | 🟢 **443/443 PASS** | `IMP-0043` concluído em 67.40s (`tests/test_preinvocation_redteam_and_mcp_dialectic.py` + suíte completa) |
+| **Linter & Formatação (Ruff)** | 🟢 **0 Erros** | Validação limpa com Ruff (191 arquivos formatados — `IMP-0043`) |
+| **Tipagem Estática (Mypy)** | 🟢 **0 Erros** | 109 arquivos fonte validados estritamente (`IMP-0043`) |
 | **Scanner de Segredos** | 🟢 **0 Vazamentos** | Validado por `.agents/skills/corp-pipeline/scripts/secret_scanner.py` e `CanonicalSecretScanner` |
-| **Wiring & Scorecard EDD** | 🟢 **100% Wired** | `audit --wiring` 49/49 módulos conectados (`PASS`); 6 ferramentas MCP (`blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`) |
+| **Wiring & Scorecard EDD** | 🟢 **100% Wired** | `audit --wiring` (`PASS`); 7 ferramentas MCP read/audit (`blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`, `dialectic`) |
 | **Orquestrador Central** | 🟢 **Corp-Pipeline Always-On Ativo** | Frontmatter `trigger: always_on` ativo em `.agents/rules/corp-pipeline-orchestrator.md` |
-| **Registros de Capacidades** | 🟢 **7 Registros Canônicos** | `.agents/orchestration/` (`IMP-0034`–`IMP-0042` `IMPLEMENTED`; curadoria `21 DAILY / 310 LIBRARY`) |
-| **Lifecycle Hooks & MCP** | 🟢 **5 Hooks + Plugin MCP Workspace** | `.agents/hooks.json` (`run_hook.py`) & `.agents/plugins/corporate-engineer/` (`IMP-0042` ✅) |
+| **Registros de Capacidades** | 🟢 **7 Registros Canônicos** | `.agents/orchestration/` (`IMP-0034`–`IMP-0043` `IMPLEMENTED`; curadoria `21 DAILY / 310 LIBRARY`) |
+| **Lifecycle Hooks & MCP** | 🟢 **5 Hooks + Plugin MCP Workspace** | `.agents/hooks.json` (`run_hook.py`) & `.agents/plugins/corporate-engineer/` (`IMP-0042` / `IMP-0043` ✅) |
 
 ---
 
@@ -29,7 +29,14 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-### Onda Ativa ✅ — `IMP-0042` / `ADR-036` (Runtime Alignment, MCP Server Nativo & Honestidade CLI) — **IMPLEMENTADO**:
+### Onda Ativa ✅ — `IMP-0043` / `ADR-037` (Red Team + Transcendência no `PreInvocation`, Planejamento `MEDIUM`/`HIGH` & Tool MCP `dialectic`) — **IMPLEMENTADO**:
+- **PreInvocation & ProactiveAnticipator**: `ProactiveAnticipator.anticipate()` (`anticipator.py`) e `hooks_runner.generate_pre_invocation_hook_output()` (`hooks_runner.py`) executam automaticamente o `AdversarialLoopCoordinator` (Fases 1.5 → 1.6 → 1.7) para tarefas `MEDIUM`/`HIGH` (mantendo fast-path `LOW` e teto `<= 300` chars no turno 1).
+- **Contratos DTO (`models.py`)**: `AnticipationPlan` recebeu campos congelados opcionais `adversarial_verdict` e `dialectical_summary`.
+- **MCP Server (`mcp/server.py`)**: exposta a 7ª ferramenta read-only `dialectic` (`mutating=False`) retornando `RedTeamAttackReport`, `TranscendencePlan` e `chaos_matrix`.
+- **Protocolo de Planejamento (`.agents/`)**: [corp-pipeline-orchestrator.md](.agents/rules/corp-pipeline-orchestrator.md), [plan.md](.agents/workflows/plan.md) e [plan_v2/SKILL.md](.agents/skills/plan_v2/SKILL.md) acoplados para exigir `dialectic` em tarefas `MEDIUM`/`HIGH` antes do Gate 1.
+- **Pre-Flight**: **443/443 PASS** (67.40s), 0 erros Ruff (191 arquivos), 0 erros Mypy (109 arquivos), 0 secrets, `audit --wiring` PASS.
+
+### Onda `IMP-0042` / `ADR-036` (Runtime Alignment, MCP Server Nativo & Honestidade CLI) — **MERGED (`PR #40` base)**:
 - **`CorporateEngineerMCPServer`** (`mcp serve`): servidor stdio JSON-RPC 2.0 com 6 ferramentas (`blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`), `protocolVersion="2024-11-05"`, `allow_mutations=False`; plugin declarado em `.agents/plugins/corporate-engineer/{plugin.json,mcp_config.json}`.
 - **Honestidade de Execução**: `run_pipeline(dry_run=False, code_executor=None)` retorna `SIMULATED_NO_EXECUTOR` (bloqueia `DELIVER`, `exit 1`); `dry_run=True` sinaliza `is_simulated=True`; `SwarmCoordinator` marca papéis não implementados como `SKIPPED`; `fallback_reason` em `SystemOneReport`; `dubious ownership` git tratado sem cascata.
 - **Hooks Enxutos**: `session_start.py` ≤600 chars via parsing regex de `state.md` (sem subprocessos `git`); `proactive_advisor.py` short-circuit `{}` em `invocationNum > 1`; `.agents/hooks.json` fallback `py → python3 → python` via `cmd /c`, `timeout: 15`.
@@ -67,9 +74,9 @@
 
 ## 4. Próximos Passos Imediatos
 
-1. `[x]` ~~Finalizar implementação `IMP-0042`~~ — **IMPLEMENTADO** (Pre-Flight: **436/436 PASS**, wiring 49/49, MCP 6 tools, 0 erros Ruff/Mypy/Secrets).
-2. `[ ]` Executar Gate 2: `git push -u origin feat/IMP-0040-p3-frozen-dtos-and-skills-curation` e abrir PR via link de [docs/pull_requests/PR-CORP-042.md](docs/pull_requests/PR-CORP-042.md).
-3. `[ ]` Validar carregamento de `.agents/hooks.json` e plugin MCP em **Trusted Workspace** no Antigravity após merge.
+1. `[x]` ~~Implementar `IMP-0043` / `ADR-037` (Red Team + Transcendência no `PreInvocation`, planejamento `MEDIUM`/`HIGH` e tool MCP `dialectic`)~~ — **IMPLEMENTADO** (**443/443 PASS**).
+2. `[ ]` Executar Gate 2: commit + `git push -u origin feat/IMP-0043-preinvocation-redteam` e abrir PR para `main`.
+3. `[ ]` Integrar os ajustes pendentes da branch `fix/IMP-0042-plugin-mcp-cwd-and-governance` (`launch_mcp.py`, `assets/logo.svg`) caso ainda não tenham sido mergeados na `main`.
 
 ---
 
@@ -79,6 +86,7 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2026-11-29T01:05:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0043`) | Implementação `IMP-0043` / `ADR-037` na branch `feat/IMP-0043-preinvocation-redteam`: `AdversarialLoopCoordinator` acoplado ao `ProactiveAnticipator` e `PreInvocation` (`<= 300` chars) para risco `MEDIUM`/`HIGH`, ferramenta MCP read-only `dialectic`, atualização de `corp-pipeline-orchestrator.md`/`plan.md`/`plan_v2`; Pre-Flight **443/443 PASS** (67.40s), 0 erros Ruff/Mypy/Secrets, `audit --wiring` PASS. |
 | `2026-11-27T21:57:00-03:00` | `agents-cleaner` (`IMP-0042` Swarm — Turnover Final) | Métricas finais do Pre-Flight registradas: **436/436 PASS** (239.31s), 0 erros Ruff (188 arquivos), 0 erros Mypy (108 arquivos), 0 secrets, `audit --wiring` 49/49, MCP handshake `RC=0` / 6 tools. `IMP-0042` marcado `IMPLEMENTED` em `improvement-backlog.md`; `docs/pull_requests/PR-CORP-042.md` criado; Trilha 7 do roadmap marcada `[x]`. |
 | `2026-11-27T21:15:00-03:00` | `agents-cleaner` (`IMP-0042` Swarm) | Compactação do `state.md` (`90,7 KB` → `<12 KB`) movendo sessões de `IMP-0035` e anteriores para `docs/history/state_archive_v1.md`; atualização de `session_start.py` (`<=600` chars), `proactive_advisor.py`, `.agents/hooks.json`, `.agents/workflows/`, `.agents/rules/corp-pipeline-orchestrator.md` e `.agents/orchestration/*-registry.md` conforme `ADR-036`. |
 | `2026-11-27T19:49:00-03:00` | Corp-Pipeline Master Orchestrator (Swarm P3) | Onda P3 (`IMP-0040` + `IMP-0041` / `ADR-035`): `_FrozenDTO` em 55 modelos Pydantic v2, migração para `model_copy(update=...)`, curadoria `21 DAILY / 310 LIBRARY`. Pre-Flight: **409/409 PASS** (127.40s), 0 erros Ruff/Mypy/Secret Scan, `audit --wiring` PASS (`48/48`), consenso `APPROVED` (`92.34/100 Grade A`). |

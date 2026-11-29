@@ -44,8 +44,8 @@ Especificação formal das interfaces e estruturas de dados antes de qualquer c�
 - DTOs de Entrada e Saída (Pydantic / TypeScript / Go structs / Dataclasses).
 - Mapeamento explícito de códigos de status de erro e payloads de exceção.
 
-### 4. Modelagem de Ameaças & Segurança (STRIDE / OWASP)
-Análise preventiva de vetores de ataque:
+### 4. Modelagem de Ameaças, Red Team & Transcendência (STRIDE / Dialectic)
+Análise preventiva de vetores de ataque (para tarefas de risco `MEDIUM`/`HIGH`, executar obrigatoriamente a ferramenta MCP `dialectic` ou `corporate-engineer dialectic` antes do Gate 1 e incorporar as invariantes estruturais e a `chaos_matrix` no roteiro TDD):
 - **Spoofing**: Como a identidade e autenticação são asseguradas?
 - **Tampering**: Como a integridade dos dados e payloads é garantida?
 - **Repudiation**: Logs de auditoria são gerados para ações críticas?

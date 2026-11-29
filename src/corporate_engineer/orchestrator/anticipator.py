@@ -8,9 +8,29 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from corporate_engineer.models import AnticipationPlan, AnticipationStep
+from corporate_engineer.models import (
+    AdversarialVerdict,
+    AnticipationPlan,
+    AnticipationStep,
+    DialecticalLoopResult,
+)
+from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
 from corporate_engineer.prompt.refiner import ContextAwarePromptRefiner
 from corporate_engineer.system_one.router import SystemOneRouter
+
+_MEDIUM_RISK_KEYWORDS: tuple[str, ...] = (
+    "concorr",
+    "thread",
+    "race condition",
+    "deadlock",
+    "rollback",
+    "fallback",
+    "circuit breaker",
+    "timeout",
+    "arquitetura",
+    "red team",
+    "transcend",
+)
 
 
 class ProactiveAnticipator:
@@ -20,6 +40,7 @@ class ProactiveAnticipator:
         self.workspace_path = Path(workspace_path) if workspace_path else Path.cwd()
         self.refiner = ContextAwarePromptRefiner(workspace_path=self.workspace_path)
         self.router = SystemOneRouter()
+        self.adversarial = AdversarialLoopCoordinator()
 
     def anticipate(self, prompt: str) -> AnticipationPlan:
         """Analisa a intenção e gera um plano antecipatório completo de 2 passos."""
@@ -62,7 +83,11 @@ class ProactiveAnticipator:
             k in prompt_lower for k in ["auth", "security", "token", "delete", "drop", "mutation"]
         ):
             risk_level = "HIGH"
-        elif len(spec.affected_modules) > 1 or domain in ["orchestrator", "mcp"]:
+        elif (
+            len(spec.affected_modules) > 1
+            or domain in ["orchestrator", "mcp"]
+            or any(k in prompt_lower for k in _MEDIUM_RISK_KEYWORDS)
+        ):
             risk_level = "MEDIUM"
 
         # 4. Síntese dos Passos
@@ -126,6 +151,17 @@ class ProactiveAnticipator:
 
         blast_radius = spec.affected_modules if spec.affected_modules else target_impl_files
 
+        adversarial_verdict: AdversarialVerdict | None = None
+        dialectical_summary = ""
+        if risk_level in ("MEDIUM", "HIGH"):
+            dialectical_res = self._run_dialectical_stress_test(
+                prompt=prompt,
+                metaprompt=spec.metaprompt,
+                risk_level=risk_level,
+            )
+            adversarial_verdict = dialectical_res.verdict
+            dialectical_summary = self._format_dialectical_summary(dialectical_res)
+
         return AnticipationPlan(
             raw_prompt=prompt,
             target_domain=domain,
@@ -135,7 +171,36 @@ class ProactiveAnticipator:
             step_subsequent_2=step2,
             blast_radius_estimate=blast_radius,
             structured_metaprompt=spec.metaprompt,
+            adversarial_verdict=adversarial_verdict,
+            dialectical_summary=dialectical_summary,
         )
+
+    def _run_dialectical_stress_test(
+        self,
+        prompt: str,
+        metaprompt: str,
+        risk_level: str,
+    ) -> DialecticalLoopResult:
+        """Execute Red Team + Architecture Transcendence on medium/high risk tasks."""
+        combined_text = f"{prompt}\n{metaprompt}".strip()
+        return self.adversarial.run_dialectical_loop(
+            plan_id="ANTICIPATOR",
+            plan_text=combined_text,
+            risk_level=risk_level,
+        )
+
+    @staticmethod
+    def _format_dialectical_summary(result: DialecticalLoopResult) -> str:
+        """Build a concise single-line dialectical summary for hooks and plans."""
+        if result.verdict.bypassed:
+            return "RT:BYPASSED"
+        vulns = result.initial_attack.total_vulnerabilities
+        chaos = len(result.verdict.chaos_matrix)
+        status = result.verdict.status.value
+        hardening = ""
+        if result.transcendence and result.transcendence.hardenings:
+            hardening = f" [{result.transcendence.hardenings[0].transcendence_strategy}]"
+        return f"RT:{status}(v={vulns},c={chaos}){hardening}"
 
     def format_markdown(self, plan: AnticipationPlan) -> str:
         """Formata o plano antecipatório em um bloco markdown executivo e sagaz."""
@@ -175,5 +240,18 @@ class ProactiveAnticipator:
         if plan.step_subsequent_2.target_files:
             targets2 = ", ".join(f"`{f}`" for f in plan.step_subsequent_2.target_files)
             lines.append(f"  - **Arquivos-Alvo**: {targets2}")
+
+        if plan.adversarial_verdict and not plan.adversarial_verdict.bypassed:
+            lines.extend(
+                [
+                    "",
+                    "⚔️ **Loop Dialético (Red Team 1.5 → Transcendência 1.6 → Verificação 1.7)**:",
+                    (
+                        f"  - **Veredito**: `{plan.adversarial_verdict.status.value}` "
+                        f"({plan.dialectical_summary})"
+                    ),
+                    f"  - **Chaos Tests Obrigatórios**: {len(plan.adversarial_verdict.chaos_matrix)}",
+                ]
+            )
 
         return "\n".join(lines)

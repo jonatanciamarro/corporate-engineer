@@ -546,11 +546,12 @@ def test_workspace_plugin_manifests_valid_and_least_privilege() -> None:
     assert "--allow-mutations" not in args
 
 
-def _resolve_mcp_command(cmd: str) -> str:
+def _resolve_mcp_command(cmd: str, *, os_name: str | None = None) -> str:
     """Resolve MCP command from PLUGIN_DIR, PATH, or Python launcher fallbacks."""
     import os
     import shutil
 
+    active_os = os.name if os_name is None else os_name
     local_bin = PLUGIN_DIR / cmd
     if local_bin.is_file():
         return str(local_bin)
@@ -558,7 +559,7 @@ def _resolve_mcp_command(cmd: str) -> str:
     if resolved is not None:
         return resolved
     if cmd in {"python", "python3"}:
-        if os.name == "nt":
+        if active_os == "nt":
             py_launcher = shutil.which("py")
             if py_launcher is not None:
                 return py_launcher
@@ -626,19 +627,20 @@ def test_resolve_mcp_command_fallback_without_python_on_path(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """IMP-0044: Resolve python fallback (py / sys.executable) when PATH lacks python."""
-    import os
     import shutil
     from pathlib import PureWindowsPath
 
-    monkeypatch.setattr(os, "name", "nt")
     monkeypatch.setattr(
         shutil, "which", lambda name: "C:\\Windows\\py.exe" if name == "py" else None
     )
-    resolved = _resolve_mcp_command("python")
+    resolved = _resolve_mcp_command("python", os_name="nt")
     assert PureWindowsPath(resolved).name.lower().startswith("py")
 
+    resolved_posix = _resolve_mcp_command("python", os_name="posix")
+    assert Path(resolved_posix) == Path(sys.executable)
+
     monkeypatch.setattr(shutil, "which", lambda _name: None)
-    resolved_sys = _resolve_mcp_command("python")
+    resolved_sys = _resolve_mcp_command("python", os_name="nt")
     assert Path(resolved_sys) == Path(sys.executable)
 
     with pytest.raises(AssertionError, match="MCP command not resolvable"):

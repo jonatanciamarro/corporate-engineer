@@ -11,16 +11,16 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `feat/IMP-0043-preinvocation-redteam` | 🟢 Baseada em `main` (`2e51c85`, pós-merge dos PRs #40 e #41); implementando `IMP-0043` / `ADR-037` |
+| **Branch Ativa** | `fix/IMP-0044-mcp-python-path-fallback` | 🟢 Baseada em `main` (`94b4525`, pós-PR #42); implementando `IMP-0044` |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ambiente virtual ativo (`--system-site-packages` + `.pth` apontando para `src/`) |
 | **Armazenamento Total** | 🟢 **74.6 GB Livres (Multi-Disco)** | C: 20.77 GB, D: 17.85 GB, E: 35.99 GB, F: 24.49 GB (+27.9 GB recuperados) |
-| **Testes (Pytest + Hypothesis)** | 🟢 **444/444 PASS** | `IMP-0043` (`tests/test_preinvocation_redteam_and_mcp_dialectic.py` + `test_mcp_server_and_plugin.py` + suíte completa) |
-| **Linter & Formatação (Ruff)** | 🟢 **0 Erros** | Validação limpa com Ruff (191 arquivos formatados — `IMP-0043`) |
-| **Tipagem Estática (Mypy)** | 🟢 **0 Erros** | 109 arquivos fonte validados estritamente (`IMP-0043`) |
+| **Testes (Pytest + Hypothesis)** | 🟢 **446/446 PASS** | `69.19s` via `.venv\Scripts\pytest -q` direto (`IMP-0044` + `os_name` explícito sem mutar `os.name` global) |
+| **Linter & Formatação (Ruff)** | 🟢 **0 Erros** | Validação limpa com Ruff (194 arquivos formatados — `IMP-0044`) |
+| **Tipagem Estática (Mypy)** | 🟢 **0 Erros** | 109 arquivos fonte validados estritamente (`IMP-0044`) |
 | **Scanner de Segredos** | 🟢 **0 Vazamentos** | Validado por `.agents/skills/corp-pipeline/scripts/secret_scanner.py` e `CanonicalSecretScanner` |
 | **Wiring & Scorecard EDD** | 🟢 **100% Wired** | `audit --wiring` (`PASS`); 7 ferramentas MCP read/audit (`blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`, `dialectic`) |
 | **Orquestrador Central** | 🟢 **Corp-Pipeline Always-On Ativo** | Frontmatter `trigger: always_on` ativo em `.agents/rules/corp-pipeline-orchestrator.md` |
-| **Registros de Capacidades** | 🟢 **7 Registros Canônicos** | `.agents/orchestration/` (`IMP-0001`–`IMP-0042` `VERIFIED`, `IMP-0043` `IMPLEMENTED`; curadoria `21 DAILY / 310 LIBRARY`) |
+| **Registros de Capacidades** | 🟢 **7 Registros Canônicos** | `.agents/orchestration/` (`IMP-0001`–`IMP-0043` `VERIFIED`, `IMP-0044` `IMPLEMENTED`; curadoria `21 DAILY / 310 LIBRARY`) |
 | **Lifecycle Hooks & MCP** | 🟢 **5 Hooks + Plugin MCP Workspace** | `.agents/hooks.json` (`5` hooks `rc=0`) & `.agents/plugins/corporate-engineer/` (`launch_mcp.py` + `logo.svg`, `IMP-0042` / `IMP-0043` ✅) |
 
 ---
@@ -29,12 +29,17 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-### Onda Ativa ✅ — `IMP-0043` / `ADR-037` (Red Team + Transcendência no `PreInvocation`, Planejamento `MEDIUM`/`HIGH` & Tool MCP `dialectic`) — **IMPLEMENTADO**:
+### Onda Ativa ✅ — `IMP-0044` (Fallback `python` no `PATH` & Injeção `.venv` em `launch_mcp.py`) — **IMPLEMENTADO**:
+- **Launcher MCP (`.agents/plugins/corporate-engineer/launch_mcp.py`)**: extraído `build_child_env()` para prepender `target_python.parent` (`.venv/Scripts` ou `.venv/bin`) ao `PATH` dos subprocessos do servidor MCP, mantendo `PYTHONPATH` e `PYTHONUNBUFFERED`.
+- **Resolução Cross-Environment (`tests/test_mcp_server_and_plugin.py`)**: adicionado `_resolve_mcp_command()` (fallback para `py` no Windows e `sys.executable` quando `python` não está no `PATH` global) + 2 novos testes Shift-Left TDD (`test_resolve_mcp_command_fallback_without_python_on_path` e `test_launch_mcp_injects_venv_bin_into_child_path`).
+- **Pre-Flight na branch**: **446/446 PASS** (`66.34s` executando `.venv\Scripts\pytest -q` diretamente), 0 erros Ruff (193 arquivos), 0 erros Mypy (109 arquivos), 0 secrets, `audit --wiring` PASS.
+
+### Onda Concluída ✅ — `IMP-0043` / `ADR-037` (Red Team + Transcendência no `PreInvocation`, Planejamento `MEDIUM`/`HIGH` & Tool MCP `dialectic`) — **VERIFIED (MERGED `PR #42`)**:
 - **PreInvocation & ProactiveAnticipator**: `ProactiveAnticipator.anticipate()` (`anticipator.py`) e `hooks_runner.generate_pre_invocation_hook_output()` (`hooks_runner.py`) executam automaticamente o `AdversarialLoopCoordinator` (Fases 1.5 → 1.6 → 1.7) para tarefas `MEDIUM`/`HIGH` (mantendo fast-path `LOW` e teto `<= 300` chars no turno 1).
 - **Contratos DTO (`models.py`)**: `AnticipationPlan` recebeu campos congelados opcionais `adversarial_verdict` e `dialectical_summary`.
 - **MCP Server (`mcp/server.py`)**: exposta a 7ª ferramenta read-only `dialectic` (`mutating=False`) retornando `RedTeamAttackReport`, `TranscendencePlan` e `chaos_matrix`.
 - **Protocolo de Planejamento (`.agents/`)**: [corp-pipeline-orchestrator.md](.agents/rules/corp-pipeline-orchestrator.md), [plan.md](.agents/workflows/plan.md) e [plan_v2/SKILL.md](.agents/skills/plan_v2/SKILL.md) acoplados para exigir `dialectic` em tarefas `MEDIUM`/`HIGH` antes do Gate 1.
-- **Pre-Flight**: **444/444 PASS**, 0 erros Ruff (191 arquivos), 0 erros Mypy (109 arquivos), 0 secrets, `audit --wiring` PASS.
+- **Pre-Flight na `main` (`94b4525`)**: **444/444 PASS** (`64.63s` com `.venv\Scripts` no `PATH`), 0 erros Ruff (193 arquivos), 0 erros Mypy (109 arquivos), 0 secrets, `audit --wiring` PASS.
 
 ### Onda Pós-Merge `IMP-0042` / `ADR-036` (Validação & Hardening do Plugin MCP — **MERGED `PR #41`**):
 - **Plugin MCP Workspace (`.agents/plugins/corporate-engineer/`)**: corrigida resolução de `cwd = pluginRoot` com `launch_mcp.py` (`python` no `PATH` -> `.venv` + `src/` + `--workspace ../../..`) em `mcp_config.json`, adicionado `assets/logo.svg` e `"logo"` em `plugin.json`; `agy plugin validate --strict` aprovado com zero avisos e teste TDD dedicado em `tests/test_mcp_server_and_plugin.py`.
@@ -73,9 +78,9 @@
 
 ## 4. Próximos Passos Imediatos
 
-1. `[x]` ~~Implementar `IMP-0043` / `ADR-037` (Red Team + Transcendência no `PreInvocation`, planejamento `MEDIUM`/`HIGH` e tool MCP `dialectic`)~~ — **IMPLEMENTADO** (**444/444 PASS**).
-2. `[x]` ~~Merge de `PR #41` (`fix/IMP-0042-plugin-mcp-cwd-and-governance`) na `main` (`2e51c85`) e resolução de conflitos na `feat/IMP-0043-preinvocation-redteam`~~ — **CONCLUÍDO**.
-3. `[ ]` Merge do PR `IMP-0043` (`PR-CORP-044.md`) na `main` e definição da próxima onda (`IMP-0044+` via `/plan` / `/grill-me`).
+1. `[x]` ~~Implementar `IMP-0043` / `ADR-037` (Red Team + Transcendência no `PreInvocation`, planejamento `MEDIUM`/`HIGH` e tool MCP `dialectic`)~~ — **VERIFIED** (`PR #42` mergeado na `main` em `94b4525`).
+2. `[x]` ~~Implementar `IMP-0044` (Fallback de resolução `python` via `py`/`sys.executable` e injeção de `.venv` no `PATH` em `launch_mcp.py`)~~ — **IMPLEMENTADO** (**446/446 PASS**).
+3. `[ ]` Merge do PR `IMP-0044` (`PR-CORP-045.md`) na `main` e definição da próxima onda (`IMP-0045+` via `/plan` ou `/grill-me`).
 
 ---
 
@@ -85,6 +90,10 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2026-11-29T20:52:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0044` CI Fix 2) | Removida mutação global `monkeypatch.setattr(os, "name", "nt")` em `tests/test_mcp_server_and_plugin.py` substituindo por parâmetro explícito `os_name` em `_resolve_mcp_command()` (evita `NotImplementedError: WindowsPath` no `cacheprovider` do `pytest` em Linux); Pre-Flight **446/446 PASS** (`69.19s`), Ruff/Mypy/Secrets/Wiring `0` erros. |
+| `2026-11-29T20:38:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0044` CI Fix) | Correção cross-platform em `tests/test_mcp_server_and_plugin.py` (`PureWindowsPath` e `base_env["PATH"]` POSIX/Windows) para runner `ubuntu-latest` do `PR #43`; Pre-Flight **446/446 PASS** (`70.64s`), Ruff 0 erros (`194` arquivos), Mypy 0 erros (`109` arquivos), `0` secrets, `audit --wiring` PASS. |
+| `2026-11-29T19:56:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0044`) | Implementação `IMP-0044` na branch `fix/IMP-0044-mcp-python-path-fallback`: `build_child_env()` em `launch_mcp.py` propagando `.venv` no `PATH` e `_resolve_mcp_command()` + 2 testes TDD em `tests/test_mcp_server_and_plugin.py`; Pre-Flight **446/446 PASS** (`66.34s` via `.venv\Scripts\pytest -q` direto), 0 erros Ruff/Mypy/Secrets, `audit --wiring` PASS. |
+| `2026-11-29T19:44:00-03:00` | Corp-Pipeline Master Orchestrator (Pós-Merge `PR #42`) | Sincronização pós-merge do `PR #42` na `main` (`94b4525`): promoção de `IMP-0043` para `VERIFIED` em `improvement-backlog.md`, atualização de `state.md` (`Branch Ativa: main`) e Pre-Flight na `main`: **444/444 PASS** (`64.63s` com `.venv\Scripts` no `PATH`; observação de `443/444` sem `python` no `PATH` da sandbox), 0 erros Ruff (193 arquivos), 0 erros Mypy (109 arquivos), 0 secrets, `audit --wiring` PASS. |
 | `2026-11-29T01:15:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0043`) | Implementação `IMP-0043` / `ADR-037` na branch `feat/IMP-0043-preinvocation-redteam` + merge limpo de `origin/main` (`2e51c85`, PR #41): `AdversarialLoopCoordinator` acoplado ao `ProactiveAnticipator` e `PreInvocation` (`<= 300` chars) para risco `MEDIUM`/`HIGH`, ferramenta MCP read-only `dialectic`, atualização de `corp-pipeline-orchestrator.md`/`plan.md`/`plan_v2`; Pre-Flight **444/444 PASS**, 0 erros Ruff/Mypy/Secrets, `audit --wiring` PASS. |
 | `2026-11-29T00:26:00-03:00` | Corp-Pipeline Master Orchestrator (Pós-Merge PR #40) | Sincronização pós-pull na `main` (`4a652e2`); correção de `cwd = pluginRoot` em `.agents/plugins/corporate-engineer/mcp_config.json` via `launch_mcp.py`, adição de `assets/logo.svg` e `"logo"` em `plugin.json` (`agy plugin validate --strict` 0 avisos); novo teste TDD em `tests/test_mcp_server_and_plugin.py`; promoção de `IMP-0001`–`IMP-0042` para `VERIFIED` no backlog; Pre-Flight **437/437 PASS** (69.57s). |
 | `2026-11-27T21:57:00-03:00` | `agents-cleaner` (`IMP-0042` Swarm — Turnover Final) | Métricas finais do Pre-Flight registradas: **436/436 PASS** (239.31s), 0 erros Ruff (188 arquivos), 0 erros Mypy (108 arquivos), 0 secrets, `audit --wiring` 49/49, MCP handshake `RC=0` / 6 tools. `IMP-0042` marcado `IMPLEMENTED` em `improvement-backlog.md`; `docs/pull_requests/PR-CORP-042.md` criado; Trilha 7 do roadmap marcada `[x]`. |

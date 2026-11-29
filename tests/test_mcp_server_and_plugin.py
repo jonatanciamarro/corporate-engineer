@@ -546,10 +546,31 @@ def test_workspace_plugin_manifests_valid_and_least_privilege() -> None:
     assert "--allow-mutations" not in args
 
 
+def _resolve_mcp_command(cmd: str, *, os_name: str | None = None) -> str:
+    """Resolve MCP command from PLUGIN_DIR, PATH, or Python launcher fallbacks."""
+    import os
+    import shutil
+
+    active_os = os.name if os_name is None else os_name
+    local_bin = PLUGIN_DIR / cmd
+    if local_bin.is_file():
+        return str(local_bin)
+    resolved = shutil.which(cmd)
+    if resolved is not None:
+        return resolved
+    if cmd in {"python", "python3"}:
+        if active_os == "nt":
+            py_launcher = shutil.which("py")
+            if py_launcher is not None:
+                return py_launcher
+        if Path(sys.executable).is_file():
+            return sys.executable
+    raise AssertionError(f"MCP command not resolvable from PATH or PLUGIN_DIR: {cmd}")
+
+
 def test_workspace_plugin_logo_and_plugin_root_cwd_resolution() -> None:
     """Plugin logo must exist and mcp_config.json must launch cleanly from PLUGIN_DIR cwd."""
     import os
-    import shutil
 
     plugin_data = json.loads((PLUGIN_DIR / "plugin.json").read_text(encoding="utf-8"))
     logo_rel = plugin_data.get("logo")
@@ -560,10 +581,7 @@ def test_workspace_plugin_logo_and_plugin_root_cwd_resolution() -> None:
     mcp_data = json.loads((PLUGIN_DIR / "mcp_config.json").read_text(encoding="utf-8"))
     server_cfg = mcp_data["mcpServers"]["corporate-engineer-mcp"]
 
-    cmd = server_cfg["command"]
-    assert shutil.which(cmd) is not None or (PLUGIN_DIR / cmd).is_file(), (
-        f"MCP command not resolvable from PATH or PLUGIN_DIR: {cmd}"
-    )
+    cmd = _resolve_mcp_command(server_cfg["command"])
 
     args = server_cfg["args"]
     assert (PLUGIN_DIR / args[0]).is_file(), f"Launcher script not found in PLUGIN_DIR: {args[0]}"
@@ -603,3 +621,51 @@ def test_workspace_plugin_logo_and_plugin_root_cwd_resolution() -> None:
     assert len(responses) == 2
     listed_tools = {t["name"] for t in responses[1]["result"]["tools"]}
     assert READ_AUDIT_TOOLS.issubset(listed_tools)
+
+
+def test_resolve_mcp_command_fallback_without_python_on_path(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """IMP-0044: Resolve python fallback (py / sys.executable) when PATH lacks python."""
+    import shutil
+    from pathlib import PureWindowsPath
+
+    monkeypatch.setattr(
+        shutil, "which", lambda name: "C:\\Windows\\py.exe" if name == "py" else None
+    )
+    resolved = _resolve_mcp_command("python", os_name="nt")
+    assert PureWindowsPath(resolved).name.lower().startswith("py")
+
+    resolved_posix = _resolve_mcp_command("python", os_name="posix")
+    assert Path(resolved_posix) == Path(sys.executable)
+
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    resolved_sys = _resolve_mcp_command("python", os_name="nt")
+    assert Path(resolved_sys) == Path(sys.executable)
+
+    with pytest.raises(AssertionError, match="MCP command not resolvable"):
+        _resolve_mcp_command("definitely-missing-mcp-binary")
+
+
+def test_launch_mcp_injects_venv_bin_into_child_path() -> None:
+    """IMP-0044: launch_mcp.build_child_env must prepend target_python.parent to PATH."""
+    import importlib.util
+    import os
+
+    launcher_path = PLUGIN_DIR / "launch_mcp.py"
+    spec = importlib.util.spec_from_file_location("launch_mcp", launcher_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    target_python = WORKSPACE_ROOT / ".venv" / "Scripts" / "python.exe"
+    base_path = "C:\\Windows\\system32" if os.name == "nt" else "/usr/bin"
+    env = module.build_child_env(
+        WORKSPACE_ROOT,
+        target_python,
+        base_env={"PATH": base_path},
+    )
+    path_entries = env["PATH"].split(os.pathsep)
+    assert path_entries[0] == str(target_python.parent)
+    assert str(WORKSPACE_ROOT / "src") in env["PYTHONPATH"]
+    assert env["PYTHONUNBUFFERED"] == "1"

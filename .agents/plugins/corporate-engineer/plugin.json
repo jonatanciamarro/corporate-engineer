@@ -2,6 +2,7 @@
   "name": "corporate-engineer",
   "displayName": "Corporate Engineer MCP",
   "version": "0.1.0",
+  "logo": "assets/logo.svg",
   "description": "Deterministic Corporate Engineer MCP tools for AST symbols, blast radius, EDD scorecard, capability wiring audit, secret scanning, and surgical test planning.",
   "suggestedPrompts": [
     "Run audit_wiring and eval_scorecard on src/corporate_engineer",

@@ -544,3 +544,62 @@ def test_workspace_plugin_manifests_valid_and_least_privilege() -> None:
     assert "corporate_engineer.cli" in joined_args
     assert "mcp" in args and "serve" in args
     assert "--allow-mutations" not in args
+
+
+def test_workspace_plugin_logo_and_plugin_root_cwd_resolution() -> None:
+    """Plugin logo must exist and mcp_config.json must launch cleanly from PLUGIN_DIR cwd."""
+    import os
+    import shutil
+
+    plugin_data = json.loads((PLUGIN_DIR / "plugin.json").read_text(encoding="utf-8"))
+    logo_rel = plugin_data.get("logo")
+    assert isinstance(logo_rel, str) and logo_rel.strip() != "", "plugin.json missing 'logo'"
+    logo_path = (PLUGIN_DIR / logo_rel).resolve()
+    assert logo_path.is_file(), f"Plugin logo file not found: {logo_path}"
+
+    mcp_data = json.loads((PLUGIN_DIR / "mcp_config.json").read_text(encoding="utf-8"))
+    server_cfg = mcp_data["mcpServers"]["corporate-engineer-mcp"]
+
+    cmd = server_cfg["command"]
+    assert shutil.which(cmd) is not None or (PLUGIN_DIR / cmd).is_file(), (
+        f"MCP command not resolvable from PATH or PLUGIN_DIR: {cmd}"
+    )
+
+    args = server_cfg["args"]
+    assert (PLUGIN_DIR / args[0]).is_file(), f"Launcher script not found in PLUGIN_DIR: {args[0]}"
+    ws_idx = args.index("--workspace")
+    ws_path = (PLUGIN_DIR / args[ws_idx + 1]).resolve()
+    assert ws_path == WORKSPACE_ROOT, f"Expected workspace {WORKSPACE_ROOT}, got {ws_path}"
+
+    py_path = (PLUGIN_DIR / server_cfg["env"]["PYTHONPATH"]).resolve()
+    assert py_path == (WORKSPACE_ROOT / "src").resolve()
+
+    reqs = "\n".join(
+        [
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "initialize",
+                    "params": {"protocolVersion": "2024-11-05", "capabilities": {}},
+                }
+            ),
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
+        ]
+    )
+    proc = subprocess.run(
+        [cmd, *args],
+        cwd=str(PLUGIN_DIR),
+        env={**os.environ, **server_cfg.get("env", {})},
+        input=reqs + "\n",
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert proc.returncode == 0, f"Plugin MCP launch failed from PLUGIN_DIR: {proc.stderr}"
+    responses = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
+    assert len(responses) == 2
+    listed_tools = {t["name"] for t in responses[1]["result"]["tools"]}
+    assert READ_AUDIT_TOOLS.issubset(listed_tools)

@@ -628,13 +628,14 @@ def test_resolve_mcp_command_fallback_without_python_on_path(
     """IMP-0044: Resolve python fallback (py / sys.executable) when PATH lacks python."""
     import os
     import shutil
+    from pathlib import PureWindowsPath
 
     monkeypatch.setattr(os, "name", "nt")
     monkeypatch.setattr(
         shutil, "which", lambda name: "C:\\Windows\\py.exe" if name == "py" else None
     )
     resolved = _resolve_mcp_command("python")
-    assert Path(resolved).name.lower().startswith("py")
+    assert PureWindowsPath(resolved).name.lower().startswith("py")
 
     monkeypatch.setattr(shutil, "which", lambda _name: None)
     resolved_sys = _resolve_mcp_command("python")
@@ -656,10 +657,11 @@ def test_launch_mcp_injects_venv_bin_into_child_path() -> None:
     spec.loader.exec_module(module)
 
     target_python = WORKSPACE_ROOT / ".venv" / "Scripts" / "python.exe"
+    base_path = "C:\\Windows\\system32" if os.name == "nt" else "/usr/bin"
     env = module.build_child_env(
         WORKSPACE_ROOT,
         target_python,
-        base_env={"PATH": "C:\\Windows\\system32"},
+        base_env={"PATH": base_path},
     )
     path_entries = env["PATH"].split(os.pathsep)
     assert path_entries[0] == str(target_python.parent)

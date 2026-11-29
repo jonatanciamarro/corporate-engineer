@@ -14,8 +14,8 @@
 | **Branch Ativa** | `fix/IMP-0044-mcp-python-path-fallback` | 🟢 Baseada em `main` (`94b4525`, pós-PR #42); implementando `IMP-0044` |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ambiente virtual ativo (`--system-site-packages` + `.pth` apontando para `src/`) |
 | **Armazenamento Total** | 🟢 **74.6 GB Livres (Multi-Disco)** | C: 20.77 GB, D: 17.85 GB, E: 35.99 GB, F: 24.49 GB (+27.9 GB recuperados) |
-| **Testes (Pytest + Hypothesis)** | 🟢 **446/446 PASS** | `66.34s` via `.venv\Scripts\pytest -q` direto (sem ajuste de `PATH` — `IMP-0044`) |
-| **Linter & Formatação (Ruff)** | 🟢 **0 Erros** | Validação limpa com Ruff (193 arquivos formatados — `IMP-0044`) |
+| **Testes (Pytest + Hypothesis)** | 🟢 **446/446 PASS** | `70.64s` via `.venv\Scripts\pytest -q` direto (`IMP-0044` + fix `PureWindowsPath` para `ubuntu-latest`) |
+| **Linter & Formatação (Ruff)** | 🟢 **0 Erros** | Validação limpa com Ruff (194 arquivos formatados — `IMP-0044`) |
 | **Tipagem Estática (Mypy)** | 🟢 **0 Erros** | 109 arquivos fonte validados estritamente (`IMP-0044`) |
 | **Scanner de Segredos** | 🟢 **0 Vazamentos** | Validado por `.agents/skills/corp-pipeline/scripts/secret_scanner.py` e `CanonicalSecretScanner` |
 | **Wiring & Scorecard EDD** | 🟢 **100% Wired** | `audit --wiring` (`PASS`); 7 ferramentas MCP read/audit (`blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`, `dialectic`) |
@@ -90,6 +90,7 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2026-11-29T20:38:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0044` CI Fix) | Correção cross-platform em `tests/test_mcp_server_and_plugin.py` (`PureWindowsPath` e `base_env["PATH"]` POSIX/Windows) para runner `ubuntu-latest` do `PR #43`; Pre-Flight **446/446 PASS** (`70.64s`), Ruff 0 erros (`194` arquivos), Mypy 0 erros (`109` arquivos), `0` secrets, `audit --wiring` PASS. |
 | `2026-11-29T19:56:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0044`) | Implementação `IMP-0044` na branch `fix/IMP-0044-mcp-python-path-fallback`: `build_child_env()` em `launch_mcp.py` propagando `.venv` no `PATH` e `_resolve_mcp_command()` + 2 testes TDD em `tests/test_mcp_server_and_plugin.py`; Pre-Flight **446/446 PASS** (`66.34s` via `.venv\Scripts\pytest -q` direto), 0 erros Ruff/Mypy/Secrets, `audit --wiring` PASS. |
 | `2026-11-29T19:44:00-03:00` | Corp-Pipeline Master Orchestrator (Pós-Merge `PR #42`) | Sincronização pós-merge do `PR #42` na `main` (`94b4525`): promoção de `IMP-0043` para `VERIFIED` em `improvement-backlog.md`, atualização de `state.md` (`Branch Ativa: main`) e Pre-Flight na `main`: **444/444 PASS** (`64.63s` com `.venv\Scripts` no `PATH`; observação de `443/444` sem `python` no `PATH` da sandbox), 0 erros Ruff (193 arquivos), 0 erros Mypy (109 arquivos), 0 secrets, `audit --wiring` PASS. |
 | `2026-11-29T01:15:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0043`) | Implementação `IMP-0043` / `ADR-037` na branch `feat/IMP-0043-preinvocation-redteam` + merge limpo de `origin/main` (`2e51c85`, PR #41): `AdversarialLoopCoordinator` acoplado ao `ProactiveAnticipator` e `PreInvocation` (`<= 300` chars) para risco `MEDIUM`/`HIGH`, ferramenta MCP read-only `dialectic`, atualização de `corp-pipeline-orchestrator.md`/`plan.md`/`plan_v2`; Pre-Flight **444/444 PASS**, 0 erros Ruff/Mypy/Secrets, `audit --wiring` PASS. |

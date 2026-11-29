@@ -68,6 +68,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 | `IMP-0040` | Imutabilidade Estrita (`ConfigDict(frozen=True)`) nos Modelos Pydantic v2 | `MAINTAINABILITY` | Média (M) | `VERIFIED` | `2026-11-26` |
 | `IMP-0041` | Curadoria e Enxugamento de `.agents/skills/` (DAILY vs LIBRARY) | `MAINTAINABILITY` | Baixa-Média (S-M) | `VERIFIED` | `2026-11-26` |
 | IMP-0042 | Runtime Alignment, MCP Server Nativo & Honestidade CLI (ADR-036) | ORCHESTRATION / ARCHITECTURE / CAPABILITY | Alta (L) | VERIFIED | 2026-11-27 |
+| `IMP-0043` | Red Team + Transcendência Automáticos no `PreInvocation`, Planejamento `MEDIUM`/`HIGH` & Tool MCP `dialectic` (ADR-037) | `ORCHESTRATION` / `ARCHITECTURE` / `CAPABILITY` | Média (M) | `IMPLEMENTED` | `2026-11-29` |
 
 ---
 
@@ -781,3 +782,13 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Componentes**: mcp/server.py, orchestrator/{hooks_runner,graph,swarm,adversarial}.py, system_one/, quality/{surgical_runner,wiring_auditor}.py, git_utils.py, models.py, .agents/plugins/corporate-engineer/, .agents/hooks.json, .agents/orchestration/hooks/, .agents/workflows/, docs/history/state_archive_v1.md
 - **Pre-Flight**: 436/436 PASS (239.31s), 0 erros Ruff (188 arquivos), 0 erros Mypy (108 arquivos), 0 secrets, audit --wiring 49/49, MCP RC=0/6 tools, state.md <12 KB, 0 refs legadas.
 - **Swarm**: tdd-author, mcp-engineer, cli-engineer, agents-cleaner, verifier -- Verifier Pre-Flight APPROVED.
+
+---
+
+### 🔹 IMP-0043: Red Team + Transcendência Automáticos no `PreInvocation`, Planejamento `MEDIUM`/`HIGH` & Tool MCP `dialectic`
+- **Categoria**: `ORCHESTRATION` | `ARCHITECTURE` | `CAPABILITY`
+- **Status**: `IMPLEMENTED` (Ref: `ADR-037`)
+- **Data**: `2026-11-29`
+- **Problema**: No fluxo interativo do chat, `PreInvocation` acionava apenas `PromptRefiner` e `SystemOneRouter`, deixando `AdversarialRedTeam` + `ArchitectureTranscender` restritos à CLI (`run`/`dialectic`), e o servidor MCP não expunha `dialectic`.
+- **Solução**: Acoplamento do `AdversarialLoopCoordinator` em `ProactiveAnticipator.anticipate()` e `hooks_runner.generate_pre_invocation_hook_output()` para risco `MEDIUM`/`HIGH` (respeitando teto `<= 300` chars no turno 1 e fast-path em `LOW`), adição da tool read-only `dialectic` em `CorporateEngineerMCPServer` e acoplamento obrigatório nas regras/workflows de planejamento.
+- **Componentes**: `models.py`, `orchestrator/anticipator.py`, `orchestrator/hooks_runner.py`, `mcp/server.py`, `.agents/rules/corp-pipeline-orchestrator.md`, `.agents/workflows/plan.md`, `.agents/skills/plan_v2/SKILL.md`, `docs/adr/ADR-037-preinvocation-redteam-transcendence-and-mcp-dialectic.md`, `tests/test_preinvocation_redteam_and_mcp_dialectic.py`.

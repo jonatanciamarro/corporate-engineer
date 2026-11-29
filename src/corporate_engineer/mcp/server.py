@@ -18,6 +18,7 @@ from typing import Any, TextIO
 from corporate_engineer.eval.fixer import ASTSelfHealingFixer
 from corporate_engineer.eval.scorecard import SemanticCodeEvaluator
 from corporate_engineer.models import MCPServerCapabilitiesReport, MCPServerToolSpec
+from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
 from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
 from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
 from corporate_engineer.quality.wiring_auditor import CapabilityWiringAuditor
@@ -121,6 +122,24 @@ _TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
         },
     ),
     MCPServerToolSpec(
+        name="dialectic",
+        description=(
+            "Run Tri-Phase Adversarial Red Team (1.5), Architecture Transcendence (1.6), "
+            "and Re-Verification (1.7) returning hardening invariants and Chaos Matrix."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "plan_text": {"type": "string"},
+                "plan_id": {"type": "string", "default": "MCP-DIALECTIC"},
+                "risk_level": {"type": "string", "default": "MEDIUM"},
+                "force_attack": {"type": "boolean", "default": False},
+            },
+            "required": ["plan_text"],
+        },
+    ),
+    MCPServerToolSpec(
         name="fix_auto",
         description=(
             "Apply conservative AST self-healing transformations (requires allow_mutations=True)."
@@ -213,6 +232,7 @@ class CorporateEngineerMCPServer:
             "secret_scan": self._tool_secret_scan,
             "surgical_tests_plan": self._tool_surgical_tests_plan,
             "ast_symbols": self._tool_ast_symbols,
+            "dialectic": self._tool_dialectic,
             "fix_auto": self._tool_fix_auto,
         }
         return {spec.name: (spec, handlers[spec.name]) for spec in _TOOL_SPECS}
@@ -576,6 +596,24 @@ class CorporateEngineerMCPServer:
                     }
                 )
         return files_payload
+
+    def _tool_dialectic(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Run Tri-Phase Adversarial Loop (Red Team + Transcendence) on a plan text."""
+        raw_plan = args.get("plan_text")
+        if not isinstance(raw_plan, str) or not raw_plan.strip():
+            raise ValueError("dialectic requires a non-empty 'plan_text' string.")
+        plan_id = str(args.get("plan_id", "MCP-DIALECTIC")).strip() or "MCP-DIALECTIC"
+        risk_level = str(args.get("risk_level", "MEDIUM")).strip().upper() or "MEDIUM"
+        force_attack = bool(args.get("force_attack", False))
+
+        coordinator = AdversarialLoopCoordinator()
+        result = coordinator.run_dialectical_loop(
+            plan_id=plan_id,
+            plan_text=raw_plan.strip(),
+            risk_level=risk_level,
+            force_attack=force_attack,
+        )
+        return result.model_dump()
 
     def _tool_fix_auto(self, args: dict[str, Any]) -> dict[str, Any]:
         """Apply conservative AST fixes when allow_mutations=True."""

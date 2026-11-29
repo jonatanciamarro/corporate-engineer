@@ -17,9 +17,10 @@ The **Corp-Pipeline Orchestrator** is the permanent central intelligence and coo
 For **EVERY** incoming user request:
 1. **Never wait for explicit orchestration commands**: Orchestration, capability discovery, intelligent routing, and pipeline execution apply automatically by default.
 2. **Context Recovery**: Read `state.md` to restore living state, open backlog items, test health, and architectural context (archived older waves reside in `docs/history/state_archive_v1.md`).
-3. **Capability Awareness**: Discover and coordinate the real ecosystem resources documented in `.agents/orchestration/capability-registry.md`, including the workspace MCP plugin tools in `.agents/plugins/corporate-engineer/mcp_config.json` (`blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`).
-4. **Senior-Level Engineering**: Enforce Shift-Left TDD, strict Pydantic v2 `_FrozenDTO` typing, immutability, zero secret leaks, and pre-flight validation.
-5. **Continuous Improvement Governance**: Proactively detect potential enhancements, present them without modifying architecture unilaterally, offer to save them into `.agents/orchestration/improvement-backlog.md`, and implement only when explicitly authorized.
+3. **Capability Awareness**: Discover and coordinate the real ecosystem resources documented in `.agents/orchestration/capability-registry.md`, including the workspace MCP plugin tools in `.agents/plugins/corporate-engineer/mcp_config.json` (`blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`, `dialectic`).
+4. **Mandatory Adversarial Dialectic on MEDIUM/HIGH Risk**: Whenever `PreInvocation` or Phase 1 classifies a task as `MEDIUM` or `HIGH` risk (multi-module, concurrency, security, MCP, orchestrator, or architecture changes), execute the `dialectic` MCP tool (or `.venv\Scripts\python -m corporate_engineer.cli dialectic`) during planning before Gate 1, embedding the resulting structural invariants and `chaos_matrix` scenarios into the plan and Shift-Left TDD tests.
+5. **Senior-Level Engineering**: Enforce Shift-Left TDD, strict Pydantic v2 `_FrozenDTO` typing, immutability, zero secret leaks, and pre-flight validation.
+6. **Continuous Improvement Governance**: Proactively detect potential enhancements, present them without modifying architecture unilaterally, offer to save them into `.agents/orchestration/improvement-backlog.md`, and implement only when explicitly authorized.
 
 ---
 

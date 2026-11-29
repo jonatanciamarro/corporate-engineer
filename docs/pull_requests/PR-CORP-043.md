@@ -1,40 +1,32 @@
-# PR-CORP-043 -- feat(orchestrator,mcp): IMP-0043 -- Red Team + Transcendência no PreInvocation, Planejamento MEDIUM/HIGH & Tool MCP dialectic (ADR-037)
+# PR-CORP-043 -- fix(plugin,governance): fix MCP pluginRoot cwd launcher, add logo, and sync post-merge governance (IMP-0042)
 
-> **Branch**: feat/IMP-0043-preinvocation-redteam
-> **Base**: main
-> **ADR**: ADR-037-preinvocation-redteam-transcendence-and-mcp-dialectic.md
+> **Branch**: `fix/IMP-0042-plugin-mcp-cwd-and-governance`
+> **Base**: `main`
+> **ADR**: `ADR-036-runtime-alignment-mcp-server-and-cli-honesty.md`
 > **Data**: 2026-11-29
-> **Pre-Flight**: APPROVED (443/443 PASS)
 
 ## 1. Identificação da Demanda
 
 | Campo | Valor |
 |---|---|
-| ID | IMP-0043 |
-| Categoria | ORCHESTRATION / ARCHITECTURE / CAPABILITY |
-| Título | Red Team + Transcendência Automáticos no PreInvocation, Planejamento MEDIUM/HIGH & Tool MCP dialectic |
-| ADR | ADR-037 |
-| Branch | feat/IMP-0043-preinvocation-redteam |
+| ID | `IMP-0042` (Pós-Merge Hardening) |
+| Categoria | `INTEGRATION` / `GOVERNANCE` |
+| Título | Correção de `cwd = pluginRoot` no plugin MCP, inclusão de logo e atualização de governança pós-merge |
+| Branch | `fix/IMP-0042-plugin-mcp-cwd-and-governance` |
 
-## 2. Pre-Flight Final
+## 2. Resumo Executivo
 
-| Check | Resultado | Detalhe |
-|---|---|---|
-| Pytest | PASS | 443 passed em 69.00s -- EXIT=0 |
-| Ruff check | PASS | All checks passed! -- EXIT=0 |
-| Ruff format | PASS | 191 files already formatted -- EXIT=0 |
-| Mypy | PASS | 0 issues in 109 source files -- EXIT=0 |
-| Secret Scanner | PASS | 0 secrets -- EXIT=0 |
-| CLI Wiring Audit | PASS | Capability Auto-Wiring PASS |
+- **Correção do Plugin MCP (`.agents/plugins/corporate-engineer/`)**:
+  - Criado [launch_mcp.py](.agents/plugins/corporate-engineer/launch_mcp.py) e atualizado [mcp_config.json](.agents/plugins/corporate-engineer/mcp_config.json) para usar `"command": "python"` com `"args": ["launch_mcp.py", "-m", "corporate_engineer.cli", "mcp", "serve", "--workspace", "../../.."]`, resolvendo corretamente a partir do `cwd` configurado pelo Antigravity (`pluginRoot`) e delegando para `.venv` com `PYTHONPATH` em `src/`.
+  - Adicionado [logo.svg](.agents/plugins/corporate-engineer/assets/logo.svg) e `"logo": "assets/logo.svg"` em [plugin.json](.agents/plugins/corporate-engineer/plugin.json), zerando avisos no `agy plugin validate --strict`.
+- **Shift-Left TDD (`tests/test_mcp_server_and_plugin.py`)**:
+  - Adicionado `test_workspace_plugin_logo_and_plugin_root_cwd_resolution` validando o logo e executando o servidor MCP via subprocesso real a partir de `cwd = PLUGIN_DIR`.
+- **Governança Pós-Merge**:
+  - Atualizado [state.md](state.md) (`Branch Ativa: main` pós-PR #40, métricas `437/437 PASS`, itens concluídos e limpeza de branches/worktrees).
+  - Promovidos os itens `IMP-0001`–`IMP-0042` para `VERIFIED` em [improvement-backlog.md](.agents/orchestration/improvement-backlog.md).
 
-## 3. Resumo das Mudanças
+## 3. Evidência TDD & Pre-Flight
 
-- **DTO Contracts (`models.py`)**: `AnticipationPlan` (`_FrozenDTO`) estendido com `adversarial_verdict: AdversarialVerdict | None` e `dialectical_summary: str`.
-- **ProactiveAnticipator & PreInvocation (`anticipator.py`, `hooks_runner.py`)**: Classificação `MEDIUM` para termos de concorrência/resiliência/timeout/arquitetura; execução automática do `AdversarialLoopCoordinator` (Fases 1.5 -> 1.6 -> 1.7) em risco `MEDIUM`/`HIGH`; injeção compacta `RT:<STATUS>(v=<N>,c=<M>)` no turno 1 dentro do teto `<= 300` caracteres (`ADR-036`) e fast-path em `LOW`.
-- **MCP Server (`mcp/server.py`)**: Adicionada a ferramenta read-only `dialectic` (`mutating=False`) expondo ataque Red Team, plano de Transcendência e `chaos_matrix`.
-- **Protocolo de Planejamento (`.agents/`)**: Acoplamento mandatório da tool MCP `dialectic` (ou CLI `dialectic`) para risco `MEDIUM`/`HIGH` antes do Gate 1 em `corp-pipeline-orchestrator.md`, `workflows/plan.md` e `skills/plan_v2/SKILL.md`.
-
-## 4. Evidência Shift-Left TDD
-
-- **RED**: `tests/test_preinvocation_redteam_and_mcp_dialectic.py` (6 falhas, 1 passe esperado antes da implementação).
-- **GREEN**: 443/443 PASS após a implementação e atualização de `state.md`.
+- **RED**: `test_workspace_plugin_logo_and_plugin_root_cwd_resolution` falhou antes da inclusão de `logo` e correção de `mcp_config.json`.
+- **GREEN**: `437 passed` (`pytest -q`), `0` erros no `ruff check .`, `ruff format --check .`, `mypy .`, `secret_scanner.py` e `audit --wiring`.
+- **Plugin CLI**: `agy plugin validate .agents/plugins/corporate-engineer --strict` aprovado com zero avisos.

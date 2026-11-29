@@ -26,48 +26,48 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 | ID | Título da Melhoria | Categoria | Complexidade | Status Atual | Data de Descoberta |
 |---|---|---|---|---|---|
-| `IMP-0001` | Detecção Automática do `.venv` no `stack_detector.py` | `AUTOMATION` | Baixa (S) | `IMPLEMENTED` | `2026-11-19` |
-| `IMP-0002` | Circuit Breaker e Reconexão com Backoff no `RemoteMCPSSEClient` | `RELIABILITY` | Média (M) | `IMPLEMENTED` | `2026-11-19` |
-| `IMP-0003` | Script de Hook `SessionStart` com Injeção de Contexto Corp-Pipeline | `AUTOMATION` | Baixa (S) | `IMPLEMENTED` | `2026-11-19` |
-| `IMP-0004` | Cache de Indexação AST Baseado em Hash SHA-256 de Conteúdo | `EFFICIENCY` | Média (M) | `IMPLEMENTED` | `2026-11-19` |
-| `IMP-0005` | Exportação de Diagramas Mermaid Dinâmicos a partir da CLI `dag` | `CAPABILITY` | Baixa (S) | `IMPLEMENTED` | `2026-11-19` |
-| `IMP-0006` | Motor Nativo de Mutation Testing via AST para Validação de Testes AI | `QUALITY` | Média (M) | `IMPLEMENTED` | `2026-11-20` |
-| `IMP-0007` | Evaluation-Driven Development (EDD) & Scorecard Semântico | `GOVERNANCE` | Média (M) | `IMPLEMENTED` | `2026-11-20` |
-| `IMP-0008` | Code GraphRAG & Análise de Blast Radius / Impacto de Mudanças | `EFFICIENCY` | Média (M) | `IMPLEMENTED` | `2026-11-20` |
-| `IMP-0009` | OpenTelemetry Agent Tracing & Span Telemetry (OTel LLMOps) | `OBSERVABILITY` | Média (M) | `IMPLEMENTED` | `2026-11-20` |
-| `IMP-0010` | Surgical TDD Runner Integrado ao Git Diff & Blast Radius | `EFFICIENCY` | Baixa-Média (S-M) | `IMPLEMENTED` | `2026-11-20` |
-| `IMP-0011` | MCP Enterprise Hub & Tool Multiplexer (.mcp.json pools) | `INTEGRATION` | Média (M) | `IMPLEMENTED` | `2026-11-20` |
-| `IMP-0012` | AST Auto-Refactor & Self-Healing Fixer (Auto-Remediação) | `AUTOMATION` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-11-20` |
-| `IMP-0013` | Open-Source System-One Decision Engine (Outlines / Local SLM) | `EFFICIENCY` | Média (M) | `IMPLEMENTED` | `2026-11-20` |
-| `IMP-0014` | Free System-One SLM Fine-Tuning Pipeline & Universal Framework Injection | `EFFICIENCY` | Média (M) | `IMPLEMENTED` | `2026-11-20` |
-| `IMP-0015` | Autonomous Benchmark & Eval Harness (Heuristic vs Outlines vs ONNX) | `QUALITY` | Média (M) | `IMPLEMENTED` | `2026-11-22` |
-| `IMP-0016` | Multi-Agent Swarm Coordinator via MCP Hub | `ORCHESTRATION` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-11-22` |
-| `IMP-0017` | GitHub Actions Workflow de Auto-Remediação em PRs (`self-heal.yml`) | `AUTOMATION` | Baixa-Média (S-M) | `IMPLEMENTED` | `2026-11-22` |
-| `IMP-0018` | Context-Aware Metaprompt Engine & Prompt Refiner | `INTELLIGENCE` | Média (M) | `IMPLEMENTED` | `2026-11-22` |
-| `IMP-0019` | Autonomous End-to-End Engineering Runner & Dogfooding Pipeline | `ORCHESTRATION` | Média (M) | `IMPLEMENTED` | `2026-11-22` |
-| `IMP-0020` | Blindagem de Concorrência & Thread-Safety no Swarm e Tracer | `RELIABILITY` | Média (M) | `IMPLEMENTED` | `2026-11-22` |
-| `IMP-0021` | Isolamento Atômico do Motor de Testes de Mutação | `QUALITY` | Média (M) | `IMPLEMENTED` | `2026-11-22` |
-| `IMP-0022` | Tratamento Robusto de Timeouts Git e Eliminação de Erros Silenciosos | `RELIABILITY` | Baixa-Média (S-M) | `IMPLEMENTED` | `2026-11-22` |
-| `IMP-0023` | Modularização da CLI Corporativa (Decomposição do Monólito) | `MAINTAINABILITY` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-11-22` |
-| `IMP-0024` | Gemini LoRA Modular Pipeline para Motion Graphics & Tool Calling (DarkFactory) | `CAPABILITY` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-11-22` |
-| `IMP-0025` | Autonomous Proactive Intelligence & Full E2E Lifecycle Hook Suite | `ORCHESTRATION` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-11-22` |
-| `IMP-0026` | Tri-Phase Adversarial Loop (Red Team 1.5 → Transcendência 1.6 → Verificação 1.7) | `ORCHESTRATION` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-11-22` |
-| `IMP-0027` | Conexão Total de Módulos Desconectados, Unificação de Cache AST SHA-256 e Enriquecimento E2E | `ORCHESTRATION` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-11-24` |
-| `IMP-0028` | Resiliência Universal de Hooks do Ciclo de Vida e Ativação Permanente de Regras Always-On | `AUTOMATION` | Baixa-Média (S-M) | `IMPLEMENTED` | `2026-11-24` |
-| `IMP-0029` | Continuous Capability Auto-Wiring & Invariante de Potência Máxima (Zero Código Órfão) | `QUALITY` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-11-24` |
-| `IMP-0030` | Resiliência de Concorrência, Sincronização & Eliminação de Erros Silenciosos (Pacote 1) | `RELIABILITY` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-11-24` |
-| `IMP-0031` | Blindagem de Qualidade, Segurança & Sandboxing de Mutação (Pacote 2) | `QUALITY` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-11-24` |
-| `IMP-0032` | Integridade da CLI, Output Contratos & Dynamic Hook Dispatching (Pacote 3) | `ARCHITECTURE` | Média (M) | `IMPLEMENTED` | `2026-11-24` |
-| `IMP-0033` | AI Systems, RAG Cache Starvation & Unificação de Dívidas Técnicas (Pacote 4) | `EFFICIENCY` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-11-24` |
-| `IMP-0034` | Sincronização de Regexes Modernos de Segredos no `LoraVertexExporter` | `SECURITY` | Baixa (S) | `IMPLEMENTED` | `2026-11-25` |
-| `IMP-0035` | Hardening `shell=False` no `LocalMCPToolAdapter`, Higiene Git & `README.md` (Pacote P0) | `SECURITY` | Média (M) | `IMPLEMENTED` | `2026-11-26` |
-| `IMP-0036` | Integridade e Inferência Real nos Motores `System-One` (`ONNX`, `Outlines`, `Trainer`) | `ARCHITECTURE` | Alta (L) | `IMPLEMENTED` | `2026-11-26` |
-| `IMP-0037` | Suporte Real a `text/event-stream` (SSE) no `RemoteMCPSSEClient` | `INTEGRATION` | Média (M) | `IMPLEMENTED` | `2026-11-26` |
-| `IMP-0038` | Executores Plugáveis Reais no `SwarmCoordinator` & `AutonomousEngineeringGraph` | `ORCHESTRATION` | Alta (L) | `IMPLEMENTED` | `2026-11-26` |
-| `IMP-0039` | Auditoria por Imports AST Reais no `CapabilityWiringAuditor` | `QUALITY` | Baixa-Média (S-M) | `IMPLEMENTED` | `2026-11-26` |
-| `IMP-0040` | Imutabilidade Estrita (`ConfigDict(frozen=True)`) nos Modelos Pydantic v2 | `MAINTAINABILITY` | Média (M) | `IMPLEMENTED` | `2026-11-26` |
-| `IMP-0041` | Curadoria e Enxugamento de `.agents/skills/` (DAILY vs LIBRARY) | `MAINTAINABILITY` | Baixa-Média (S-M) | `IMPLEMENTED` | `2026-11-26` |
-| IMP-0042 | Runtime Alignment, MCP Server Nativo & Honestidade CLI (ADR-036) | ORCHESTRATION / ARCHITECTURE / CAPABILITY | Alta (L) | IMPLEMENTED | 2026-11-27 |
+| `IMP-0001` | Detecção Automática do `.venv` no `stack_detector.py` | `AUTOMATION` | Baixa (S) | `VERIFIED` | `2026-11-19` |
+| `IMP-0002` | Circuit Breaker e Reconexão com Backoff no `RemoteMCPSSEClient` | `RELIABILITY` | Média (M) | `VERIFIED` | `2026-11-19` |
+| `IMP-0003` | Script de Hook `SessionStart` com Injeção de Contexto Corp-Pipeline | `AUTOMATION` | Baixa (S) | `VERIFIED` | `2026-11-19` |
+| `IMP-0004` | Cache de Indexação AST Baseado em Hash SHA-256 de Conteúdo | `EFFICIENCY` | Média (M) | `VERIFIED` | `2026-11-19` |
+| `IMP-0005` | Exportação de Diagramas Mermaid Dinâmicos a partir da CLI `dag` | `CAPABILITY` | Baixa (S) | `VERIFIED` | `2026-11-19` |
+| `IMP-0006` | Motor Nativo de Mutation Testing via AST para Validação de Testes AI | `QUALITY` | Média (M) | `VERIFIED` | `2026-11-20` |
+| `IMP-0007` | Evaluation-Driven Development (EDD) & Scorecard Semântico | `GOVERNANCE` | Média (M) | `VERIFIED` | `2026-11-20` |
+| `IMP-0008` | Code GraphRAG & Análise de Blast Radius / Impacto de Mudanças | `EFFICIENCY` | Média (M) | `VERIFIED` | `2026-11-20` |
+| `IMP-0009` | OpenTelemetry Agent Tracing & Span Telemetry (OTel LLMOps) | `OBSERVABILITY` | Média (M) | `VERIFIED` | `2026-11-20` |
+| `IMP-0010` | Surgical TDD Runner Integrado ao Git Diff & Blast Radius | `EFFICIENCY` | Baixa-Média (S-M) | `VERIFIED` | `2026-11-20` |
+| `IMP-0011` | MCP Enterprise Hub & Tool Multiplexer (.mcp.json pools) | `INTEGRATION` | Média (M) | `VERIFIED` | `2026-11-20` |
+| `IMP-0012` | AST Auto-Refactor & Self-Healing Fixer (Auto-Remediação) | `AUTOMATION` | Média-Alta (M-L) | `VERIFIED` | `2026-11-20` |
+| `IMP-0013` | Open-Source System-One Decision Engine (Outlines / Local SLM) | `EFFICIENCY` | Média (M) | `VERIFIED` | `2026-11-20` |
+| `IMP-0014` | Free System-One SLM Fine-Tuning Pipeline & Universal Framework Injection | `EFFICIENCY` | Média (M) | `VERIFIED` | `2026-11-20` |
+| `IMP-0015` | Autonomous Benchmark & Eval Harness (Heuristic vs Outlines vs ONNX) | `QUALITY` | Média (M) | `VERIFIED` | `2026-11-22` |
+| `IMP-0016` | Multi-Agent Swarm Coordinator via MCP Hub | `ORCHESTRATION` | Média-Alta (M-L) | `VERIFIED` | `2026-11-22` |
+| `IMP-0017` | GitHub Actions Workflow de Auto-Remediação em PRs (`self-heal.yml`) | `AUTOMATION` | Baixa-Média (S-M) | `VERIFIED` | `2026-11-22` |
+| `IMP-0018` | Context-Aware Metaprompt Engine & Prompt Refiner | `INTELLIGENCE` | Média (M) | `VERIFIED` | `2026-11-22` |
+| `IMP-0019` | Autonomous End-to-End Engineering Runner & Dogfooding Pipeline | `ORCHESTRATION` | Média (M) | `VERIFIED` | `2026-11-22` |
+| `IMP-0020` | Blindagem de Concorrência & Thread-Safety no Swarm e Tracer | `RELIABILITY` | Média (M) | `VERIFIED` | `2026-11-22` |
+| `IMP-0021` | Isolamento Atômico do Motor de Testes de Mutação | `QUALITY` | Média (M) | `VERIFIED` | `2026-11-22` |
+| `IMP-0022` | Tratamento Robusto de Timeouts Git e Eliminação de Erros Silenciosos | `RELIABILITY` | Baixa-Média (S-M) | `VERIFIED` | `2026-11-22` |
+| `IMP-0023` | Modularização da CLI Corporativa (Decomposição do Monólito) | `MAINTAINABILITY` | Média-Alta (M-L) | `VERIFIED` | `2026-11-22` |
+| `IMP-0024` | Gemini LoRA Modular Pipeline para Motion Graphics & Tool Calling (DarkFactory) | `CAPABILITY` | Média-Alta (M-L) | `VERIFIED` | `2026-11-22` |
+| `IMP-0025` | Autonomous Proactive Intelligence & Full E2E Lifecycle Hook Suite | `ORCHESTRATION` | Média-Alta (M-L) | `VERIFIED` | `2026-11-22` |
+| `IMP-0026` | Tri-Phase Adversarial Loop (Red Team 1.5 → Transcendência 1.6 → Verificação 1.7) | `ORCHESTRATION` | Média-Alta (M-L) | `VERIFIED` | `2026-11-22` |
+| `IMP-0027` | Conexão Total de Módulos Desconectados, Unificação de Cache AST SHA-256 e Enriquecimento E2E | `ORCHESTRATION` | Média-Alta (M-L) | `VERIFIED` | `2026-11-24` |
+| `IMP-0028` | Resiliência Universal de Hooks do Ciclo de Vida e Ativação Permanente de Regras Always-On | `AUTOMATION` | Baixa-Média (S-M) | `VERIFIED` | `2026-11-24` |
+| `IMP-0029` | Continuous Capability Auto-Wiring & Invariante de Potência Máxima (Zero Código Órfão) | `QUALITY` | Média-Alta (M-L) | `VERIFIED` | `2026-11-24` |
+| `IMP-0030` | Resiliência de Concorrência, Sincronização & Eliminação de Erros Silenciosos (Pacote 1) | `RELIABILITY` | Média-Alta (M-L) | `VERIFIED` | `2026-11-24` |
+| `IMP-0031` | Blindagem de Qualidade, Segurança & Sandboxing de Mutação (Pacote 2) | `QUALITY` | Média-Alta (M-L) | `VERIFIED` | `2026-11-24` |
+| `IMP-0032` | Integridade da CLI, Output Contratos & Dynamic Hook Dispatching (Pacote 3) | `ARCHITECTURE` | Média (M) | `VERIFIED` | `2026-11-24` |
+| `IMP-0033` | AI Systems, RAG Cache Starvation & Unificação de Dívidas Técnicas (Pacote 4) | `EFFICIENCY` | Média-Alta (M-L) | `VERIFIED` | `2026-11-24` |
+| `IMP-0034` | Sincronização de Regexes Modernos de Segredos no `LoraVertexExporter` | `SECURITY` | Baixa (S) | `VERIFIED` | `2026-11-25` |
+| `IMP-0035` | Hardening `shell=False` no `LocalMCPToolAdapter`, Higiene Git & `README.md` (Pacote P0) | `SECURITY` | Média (M) | `VERIFIED` | `2026-11-26` |
+| `IMP-0036` | Integridade e Inferência Real nos Motores `System-One` (`ONNX`, `Outlines`, `Trainer`) | `ARCHITECTURE` | Alta (L) | `VERIFIED` | `2026-11-26` |
+| `IMP-0037` | Suporte Real a `text/event-stream` (SSE) no `RemoteMCPSSEClient` | `INTEGRATION` | Média (M) | `VERIFIED` | `2026-11-26` |
+| `IMP-0038` | Executores Plugáveis Reais no `SwarmCoordinator` & `AutonomousEngineeringGraph` | `ORCHESTRATION` | Alta (L) | `VERIFIED` | `2026-11-26` |
+| `IMP-0039` | Auditoria por Imports AST Reais no `CapabilityWiringAuditor` | `QUALITY` | Baixa-Média (S-M) | `VERIFIED` | `2026-11-26` |
+| `IMP-0040` | Imutabilidade Estrita (`ConfigDict(frozen=True)`) nos Modelos Pydantic v2 | `MAINTAINABILITY` | Média (M) | `VERIFIED` | `2026-11-26` |
+| `IMP-0041` | Curadoria e Enxugamento de `.agents/skills/` (DAILY vs LIBRARY) | `MAINTAINABILITY` | Baixa-Média (S-M) | `VERIFIED` | `2026-11-26` |
+| IMP-0042 | Runtime Alignment, MCP Server Nativo & Honestidade CLI (ADR-036) | ORCHESTRATION / ARCHITECTURE / CAPABILITY | Alta (L) | VERIFIED | 2026-11-27 |
 | `IMP-0043` | Red Team + Transcendência Automáticos no `PreInvocation`, Planejamento `MEDIUM`/`HIGH` & Tool MCP `dialectic` (ADR-037) | `ORCHESTRATION` / `ARCHITECTURE` / `CAPABILITY` | Média (M) | `IMPLEMENTED` | `2026-11-29` |
 
 ---
@@ -78,7 +78,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0001: Detecção Automática do `.venv` no `stack_detector.py`
 - **Categoria**: `AUTOMATION` | `RELIABILITY`
-- **Status**: `IMPLEMENTED`
+- **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-19
 - **Problema / Limitação Atual**: No Windows, se o desenvolvedor executa `pytest` ou `python` pelo terminal padrão sem o `.venv` ativado no path, o Python global pode não conter as dependências instaladas (`hypothesis`, `pytest-cov`, `pydantic`), causando falhas falsas. O `stack_detector.py` atualmente emite comandos genéricos como `pytest` ao invés de apontar para `.venv\Scripts\pytest` quando o `.venv` existe localmente.
 - **Solução Proposta**: Atualizar `stack_detector.py` para inspecionar se a pasta `.venv` existe no root. Em caso afirmativo no Windows, sugerir `.venv\Scripts\<tool>` ou `.venv/bin/<tool>` em sistemas Unix/macOS.
@@ -92,7 +92,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0002: Circuit Breaker e Reconexão com Backoff no `RemoteMCPSSEClient`
 - **Categoria**: `RELIABILITY` | `CAPABILITY`
-- **Status**: `IMPLEMENTED`
+- **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-19
 - **Problema / Limitação Atual**: O cliente SSE para MCP (`RemoteMCPSSEClient`) trata desconexões imediatas, mas não possui um padrão de circuit breaker integrado com retentativas automáticas e backoff exponencial quando o endpoint remoto fica intermitente.
 - **Solução Proposta**: Implementar padrão Circuit Breaker com três estados (`CLOSED`, `OPEN`, `HALF_OPEN`) e política configurável de reconexão no cliente SSE.
@@ -106,7 +106,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0003: Script de Hook `SessionStart` com Injeção de Contexto Corp-Pipeline
 - **Categoria**: `AUTOMATION` | `ARCHITECTURE`
-- **Status**: `IMPLEMENTED`
+- **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-19
 - **Problema / Limitação Atual**: Antigravity suporta `SessionStart` em `hooks.json`, mas atualmente não havia nenhum hook configurado para alertar a sessão sobre o estado do projeto e o orquestrador Corp-Pipeline ativo.
 - **Solução Proposta**: Implementar `.agents/hooks.json` apontando para um script Python em `.agents/orchestration/hooks/session_start.py` que lê o `state.md`, valida a saúde inicial e injeta a mensagem inicial no formato oficial protojson de Antigravity.
@@ -120,7 +120,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0004: Cache de Indexação AST Baseado em Hash SHA-256 de Conteúdo
 - **Categoria**: `EFFICIENCY` | `PERFORMANCE`
-- **Status**: `IMPLEMENTED`
+- **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-19
 - **Problema / Limitação Atual**: O indexador AST (`ASTCodebaseIndexer`) re-analisa todos os arquivos `.py` a cada execução de `corporate-engineer index`, mesmo quando os arquivos não foram modificados.
 - **Solução Proposta**: Integrar o padrão `content-hash-cache-pattern`, armazenando os nós AST indexados indexados por SHA-256 do arquivo fonte em arquivo `.cache/ast_index.json`.
@@ -134,7 +134,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0005: Exportação de Diagramas Mermaid Dinâmicos a partir da CLI `dag`
 - **Categoria**: `CAPABILITY`
-- **Status**: `IMPLEMENTED`
+- **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-19
 - **Problema / Limitação Atual**: O comando `corporate-engineer dag` gera tabelas de texto ou JSON dos nós e transições, mas não gera diagramas visuais legíveis para documentação ou PRs.
 - **Solução Proposta**: Adicionar flag `--mermaid` ao comando `dag` que produz uma string `flowchart TD` dos estados da FSM e dependências de tarefas.
@@ -148,7 +148,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0006: Motor Nativo de Mutation Testing via AST para Validação de Testes AI
 - **Categoria**: `QUALITY` | `RELIABILITY`
-- **Status**: `IMPLEMENTED`
+- **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-20
 - **Problema / Limitação Atual**: O pipeline avalia cobertura de código em linhas (`pytest-cov`), mas não valida a assertividade real dos testes contra bugs lógicos. Testes gerados por IA correm o risco de passarem com 100% de cobertura mesmo quando há regressões de lógica sutis.
 - **Solução Proposta**: Implementar motor nativo de Mutation Testing via manipulação de AST (`src/corporate_engineer/quality/mutation.py`), integrando mutadores de operadores relacionais, booleanos e retornos. Adicionar flag `--mutation` ao subcomando `corporate-engineer audit` para calcular e reportar o Mutation Score (% de mutantes mortos pela suíte de testes).
@@ -162,7 +162,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0007: Evaluation-Driven Development (EDD) & Scorecard Semântico
 - **Categoria**: `GOVERNANCE` | `QUALITY`
-- **Status**: `IMPLEMENTED`
+- **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-20
 - **Problema / Limitação Atual**: Não há comando ou módulo CLI para emitir um scorecard holístico da saúde do código (imutabilidade, tipagem Pydantic, complexidade ciclomática, ausência de code smells corporativos).
 - **Solução Proposta**: Criar o comando `corporate-engineer eval` e módulo `src/corporate_engineer/eval/` que executa avaliações semânticas estáticas e emite uma pontuação de 0 a 100 com scorecard em 5 eixos.
@@ -176,7 +176,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0008: Code GraphRAG & Análise de Blast Radius / Impacto de Mudanças
 - **Categoria**: `EFFICIENCY` | `CAPABILITY`
-- **Status**: `IMPLEMENTED`
+- **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-20
 - **Problema / Limitação Atual**: O indexador AST atual mapeia classes e métodos por arquivo, mas não calcula o grafo de impacto ("se a função X mudar, quais arquivos e testes são diretamente afetados?").
 - **Solução Proposta**: Adicionar motor de cálculo de **Blast Radius / Impact Analysis** ao indexador AST e flag `index --impact-of <arquivo/função>`.
@@ -190,7 +190,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0009: OpenTelemetry Agent Tracing & Span Telemetry (OTel LLMOps)
 - **Categoria**: `OBSERVABILITY` | `RELIABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `PR-CORP-007.md`, `ADR-007`)
+- **Status**: `VERIFIED` (Ref: `PR-CORP-007.md`, `ADR-007`)
 - **Data de Descoberta**: 2026-11-20
 - **Problema / Limitação Atual**: A execução de DAGs, nós de agentes e ferramentas MCP não gera traces de telemetria estruturados compatíveis com OpenTelemetry, dificultando a análise de gargalos de latência, contagem de tokens consumidos e diagnóstico de bugs distribuídos.
 - **Solução Proposta**: Implementar módulo `src/corporate_engineer/telemetry/` com `AgentTracer` gerando spans padronizados (`trace_id`, `span_id`, latência, contagem de tokens, prompt/completion payload, status de erro) e exportadores locais para JSON e coletores OTel.
@@ -204,7 +204,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0010: Surgical TDD Runner Integrado ao Git Diff & Blast Radius
 - **Categoria**: `EFFICIENCY` | `QUALITY`
-- **Status**: `IMPLEMENTED` (Ref: `PR-CORP-008.md`, `ADR-008`)
+- **Status**: `VERIFIED` (Ref: `PR-CORP-008.md`, `ADR-008`)
 - **Data de Descoberta**: 2026-11-20
 - **Problema / Limitação Atual**: O desenvolvedor ou agente precisa rodar `corporate-engineer blast-radius` manualmente e em seguida copiar o comando de teste para validar mudanças no código.
 - **Solução Proposta**: Criar o subcomando `corporate-engineer test-surgical` que inspeciona o `git diff` contra a branch base (ex.: `main`), calcula automaticamente o blast radius dos símbolos/arquivos alterados e executa cirurgicamente apenas os testes afetados.
@@ -218,7 +218,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0011: MCP Enterprise Hub & Tool Multiplexer (.mcp.json pools)
 - **Categoria**: `INTEGRATION` | `CAPABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `PR-CORP-011.md`, `ADR-011`)
+- **Status**: `VERIFIED` (Ref: `PR-CORP-011.md`, `ADR-011`)
 - **Data de Descoberta**: 2026-11-20
 - **Problema / Limitação Atual**: O cliente MCP atual (`LocalMCPToolAdapter` e `RemoteMCPSSEClient`) gerencia um servidor isolado por vez via CLI ou parâmetros pontuais. Não há suporte para carregar arquivos de configuração como `.mcp.json` e orquestrar múltiplos servidores corporativos simultaneamente (ex.: GitHub, Jira, Postgres, Sentry).
 - **Solução Proposta**: Criar `MCPEnterpriseHub` que lê arquivos `.mcp.json`, instancia pools de conexões stdio/SSE com circuit breakers individuais e oferece um namespace unificado de ferramentas (`github.create_pr`, `postgres.query`, `jira.get_issue`).
@@ -232,7 +232,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0012: AST Auto-Refactor & Self-Healing Fixer (Auto-Remediação)
 - **Categoria**: `AUTOMATION` | `QUALITY`
-- **Status**: `IMPLEMENTED` (Ref: `PR-CORP-012.md`, `ADR-012`)
+- **Status**: `VERIFIED` (Ref: `PR-CORP-012.md`, `ADR-012`)
 - **Data de Descoberta**: 2026-11-20
 - **Problema / Limitação Atual**: Quando os subcomandos `eval` (scorecard semântico) ou `audit` detectam violações estruturais (ex.: métodos `__init__` sem `-> None`, ausência de tipos em retornos evidentes, variáveis globais indevidas), a correção necessita de intervenção manual.
 - **Solução Proposta**: Adicionar o comando `corporate-engineer fix --auto` que utiliza `ast.NodeTransformer` para aplicar correções seguras e cirúrgicas sem introduzir regressões.
@@ -246,7 +246,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0013: Open-Source System-One Decision Engine (Outlines / Local SLM)
 - **Categoria**: `EFFICIENCY` | `ARCHITECTURE` | `PRIVACY`
-- **Status**: `IMPLEMENTED` (Ref: `PR-CORP-009.md`, `ADR-009`)
+- **Status**: `VERIFIED` (Ref: `PR-CORP-009.md`, `ADR-009`)
 - **Data de Descoberta**: 2026-11-20
 - **Problema / Limitação Atual**: Decisões categóricas de alta frequência (como roteamento de subagentes na DAG, triagem de risco de mudanças para o Surgical Runner e validação semântica de regras como imutabilidade) atualmente ou dependem de casamento heurístico simples ou exigiriam invocar LLMs generativos pesados (System Two). Isso gera latência indesejada, alto custo de tokens, risco de parsing de JSON e dependência de APIs proprietárias fechadas (como Jev/TypeSafe AI).
 - **Solução Proposta**: Implementar um motor corporativo desacoplado de decisões rápidas (System One) baseado em tecnologias open-source:
@@ -263,7 +263,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0014: Free System-One SLM Fine-Tuning Pipeline & Universal Framework Injection
 - **Categoria**: `EFFICIENCY` | `ARCHITECTURE` | `AI-ENGINEERING`
-- **Status**: `IMPLEMENTED` (Ref: `PR-CORP-010.md`, `ADR-010`)
+- **Status**: `VERIFIED` (Ref: `PR-CORP-010.md`, `ADR-010`)
 - **Data de Descoberta**: 2026-11-20
 - **Problema / Limitação Atual**: O motor `SystemOne` introduzido em `IMP-0013` provou o valor de decisões reflexivas ultrarrápidas, mas opera apenas em um subconjunto de pontos de decisão (roteamento de agente e risco geral de diff). Além disso, não existia um pipeline padronizado, reprodutível e 100% gratuito para sintetizar datasets de domínio do framework e treinar/otimizar SLMs compactos (0.5B / 360M) via LoRA/PEFT e exportar para ONNX Int8.
 - **Solução Proposta**:
@@ -285,7 +285,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0015: Autonomous Benchmark & Eval Harness (Heuristic vs Outlines vs ONNX)
 - **Categoria**: `QUALITY` | `EFFICIENCY` | `OBSERVABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `PR-CORP-015.md`, `ADR-015`)
+- **Status**: `VERIFIED` (Ref: `PR-CORP-015.md`, `ADR-015`)
 - **Data de Descoberta**: 2026-11-22
 - **Problema / Limitação Atual**: Com três motores de decisão disponíveis no framework (`HeuristicDecisionEngine`, `OutlinesDecisionEngine` e `ONNXNLIDecisionEngine`), não existe um comando ou módulo padronizado de benchmark que compare quantitativamente e empiricamente a acurácia, latência (P50/P95/P99), throughput (RPS) e consumo de recursos entre eles no dataset de domínio.
 - **Solução Proposta**:
@@ -303,7 +303,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0016: Multi-Agent Swarm Coordinator via MCP Hub
 - **Categoria**: `ORCHESTRATION` | `INTEGRATION` | `CAPABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `PR-CORP-016.md`, `ADR-016`)
+- **Status**: `VERIFIED` (Ref: `PR-CORP-016.md`, `ADR-016`)
 - **Data de Descoberta**: 2026-11-22
 - **Problema / Limitação Atual**: O framework dispõe de um catálogo canônico de 8 subagentes (`architect`, `tdd-guide`, `code-reviewer`, `python-reviewer`, `security-reviewer`, etc.) e do `MCPEnterpriseHub` (IMP-0011) com circuit breakers e poda semântica. No entanto, a execução multi-agente ainda ocorre de modo sequencial ou em tarefas isoladas na DAG. Não há um **Swarm Coordinator** nativo que despache sub-tarefas especializadas em paralelo (Fan-Out/Fan-In), injete dinamicamente apenas o subset de ferramentas MCP apropriado para cada subagente com circuit breaker individual, e agregue pareceres para formação de consenso (ex.: revisão tripartite entre arquitetura, segurança e código).
 - **Solução Proposta**:
@@ -324,7 +324,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0018: Context-Aware Metaprompt Engine & Prompt Refiner
 - **Categoria**: `INTELLIGENCE` | `ORCHESTRATION` | `QUALITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-018`, `PR-CORP-018.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-018`, `PR-CORP-018.md`)
 - **Data de Descoberta**: 2026-11-22
 - **Problema / Limitação Atual**: O pipeline do framework depende da qualidade e clareza do prompt inicial do usuário. Prompts informais ou sucintos (ex.: "adicione timeout no mcp") levam a desvios de escopo, ambiguidades nos testes TDD e sobrecarga na fase de perguntas investigativas do `/grill-me_v2`. Não havia uma camada formal de pré-processamento para transformar o input humano em um metaprompt técnico ancorado no contexto real do repositório (AST, domínios e contratos).
 - **Solução Proposta**:
@@ -344,7 +344,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0017: GitHub Actions Workflow de Auto-Remediação em PRs (`self-heal.yml`)
 - **Categoria**: `AUTOMATION` | `QUALITY` | `CI/CD`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-017`, `PR-CORP-017.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-017`, `PR-CORP-017.md`)
 - **Data de Descoberta**: 2026-11-22
 - **Problema / Limitação Atual**: O framework dispõe do motor `ASTSelfHealingFixer` (`src/corporate_engineer/eval/fixer.py`) e do subcomando `corporate-engineer fix --auto`, capazes de corrigir automaticamente violações estruturais comuns (`__init__ -> None`, mutabilidade em defaults, limpeza de declarações `pass` redundantes). Contudo, essa capacidade só é executada se o desenvolvedor rodar o comando localmente. Em Pull Requests abertos no GitHub, essas falhas podem quebrar o CI ou degradar a qualidade do código caso passem desapercebidas.
 - **Solução Proposta**:
@@ -367,7 +367,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0019: Autonomous End-to-End Engineering Runner & Dogfooding Pipeline (`cli run`)
 - **Categoria**: `ORCHESTRATION` | `CAPABILITY` | `QUALITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-019`, `PR-CORP-019.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-019`, `PR-CORP-019.md`)
 - **Data de Descoberta**: 2026-11-22
 - **Problema / Limitação Atual**: O framework dispõe da máquina de estados finitos (`AutonomousEngineeringGraph`), motor de refinamento contextual (`ContextAwarePromptRefiner`), auto-remediação de AST (`ASTSelfHealingFixer`), portão de qualidade (`QualityGateRunner`) e telemetria OpenTelemetry. Contudo, o subcomando `corporate-engineer run` apenas inicializava o grafo e imprimia o estado inicial, sem conduzir a execução autônoma completa das 5 fases de engenharia (`PLANNING` -> `TDD` -> `IMPLEMENT` -> `AUDIT` -> `DELIVER`), sem salvar checkpoints em cada transição e sem gerar relatório consolidado de entrega (`RunExecutionReport`).
 - **Solução Proposta**:
@@ -390,7 +390,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0020: Blindagem de Concorrência & Thread-Safety no Swarm e Tracer (RLock & ContextVars)
 - **Categoria**: `RELIABILITY` | `OBSERVABILITY` | `ORCHESTRATION`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-021`, `PR-CORP-020.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-021`, `PR-CORP-020.md`)
 - **Data de Descoberta**: 2026-11-22
 - **Problema / Limitação Atual**:
   1. No `SwarmCoordinator` (`src/corporate_engineer/orchestrator/swarm.py:93-119`), o status dos membros (`member.status = "WORKING" / "COMPLETED"`) é mutado concorrentemente em threads do `ThreadPoolExecutor` sem controle de concorrência ou sincronização, gerando potenciais *race conditions*.
@@ -410,7 +410,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0021: Isolamento Atômico do Motor de Testes de Mutação (Safe Sandbox & Atomic Reversion)
 - **Categoria**: `QUALITY` | `RELIABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-022`, `PR-CORP-021.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-022`, `PR-CORP-021.md`)
 - **Data de Descoberta**: 2026-11-22
 - **Problema / Limitação Atual**: O motor `MutationTestingEngine` (`src/corporate_engineer/quality/mutation.py:198-257`) sobrescreve diretamente os arquivos de código-fonte no disco (`target_path.write_text(mutated_code)`). Caso o processo seja interrompido abruptamente (SIGINT/Ctrl+C, timeout, queda de energia ou crash do pytest), o código de produção permanece mutado/corrompido no disco sem reversão automática.
 - **Solução Proposta**:
@@ -427,7 +427,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0022: Tratamento Robusto de Timeouts Git e Eliminação de Erros Silenciosos no Pre-Flight
 - **Categoria**: `RELIABILITY` | `QUALITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-024`, `PR-CORP-022.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-024`, `PR-CORP-022.md`)
 - **Data de Descoberta**: 2026-11-22
 - **Problema / Limitação Atual**:
   1. Em `src/corporate_engineer/git_utils.py:107, 122, 157`, comandos como `git ls-remote` e `git push` usam timeouts agressivos de 2s-3s e capturam genericamente `(OSError, subprocess.SubprocessError): return False`. Em caso de latência de rede, VPN ou autenticação pendente, a falha é mascarada como "branch não existe" ou "push falhou sem motivo".
@@ -448,7 +448,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0023: Modularização da CLI Corporativa (Decomposição do Monólito de 1661 Linhas)
 - **Categoria**: `MAINTAINABILITY` | `ARCHITECTURE`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-026`, `PR-CORP-023.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-026`, `PR-CORP-023.md`)
 - **Data de Descoberta**: 2026-11-22
 - **Problema / Limitação Atual**: O arquivo `src/corporate_engineer/cli.py` atingiu 1661 linhas, concentrando o parsing de argumentos, formatação de saída e execução lógica de mais de 15 subcomandos (`audit`, `index`, `dag`, `mcp`, `eval`, `blast-radius`, `telemetry`, `test-surgical`, `decide`, `dataset`, `fix`, `clean`, `benchmark`, `swarm`, `prompt`, `run`). Isso viola as regras de design corporativo (limite suave de 800 linhas por arquivo), dificulta revisões de código e obriga o uso de imports tardios espalhados pelo arquivo.
 - **Solução Proposta**:
@@ -466,7 +466,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0024: Gemini LoRA Modular Pipeline para Motion Graphics & Tool Calling (DarkFactory)
 - **Categoria**: `CAPABILITY` | `INTELLIGENCE` | `QUALITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-020`, `PR-CORP-020.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-020`, `PR-CORP-020.md`)
 - **Data de Descoberta**: 2026-11-22
 - **Problema / Limitação Atual**: O projeto DarkFactory necessitava de modelos capazes de gerar motion graphics de alta fidelidade visual (Remotion, Manim, Blender Python) e chamadas de ferramentas determinísticas para orquestração. O Gemini 3.8 Flash zero-shot genérico apresentava falhas esporádicas de sintaxe e interpolação. Faltava no framework um pipeline de dados especializado em preparar, validar e exportar datasets de fine-tuning (LoRA/PEFT) no formato canônico da Vertex AI.
 - **Solução Proposta**:
@@ -519,7 +519,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0026: Tri-Phase Adversarial Loop (Red Team 1.5 → Transcendência 1.6 → Verificação 1.7)
 - **Categoria**: `ORCHESTRATION` | `QUALITY` | `SECURITY` | `TRANSCENDENCE`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-028`, `PR-CORP-026.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-028`, `PR-CORP-026.md`)
 - **Data de Descoberta**: 2026-11-22
 - **Problema / Limitação Atual**: O fluxo de planejamento atual (Fase 1) elabora planos e metaprompts que seguem diretamente para execução/delegação (Fase 4 e Swarm). Embora eficiente, esse design sofre com a sicoferência (*sycophancy*) dos LLMs: planos com premissas frágeis de rede, concorrência, permissões de ferramentas MCP ou edge cases patológicos são aceitos sem contestação agressiva. Quando despachados para um Swarm multi-agente, esses planos defeituosos geram desperdício de dezenas de milhares de tokens, conflitos no Fan-In e mocks ilusórios para forçar testes a passar.
 - **Solução Proposta (Loop Dialético Tri-Fásico Always-On)**:
@@ -554,7 +554,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0027: Conexão Total de Módulos Desconectados, Unificação de Cache AST SHA-256 e Enriquecimento E2E
 - **Categoria**: `ORCHESTRATION` | `EFFICIENCY` | `ARCHITECTURE` | `QUALITY` | `TRANSCENDENCE`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-025`, `PR-CORP-027.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-025`, `PR-CORP-027.md`)
 - **Data de Descoberta**: 2026-11-22 (via Swarm Max de Auditoria Técnica)
 - **Problema / Limitação Atual**: O framework desenvolveu 25 melhorias de alta fidelidade, mas a auditoria concorrente com 4 agentes do Swarm Max revelou desconexões críticas: `BlastRadiusAnalyzer` re-parseava o repositório sem usar o `CachedASTCodebaseIndexer` (SHA-256); `AutonomousEngineeringGraph.run_pipeline` não consumia `ProactiveAnticipator`, `ASTSelfHealingFixer`, `SurgicalTestRunner`, `SemanticCodeEvaluator` nem `generate_pr_url` com push remoto; `QualityGateRunner` possuía scanner de segredos reduzido e desconectado de `SemanticCodeEvaluator` e `SafeStorageCleaner`; e pacotes com `__init__.py` omitiam exports públicos.
 - **Solução Proposta**:
@@ -571,7 +571,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0028: Resiliência Universal de Hooks do Ciclo de Vida e Ativação Permanente de Regras Always-On
 - **Categoria**: `AUTOMATION` | `ARCHITECTURE` | `RELIABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-027`)
+- **Status**: `VERIFIED` (Ref: `ADR-027`)
 - **Data de Descoberta**: 2026-11-24
 - **Problema / Limitação Atual**: Falhas de amnésia do sistema ocorriam por dois motivos: a regra principal `corp-pipeline-orchestrator.md` não continha o frontmatter `trigger: always_on`, impedindo sua injeção automática no contexto; e os comandos de hooks configurados em `.agents/hooks.json` usavam caminhos relativos ao subdiretório `.agents/`, falhando silenciosamente com `[Errno 2] No such file or directory` quando disparados a partir da raiz do repositório pelo Antigravity.
 - **Solução Proposta**:
@@ -587,7 +587,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0029: Continuous Capability Auto-Wiring & Invariante de Potência Máxima (Zero Código Órfão)
 - **Categoria**: `QUALITY` | `ARCHITECTURE` | `ORCHESTRATION` | `TRANSCENDENCE`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-029`, `PR-CORP-029.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-029`, `PR-CORP-029.md`)
 - **Data de Descoberta**: 2026-11-24
 - **Problema / Limitação Atual**: Módulos e recursos recém-criados corriam o risco de permanecer desconectados (sem re-exportação em `__init__.py`, sem flags na CLI, sem testes associados ou sem integração ao pipeline autônomo), gerando "dívida de desconexão" e operando abaixo do potencial máximo.
 - **Solução Proposta**:
@@ -604,7 +604,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0030: Resiliência de Concorrência, Sincronização & Eliminação de Erros Silenciosos (Pacote 1)
 - **Categoria**: `RELIABILITY` | `ARCHITECTURE` | `ORCHESTRATION`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-030`, `PR-CORP-030.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-030`, `PR-CORP-030.md`)
 - **Data de Descoberta**: 2026-11-24
 - **Problema / Limitação Atual**: A auditoria sênior identificou vulnerabilidades críticas em protocolos e concorrência:
   1. `git_utils.py:158-171`: `is_branch_pushed()` retorna `True` quando `git rev-parse` falha com erro não-zero, falsificando sincronização com origin.
@@ -628,7 +628,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0031: Blindagem de Qualidade, Segurança & Sandboxing de Mutação (Pacote 2)
 - **Categoria**: `QUALITY` | `SECURITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-031`, `PR-CORP-031.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-031`, `PR-CORP-031.md`)
 - **Data de Descoberta**: 2026-11-24
 - **Problema / Limitação Atual**: O sandbox temporário de mutação omitia `src/` do PYTHONPATH, testando código não-mutado; o scanner de segredos possuía bypass para chaves modernas da OpenAI (`sk-proj-`, `sk-svcacct-`, `sk-live-` com `_` / `-`) e Anthropic (`sk-ant-api03-...`); o Storage Cleaner aceitava raízes de disco (`C:\`, `/`), `Path.home()`, diretórios de sistema, symlinks e prefixos OneDrive corporativos como seguros para deleção; a re-verificação da Fase 1.7 Adversarial retornava sempre `is_blocked=False` sem validação real.
 - **Solução Proposta**: Injetar `src/` prioritariamente no PYTHONPATH do sandbox de mutação com guarda PEP 420 e fallback de cópia; sincronizar regexes modernas de OpenAI/Anthropic/AWS nas 3 cópias autorizadas (`secret_scanner.py`, `tool_security_guard.py` e `.agents/skills/corp-pipeline/scripts/secret_scanner.py`); blindar `is_path_safe()` em 13 camadas no Storage Cleaner; implementar re-verificação genuína em 5 etapas na Fase 1.7 do `AdversarialRedTeam`, refinamento em loop de 2 rodadas e `arch_summary` real em `ArchitectureTranscender`.
@@ -641,7 +641,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0032: Integridade da CLI, Output Contratos & Dynamic Hook Dispatching (Pacote 3)
 - **Categoria**: `ARCHITECTURE` | `AUTOMATION`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-033`, `PR-CORP-036.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-033`, `PR-CORP-036.md`)
 - **Data de Descoberta**: 2026-11-24
 - **Problema / Limitação Atual**: O `run_hook.py` possui whitelist estática rejeitando hooks dinâmicos em `.venv`; comandos CLI vazam texto informativo no `stdout` quando `--format json` é solicitado com `--output`; o comando `eval` aprova diretórios inexistentes com nota 100%; o comando `mcp` sem ação retorna 0 silenciosamente.
 - **Solução Proposta**: Implementar descoberta dinâmica de hooks via `runpy.run_path`; redirecionar logs informativos para `sys.stderr` em saídas JSON; validar existência de alvos em `eval`; tornar subcomando `mcp` obrigatório.
@@ -654,7 +654,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0033: AI Systems, RAG Cache Starvation & Unificação de Dívidas Técnicas (Pacote 4)
 - **Categoria**: `EFFICIENCY` | `MAINTAINABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-033`, `PR-CORP-036.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-033`, `PR-CORP-036.md`)
 - **Data de Descoberta**: 2026-11-24
 - **Problema / Limitação Atual**: Em `CachedASTCodebaseIndexer.get_all_symbol_names()`, se um arquivo está em cache, o rastreamento da base inteira é pulado; a acurácia no Benchmark divide por `successful_runs` ao invés de `total_runs`; o validador LoRA de Remotion confunde generics TS com JSX unclosed tags; `prompt/refiner.py` mantém referência ao monólito deletado `cli.py`.
 - **Solução Proposta**: Corrigir starvation de cache AST; corrigir fórmula de acurácia estatística no Benchmark; aprimorar regex de tags JSX em Remotion; limpar referências a arquivos mortos e unificar helpers de formatação CLI.
@@ -667,7 +667,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0034: Sincronização de Regexes Modernos de Segredos no `LoraVertexExporter`
 - **Categoria**: `SECURITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-032`, `PR-CORP-035.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-032`, `PR-CORP-035.md`)
 - **Data de Descoberta**: 2026-11-25
 - **Problema / Limitação Atual**: `src/corporate_engineer/lora/exporter.py` (linha 17) utiliza o padrão legado `re.compile(r"sk-[0-9A-Za-z]{20,}")` em `SECRET_PATTERNS`, o que não captura chaves modernas com hífen ou underscore (`sk-proj-...`, `sk-svcacct-...`, `sk-live-...`, `sk-ant-api03-...`) durante a redação automática de arquivos `.jsonl` exportados para fine-tuning LoRA.
 - **Solução Proposta**: Sincronizar `LoraVertexExporter` com os padrões canônicos de OpenAI e Anthropic definidos em `CanonicalSecretScanner` (`src/corporate_engineer/quality/secret_scanner.py`) e adicionar teste de regressão dedicado em `tests/test_gemini_lora_pipeline.py`.
@@ -681,7 +681,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0035: Hardening `shell=False` no `LocalMCPToolAdapter`, Higiene Git & `README.md` (Pacote P0)
 - **Categoria**: `SECURITY` | `MAINTAINABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-032`, `PR-CORP-035.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-032`, `PR-CORP-035.md`)
 - **Data de Descoberta**: 2026-11-26
 - **Problema / Limitação Atual**: `LocalMCPToolAdapter._handle_shell()` (`src/corporate_engineer/mcp/client.py`) valida apenas `tokens[0]` e executa com `shell=True`, permitindo bypass via encadeamento (`&&`, `||`, `;`, `|`), redirecionamento ou execução inline (`python -c`). Além disso, `src/corporate_engineer.egg-info/` está rastreado no Git, registros `.agents/orchestration/` contêm paths `file:///e:/...`, scripts pessoais de tuning Windows estão misturados ao framework e o `README.md` não documenta o pacote Python nem a CLI.
 - **Solução Proposta**: Refatorar `_handle_shell()` para `shlex.split` + `shell=False` com bloqueio de metacaracteres de shell e flags inline (`-c`, `-e`, `--eval`), remover `.egg-info` do Git, substituir links locais por caminhos relativos, remover os scripts/docs pessoais de Windows e reescrever o `README.md` com arquitetura, instalação, CLI e status honesto.
@@ -694,7 +694,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0036: Integridade e Inferência Real nos Motores `System-One` (`ONNX`, `Outlines`, `Trainer`)
 - **Categoria**: `ARCHITECTURE` | `EFFICIENCY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-033`, `PR-CORP-036.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-033`, `PR-CORP-036.md`)
 - **Data de Descoberta**: 2026-11-26
 - **Problema / Limitação Atual**: `ONNXNLIDecisionEngine` delega 100% ao `HeuristicDecisionEngine` mesmo quando `has_model()` é `True` (rotulando `engine_name="onnx-nli"`); `OutlinesDecisionEngine` reinstancia `Qwen/Qwen2.5-0.5B-Instruct` dentro de `decide_choice()` a cada chamada; `SystemOneTrainer.generate_colab_recipe()` apenas imprime mensagem de exportação ONNX sem converter o modelo.
 - **Solução Proposta**: Implementar carregamento lazy + inferência real via `onnxruntime` (ou explicitar `engine_name="heuristic-fallback"` sempre que heurística rodar), cachear o modelo no `OutlinesDecisionEngine` e implementar exportação ONNX real (`optimum` / `torch.onnx`) na receita Colab.
@@ -706,7 +706,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0037: Suporte Real a `text/event-stream` (SSE) no `RemoteMCPSSEClient`
 - **Categoria**: `INTEGRATION` | `RELIABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-034`, `PR-CORP-037.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-034`, `PR-CORP-037.md`)
 - **Data de Descoberta**: 2026-11-26
 - **Problema / Limitação Atual**: `RemoteMCPSSEClient._send_request()` envia `POST` síncrono esperando JSON puro (`json.loads`), falhando caso o servidor responda `Content-Type: text/event-stream` com frames `event:` / `data:`.
 - **Solução Proposta**: Implementar parser de frames SSE (`text/event-stream`) sobre o stream HTTP mantendo compatibilidade com respostas `application/json`.
@@ -717,7 +717,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0038: Executores Plugáveis Reais no `SwarmCoordinator` & `AutonomousEngineeringGraph`
 - **Categoria**: `ORCHESTRATION` | `ARCHITECTURE`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-034`, `PR-CORP-037.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-034`, `PR-CORP-037.md`)
 - **Data de Descoberta**: 2026-11-26
 - **Problema / Limitação Atual**: `SwarmCoordinator.dispatch_task()` retorna strings fixas de `ROLE_SPECIALIZATIONS` e invoca ferramentas MCP com `{}`; `AutonomousEngineeringGraph.run_pipeline()` grava stub em memória na fase `IMPLEMENT` sem executar um agente/executor real.
 - **Solução Proposta**: Introduzir protocolo `AgentExecutor` / `RoleAnalyzer` plugável (com analisadores locais baseados em AST/Ruff/Mypy/SecretScanner por padrão e hook opcional para LLM), sinalizando explicitamente modo determinístico vs LLM nos relatórios.
@@ -728,7 +728,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0039: Auditoria por Imports AST Reais no `CapabilityWiringAuditor`
 - **Categoria**: `QUALITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-034`, `PR-CORP-037.md`)
+- **Status**: `VERIFIED` (Ref: `ADR-034`, `PR-CORP-037.md`)
 - **Data de Descoberta**: 2026-11-26
 - **Problema / Limitação Atual**: `CapabilityWiringAuditor.audit()` verifica cobertura de testes por busca de substring (`mod_stem in t_content`), sujeita a falsos positivos quando um nome aparece em comentário ou string.
 - **Solução Proposta**: Inspecionar nós `ast.Import` e `ast.ImportFrom` nos arquivos `tests/test_*.py` para validar vinculação semântica real.
@@ -739,7 +739,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0040: Imutabilidade Estrita (`ConfigDict(frozen=True)`) nos Modelos Pydantic v2
 - **Categoria**: `MAINTAINABILITY` | `QUALITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-035`)
+- **Status**: `VERIFIED` (Ref: `ADR-035`)
 - **Data de Descoberta**: 2026-11-26
 - **Problema / Limitação Atual**: Os DTOs em `src/corporate_engineer/models.py` são mutáveis por padrão, permitindo mutação in-place em relatórios e estados, contrariando a regra de imutabilidade do projeto.
 - **Solução Proposta**: Adotar `model_config = ConfigDict(frozen=True)` nos DTOs de contrato/relatório e atualizar pontos de construção para usar `model_copy(update=...)`.
@@ -750,7 +750,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0041: Curadoria e Enxugamento de `.agents/skills/` (DAILY vs LIBRARY)
 - **Categoria**: `MAINTAINABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-035`)
+- **Status**: `VERIFIED` (Ref: `ADR-035`)
 - **Data de Descoberta**: 2026-11-26
 - **Problema / Limitação Atual**: O diretório `.agents/skills/` contém 331 pastas (em sua maioria skills genéricas de outras stacks como Perl, Yoruba, Cisco IOS, Laravel, Swift), gerando ruído visual e impressão de bloat gerado por IA na avaliação do repositório.
 - **Solução Proposta**: Manter apenas as skills core usadas pelo `corporate-engineer` (Python, TDD, Security, MCP, Corp-Pipeline, Architecture) e mover ou referenciar o catálogo externo via documentação/índice sob demanda.
@@ -775,7 +775,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### IMP-0042: Runtime Alignment, MCP Server Nativo & Honestidade CLI
 - **Categoria**: ORCHESTRATION / ARCHITECTURE / CAPABILITY
-- **Status**: IMPLEMENTED (Ref: ADR-036, PR-CORP-042.md)
+- **Status**: `VERIFIED` (Ref: ADR-036, PR-CORP-042.md)
 - **Data**: 2026-11-27
 - **Problema**: Framework reportava execucoes bem-sucedidas sem code_executor real; hooks excessivos; hooks.json usava py (inexistente como python no PATH Windows WDAG); workflows com refs legadas Claude Code; sem MCP nativo; state.md ~90 KB.
 - **Solucao**: CorporateEngineerMCPServer stdio 6 tools; honestidade de execucao (SIMULATED_NO_EXECUTOR, SKIPPED, fallback_reason); hooks enxutos (<=600 chars, short-circuit {}); limpeza completa de .agents/; state.md <12 KB.

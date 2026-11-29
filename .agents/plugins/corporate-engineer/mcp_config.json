@@ -1,17 +1,18 @@
 {
   "mcpServers": {
     "corporate-engineer-mcp": {
-      "command": ".venv/Scripts/python.exe",
+      "command": "python",
       "args": [
+        "launch_mcp.py",
         "-m",
         "corporate_engineer.cli",
         "mcp",
         "serve",
         "--workspace",
-        "."
+        "../../.."
       ],
       "env": {
-        "PYTHONPATH": "src",
+        "PYTHONPATH": "../../../src",
         "PYTHONUNBUFFERED": "1"
       }
     }

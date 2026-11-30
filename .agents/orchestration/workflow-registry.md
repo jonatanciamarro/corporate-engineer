@@ -20,7 +20,7 @@
 
 | Workflow | Finalidade | Sequência Operacional | Arquivo de Definição |
 |---|---|---|---|
-| `feature-dev` | Desenvolvimento ponta a ponta de novas funcionalidades corporativas. | `state.md` → `research` + MCP AST → Gate 1 (ADR/`plan_v2`) → TDD `RED→GREEN` → Pre-Flight → Gate 2 (PR). | [.agents/workflows/feature-dev.md](../workflows/feature-dev.md) |
+| `feature-dev` | Desenvolvimento ponta a ponta de novas funcionalidades corporativas. | `state.md` → `research` + MCP AST → Red Team/Transcendência (`dialectic`) → Gate 1 (ADR/`plan_v2`) → TDD `RED→GREEN` → Pre-Flight → Gate 2 (PR) → `state.md`. | [.agents/workflows/feature-dev.md](../workflows/feature-dev.md) |
 | `orch-add-feature` | Orquestração multi-agente para novas features, delegando pesquisa, TDD e revisão. | Delegação estruturada com isolamento de contexto e checkpoints. | [.agents/workflows/orch-add-feature.md](../workflows/orch-add-feature.md) |
 | `orch-fix-defect` | Correção determinística de defeitos e bugs reportados. | Reprodução em teste regressivo (`RED`) → correção (`GREEN`) → revisão (`self`). | [.agents/workflows/orch-fix-defect.md](../workflows/orch-fix-defect.md) |
 | `orch-refine-code` | Refatoração arquitetural com garantia matemática de não-regressão. | Testes verdes antes da refatoração → alteração estrutural → testes verdes mantidos. | [.agents/workflows/orch-refine-code.md](../workflows/orch-refine-code.md) |

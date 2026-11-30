@@ -52,10 +52,17 @@ class ContextAwarePromptRefiner:
                 "fsm",
                 "graph",
                 "node",
+                "red team",
+                "transcend",
+                "dialectic",
+                "dialétic",
+                "reverify",
+                "chaos",
             ],
             "modules": [
                 "src/corporate_engineer/orchestrator/graph.py",
                 "src/corporate_engineer/orchestrator/swarm.py",
+                "src/corporate_engineer/orchestrator/adversarial.py",
             ],
         },
         "rag": {

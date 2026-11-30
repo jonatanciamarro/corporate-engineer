@@ -68,7 +68,8 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 | `IMP-0040` | Imutabilidade Estrita (`ConfigDict(frozen=True)`) nos Modelos Pydantic v2 | `MAINTAINABILITY` | Média (M) | `VERIFIED` | `2026-11-26` |
 | `IMP-0041` | Curadoria e Enxugamento de `.agents/skills/` (DAILY vs LIBRARY) | `MAINTAINABILITY` | Baixa-Média (S-M) | `VERIFIED` | `2026-11-26` |
 | IMP-0042 | Runtime Alignment, MCP Server Nativo & Honestidade CLI (ADR-036) | ORCHESTRATION / ARCHITECTURE / CAPABILITY | Alta (L) | VERIFIED | 2026-11-27 |
-| `IMP-0043` | Red Team + Transcendência Automáticos no `PreInvocation`, Planejamento `MEDIUM`/`HIGH` & Tool MCP `dialectic` (ADR-037) | `ORCHESTRATION` / `ARCHITECTURE` / `CAPABILITY` | Média (M) | `IMPLEMENTED` | `2026-11-29` |
+| `IMP-0043` | Red Team + Transcendência Automáticos no `PreInvocation`, Planejamento `MEDIUM`/`HIGH` & Tool MCP `dialectic` (ADR-037) | `ORCHESTRATION` / `ARCHITECTURE` / `CAPABILITY` | Média (M) | `VERIFIED` | `2026-11-29` |
+| `IMP-0044` | Fallback de Resolução `python` (`py` / `sys.executable`) & Injeção de `.venv` no `PATH` em `launch_mcp.py` | `RELIABILITY` | Baixa (S) | `VERIFIED` | `2026-11-29` |
 | `IMP-0045` | Staff Tech Lead & Mentor Engine Automático (Analogia Leiga + Raio-X/Macetes + Defesa STAR + Banca Simulada) (ADR-038) | `CAPABILITY` / `TRANSCENDENCE` | Média (M) | `IMPLEMENTED` | `2026-11-29` |
 
 ---
@@ -788,11 +789,21 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0043: Red Team + Transcendência Automáticos no `PreInvocation`, Planejamento `MEDIUM`/`HIGH` & Tool MCP `dialectic`
 - **Categoria**: `ORCHESTRATION` | `ARCHITECTURE` | `CAPABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-037`)
+- **Status**: `VERIFIED` (Ref: `ADR-037`, `PR #42` / `PR-CORP-044.md`)
 - **Data**: `2026-11-29`
 - **Problema**: No fluxo interativo do chat, `PreInvocation` acionava apenas `PromptRefiner` e `SystemOneRouter`, deixando `AdversarialRedTeam` + `ArchitectureTranscender` restritos à CLI (`run`/`dialectic`), e o servidor MCP não expunha `dialectic`.
 - **Solução**: Acoplamento do `AdversarialLoopCoordinator` em `ProactiveAnticipator.anticipate()` e `hooks_runner.generate_pre_invocation_hook_output()` para risco `MEDIUM`/`HIGH` (respeitando teto `<= 300` chars no turno 1 e fast-path em `LOW`), adição da tool read-only `dialectic` em `CorporateEngineerMCPServer` e acoplamento obrigatório nas regras/workflows de planejamento.
 - **Componentes**: `models.py`, `orchestrator/anticipator.py`, `orchestrator/hooks_runner.py`, `mcp/server.py`, `.agents/rules/corp-pipeline-orchestrator.md`, `.agents/workflows/plan.md`, `.agents/skills/plan_v2/SKILL.md`, `docs/adr/ADR-037-preinvocation-redteam-transcendence-and-mcp-dialectic.md`, `tests/test_preinvocation_redteam_and_mcp_dialectic.py`.
+
+---
+
+### 🔹 IMP-0044: Fallback de Resolução `python` (`py` / `sys.executable`) & Injeção de `.venv` no `PATH` em `launch_mcp.py`
+- **Categoria**: `RELIABILITY`
+- **Status**: `VERIFIED` (Ref: `PR-CORP-045.md` / `PR #43`)
+- **Data**: `2026-11-29`
+- **Problema**: Em sessões sem `python` no `PATH` global (ex.: Windows Sandbox `WDAGUtilityAccount` executando `.venv\Scripts\pytest` diretamente conforme `AGENTS.md`), `test_workspace_plugin_logo_and_plugin_root_cwd_resolution` falhava em `shutil.which("python")` e `launch_mcp.py` não propagava o diretório do `.venv` para o `PATH` dos subprocessos MCP.
+- **Solução**: Adicionado helper `_resolve_mcp_command()` em `tests/test_mcp_server_and_plugin.py` (com fallback para `py` no Windows e `sys.executable`) e `build_child_env()` em `.agents/plugins/corporate-engineer/launch_mcp.py` para prepender `target_python.parent` ao `PATH` do processo filho, além de 2 testes Shift-Left TDD dedicados.
+- **Componentes**: `.agents/plugins/corporate-engineer/launch_mcp.py`, `tests/test_mcp_server_and_plugin.py`.
 
 ---
 
@@ -803,4 +814,4 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Problema**: O pipeline entregava código, ADRs e relatórios técnicos sem traduzir as decisões em analogia didática, macetes práticos de produção e defesa estruturada de entrevista nível Senior/Staff.
 - **Solução**: `StaffMentorEngine` ancorado em AST/`BlastRadiusAnalyzer`/`AdversarialLoopCoordinator`, DTOs `_FrozenDTO`, disparo adaptativo por risco no `ProactiveAnticipator`/`PreInvocation` (`MENTOR:TIP` vs `MENTOR:FULL`), subcomando CLI `staff-brief`, tool MCP read-only `staff_brief`, skill `DAILY` `staff-mentor` e persona `staff-tech-lead-mentor.md`.
 - **Componentes**: `models.py`, `orchestrator/staff_mentor.py`, `orchestrator/anticipator.py`, `orchestrator/hooks_runner.py`, `prompt/refiner.py`, `cli/{commands/orchestrator,parser,main}.py`, `mcp/server.py`, `.agents/{agents/staff-tech-lead-mentor.md,skills/staff-mentor/,rules/corp-pipeline-orchestrator.md,skills/corp-pipeline/,skills/plan_v2/}`, `docs/adr/ADR-038-staff-tech-lead-mentor-and-interview-engine.md`, `tests/test_staff_mentor_engine.py`.
-- **Pre-Flight**: `453/453 PASS` (`72.10s` com `.venv\Scripts` no `PATH`), Ruff `0` erros (`196` arquivos), Mypy `0` erros (`111` arquivos), Secret Scan `0`, `audit --wiring` PASS (`50/50`).
+- **Pre-Flight**: `453/453 PASS` (pré-merge) e suíte pós-merge `origin/main` (`0f629c5`), Ruff `0` erros, Mypy `0` erros, Secret Scan `0`, `audit --wiring` PASS (`50/50`).

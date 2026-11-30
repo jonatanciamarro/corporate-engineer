@@ -36,6 +36,7 @@ Os arquivos `.agents/agents/*.md` são **templates de persona e checklists de es
 | `python-reviewer` | `PERSONA_TEMPLATE` (usar via `self` / `define_subagent`) | Requer `role_executor` ou tools MCP (caso contrário `SKIPPED`) | Python 3.11+, `mypy`, `ruff`, PEP 8 e performance ([python-reviewer.md](../agents/python-reviewer.md)) |
 | `build-error-resolver` | `PERSONA_TEMPLATE` (usar via `self` / `define_subagent`) | Requer `role_executor` ou tools MCP (caso contrário `SKIPPED`) | Diagnóstico e correção cirúrgica de falhas (limite: 3 tentativas) ([build-error-resolver.md](../agents/build-error-resolver.md)) |
 | `refactor-cleaner` | `PERSONA_TEMPLATE` (usar via `self` / `define_subagent`) | Requer `role_executor` ou tools MCP (caso contrário `SKIPPED`) | Remoção de dead code preservando comportamento verde ([refactor-cleaner.md](../agents/refactor-cleaner.md)) |
+| `staff-tech-lead-mentor` | `PERSONA_TEMPLATE` (usar via `self` / `define_subagent`) | Motor determinístico (`StaffMentorEngine` / MCP `staff_brief`) | Mentoria 3 camadas, defesa de entrevista STAR e Banca Simulada ([staff-tech-lead-mentor.md](../agents/staff-tech-lead-mentor.md)) |
 
 ---
 

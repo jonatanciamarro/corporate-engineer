@@ -17,6 +17,7 @@ from corporate_engineer.orchestrator.adversarial import (
 )
 from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
 from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph
+from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
 from corporate_engineer.quality.gate import QualityGateRunner
 from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
 from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
@@ -39,6 +40,7 @@ __all__ = [
     "CorporateEngineerMCPServer",
     "ProactiveAnticipator",
     "QualityGateRunner",
+    "StaffMentorEngine",
     "SurgicalTestRunner",
     "__version__",
     "generate_pr_url",

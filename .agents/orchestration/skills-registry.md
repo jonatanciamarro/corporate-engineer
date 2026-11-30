@@ -1,13 +1,13 @@
 # Registro de Skills do Ecossistema (`skills-registry.md`)
 
 > **Catálogo Curado de Conhecimento e Procedimentos Reutilizáveis (`IMP-0041` / `ADR-035`)**  
-> *Separação estrita entre 21 skills `DAILY` ativas em `.agents/skills/` e 310 skills `LIBRARY` sob demanda em `.agents/skills-library/`.*
+> *Separação estrita entre 22 skills `DAILY` ativas em `.agents/skills/` e 310 skills `LIBRARY` sob demanda em `.agents/skills-library/`.*
 
 ---
 
 ## 1. Skills de Operação Diária (DAILY Core Skills — `.agents/skills/`)
 
-Estas 21 skills foram selecionadas e perfiladas por evidência do repositório (`agent-sort` + workflows ativos) especificamente para o stack Python 3.11 / Pydantic v2 / TDD / Segurança / MCP / AST / Corp-Pipeline do `corporate-engineer`:
+Estas 22 skills foram selecionadas e perfiladas por evidência do repositório (`agent-sort` + workflows ativos) especificamente para o stack Python 3.11 / Pydantic v2 / TDD / Segurança / MCP / AST / Corp-Pipeline do `corporate-engineer`:
 
 | Skill | Status | Finalidade Operacional | Gatilho / Invocação | Localização |
 |---|---|---|---|---|
@@ -32,6 +32,7 @@ Estas 21 skills foram selecionadas e perfiladas por evidência do repositório (
 | `orch-refine-code` | `AVAILABLE` | Refatoração preservando comportamento sob suíte verde contínua. | Workflow `orch-refine-code` | [.agents/skills/orch-refine-code](../skills/orch-refine-code/SKILL.md) |
 | `architecture-decision-records` | `AVAILABLE` | Padronização formal de ADRs em `docs/adr/ADR-<NUM>-<slug>.md`. | Governança | [.agents/skills/architecture-decision-records](../skills/architecture-decision-records/SKILL.md) |
 | `content-hash-cache-pattern` | `AVAILABLE` | Padrão de cache incremental baseado em hash SHA-256 utilizado pelo `CachedASTCodebaseIndexer`. | Módulo RAG/AST | [.agents/skills/content-hash-cache-pattern](../skills/content-hash-cache-pattern/SKILL.md) |
+| `staff-mentor` | `AVAILABLE` | Mentoria adaptativa Senior/Staff (analogia leiga, raio-X/macetes, defesa STAR + Banca Simulada). | Automático (`PreInvocation` / Gate 1-2) | [.agents/skills/staff-mentor](../skills/staff-mentor/SKILL.md) |
 
 ---
 
@@ -57,5 +58,5 @@ O repositório preserva **310 skills adicionais** sob demanda em [`.agents/skill
 
 ## 3. Diretriz de Progressive Disclosure & Economia de Contexto
 
-- Somente as **21 skills `DAILY`** residem em `.agents/skills/` para carregamento imediato.
+- Somente as **22 skills `DAILY`** residem em `.agents/skills/` para carregamento imediato.
 - Qualquer skill `LIBRARY` pode ser consultada sob demanda diretamente em `.agents/skills-library/<nome-da-skill>/SKILL.md` ou promovida via `agent-sort` caso o stack do projeto se expanda.

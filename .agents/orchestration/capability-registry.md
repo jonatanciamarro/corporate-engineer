@@ -45,6 +45,7 @@ O orquestrador seleciona automaticamente a menor combinação efetiva de recurso
 | Natureza da Tarefa | Recurso Primário | Recurso Secundário / Apoio | Validação Mandatória |
 |---|---|---|---|
 | **Exploração Read-Only de Código** | Subagente nativo `research` | Tools MCP `ast_symbols`, `blast_radius`; CLI `index` | Evidências exatas com caminhos e símbolos verificados |
+| **Mentoria & Defesa Staff (`staff-mentor`)** | `StaffMentorEngine` (`staff-tech-lead-mentor.md`) | Tool MCP `staff_brief`, CLI `staff-brief`, `PreInvocation` (`MENTOR:`) | Analogia leiga, raio-X/macetes, defesa STAR + follow-ups em `MEDIUM`/`HIGH` |
 | **Nova Feature Corporativa** | Skill `corp-pipeline` | Subagentes `research` / `self` / `swarm` com personas `.agents/agents/` | Gate 1 (ADR + Plano), TDD (`RED→GREEN`), Gate 2 |
 | **Arquitetura & Contratos DTO** | Subagente `self` (`architect.md`) | Skills `grill-me_v2`, `plan_v2`, `api-design`; MCP `dialectic` (`MEDIUM`/`HIGH`) | ADR em `docs/adr/`, `_FrozenDTO` em `models.py` e Chaos Matrix |
 | **Implementação & Testes TDD** | Subagente `self` (`tdd-guide.md`) | Skills `tdd-workflow`, `python-testing`; MCP `surgical_tests_plan` | Teste `RED` inicial, `GREEN`, cobertura `>=80%` |

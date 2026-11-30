@@ -55,6 +55,7 @@ CURATED_DAILY_SKILLS = frozenset(
         "python-testing",
         "security-review",
         "security-scan",
+        "staff-mentor",
         "tdd-workflow",
         "verification-loop",
     }
@@ -192,7 +193,7 @@ def test_imp0041_skills_directory_curated_to_daily_core_only() -> None:
     ):
         assert off_stack not in active_skills
         assert (library_dir / off_stack / "SKILL.md").is_file()
-    assert len(active_skills) + len(library_skills) == 331
+    assert len(active_skills) + len(library_skills) == 332
 
 
 def test_imp0041_skills_registry_and_install_state_synchronized() -> None:

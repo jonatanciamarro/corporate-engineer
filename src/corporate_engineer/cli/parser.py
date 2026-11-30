@@ -14,6 +14,7 @@ from corporate_engineer.cli.commands.orchestrator import (
     register_dag_parser,
     register_dialectic_parser,
     register_run_parser,
+    register_staff_brief_parser,
     register_swarm_parser,
 )
 from corporate_engineer.cli.commands.pr import register_pr_parser
@@ -66,5 +67,6 @@ def build_parser() -> argparse.ArgumentParser:
     register_lora_parser(subparsers)
     register_anticipate_parser(subparsers)
     register_dialectic_parser(subparsers)
+    register_staff_brief_parser(subparsers)
 
     return parser

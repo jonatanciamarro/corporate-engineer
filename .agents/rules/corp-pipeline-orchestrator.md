@@ -19,8 +19,11 @@ For **EVERY** incoming user request:
 2. **Context Recovery**: Read `state.md` to restore living state, open backlog items, test health, and architectural context (archived older waves reside in `docs/history/state_archive_v1.md`).
 3. **Capability Awareness**: Discover and coordinate the real ecosystem resources documented in `.agents/orchestration/capability-registry.md`, including the workspace MCP plugin tools in `.agents/plugins/corporate-engineer/mcp_config.json` (`blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`, `dialectic`).
 4. **Mandatory Adversarial Dialectic on MEDIUM/HIGH Risk**: Whenever `PreInvocation` or Phase 1 classifies a task as `MEDIUM` or `HIGH` risk (multi-module, concurrency, security, MCP, orchestrator, or architecture changes), execute the `dialectic` MCP tool (or `.venv\Scripts\python -m corporate_engineer.cli dialectic`) during planning before Gate 1, embedding the resulting structural invariants and `chaos_matrix` scenarios into the plan and Shift-Left TDD tests.
-5. **Senior-Level Engineering**: Enforce Shift-Left TDD, strict Pydantic v2 `_FrozenDTO` typing, immutability, zero secret leaks, and pre-flight validation.
-6. **Continuous Improvement Governance**: Proactively detect potential enhancements, present them without modifying architecture unilaterally, offer to save them into `.agents/orchestration/improvement-backlog.md`, and implement only when explicitly authorized.
+5. **Automatic Staff Tech Lead & Mentor Layer (`staff-mentor`)**: Always accompany deliveries with adaptive mentorship anchored in `StaffMentorEngine` / MCP `staff_brief` (`PreInvocation` emits `MENTOR:TIP` or `MENTOR:FULL`):
+   - On `LOW` risk: append **1 concise practical trick ("Macete Rápido")** without noise.
+   - On `MEDIUM`/`HIGH` risk (and automatically at Gate 1 and Gate 2): deliver the **3-Layer Staff Brief** (Layer 1: Layman Analogy; Layer 2: Technical Deep-Dive & Production Tricks; Layer 3: Senior/Staff STAR Interview Defense + 2 Sharp Follow-ups) and offer the optional **Gate 2 Active Recall Question**.
+6. **Senior-Level Engineering**: Enforce Shift-Left TDD, strict Pydantic v2 `_FrozenDTO` typing, immutability, zero secret leaks, and pre-flight validation.
+7. **Continuous Improvement Governance**: Proactively detect potential enhancements, present them without modifying architecture unilaterally, offer to save them into `.agents/orchestration/improvement-backlog.md`, and implement only when explicitly authorized.
 
 ---
 

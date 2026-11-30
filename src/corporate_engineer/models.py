@@ -53,7 +53,11 @@ class AgentState(_FrozenDTO):
     code_changes: list[CodeDiff] = Field(default_factory=list)
     test_results: list[TestResult] = Field(default_factory=list)
     iteration_count: int = 0
-    phase: str = "PLANNING"  # PLANNING -> TDD -> IMPLEMENT -> AUDIT -> DELIVER
+    phase: str = "PLANNING"  # PLANNING -> RED_TEAM -> TRANSCENDENCE -> REVERIFY -> TDD -> IMPLEMENT -> AUDIT -> DELIVER
+    adversarial_verdict: "AdversarialVerdict | None" = None
+    chaos_matrix: list["ChaosTestCase"] = Field(default_factory=list)
+    structural_invariants: list[str] = Field(default_factory=list)
+    phase_history: list[str] = Field(default_factory=list)
     needs_human_approval: bool = False
     error: str | None = None
 
@@ -675,6 +679,9 @@ class DialecticalLoopResult(_FrozenDTO):
     verdict: AdversarialVerdict = Field(description="Consolidated adversarial verdict")
     duration_ms: float = Field(default=0.0, description="Duration of dialectical loop in ms")
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
+AgentState.model_rebuild()
 
 
 # ==============================================================================

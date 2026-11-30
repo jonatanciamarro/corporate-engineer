@@ -11,13 +11,18 @@ from pathlib import Path
 from typing import Any
 
 from corporate_engineer.models import (
+    AdversarialVerdict,
     AgentState,
     CodeDiff,
+    DialecticalLoopResult,
     NodeExecutionResult,
+    RedTeamAttackReport,
+    RedTeamVerdictStatus,
     RevisedPromptSpec,
     RunExecutionReport,
     TaskInput,
     TraceReport,
+    TranscendencePlan,
 )
 from corporate_engineer.telemetry.tracer import AgentTracer
 
@@ -43,13 +48,165 @@ class AutonomousEngineeringGraph:
     def is_budget_exceeded(self) -> bool:
         return self.state.iteration_count >= self.task.max_iterations
 
-    def step_plan(self, plan_text: str) -> AgentState:
+    def _append_phase(self, phase_name: str) -> list[str]:
+        """Return a new phase history list with `phase_name` appended cleanly."""
+        return [*self.state.phase_history, phase_name]
+
+    def step_plan(self, plan_text: str, *, include_adversarial: bool = False) -> AgentState:
         with self.tracer.span("dag.node.planning", attributes={"phase": "PLANNING"}):
+            next_phase = "RED_TEAM" if include_adversarial else "TDD"
             self.state = self.state.model_copy(
                 update={
                     "iteration_count": self.state.iteration_count + 1,
                     "plan": plan_text,
-                    "phase": "TDD",
+                    "phase": next_phase,
+                    "phase_history": self._append_phase("PLANNING"),
+                }
+            )
+            return self.state
+
+    def step_red_team(
+        self,
+        attack_report: RedTeamAttackReport | None = None,
+        *,
+        plan_text: str | None = None,
+        context: dict[str, Any] | None = None,
+    ) -> AgentState:
+        """Execute or record Phase 1.5 (Adversarial Red Team Attack) -> TRANSCENDENCE."""
+        from corporate_engineer.orchestrator.adversarial import AdversarialRedTeam
+
+        with self.tracer.span("dag.node.red_team", attributes={"phase": "RED_TEAM"}):
+            effective_plan = plan_text or self.state.plan or self.task.description
+            report = attack_report or AdversarialRedTeam().attack(
+                plan_id=self.task.ticket_id,
+                plan_text=effective_plan,
+                context=context,
+            )
+            contracts = {**self.state.contracts, "red_team_attack": report.model_dump()}
+            self.state = self.state.model_copy(
+                update={
+                    "iteration_count": self.state.iteration_count + 1,
+                    "contracts": contracts,
+                    "phase": "TRANSCENDENCE",
+                    "phase_history": self._append_phase("RED_TEAM"),
+                }
+            )
+            return self.state
+
+    def step_transcend(
+        self,
+        transcendence_plan: TranscendencePlan | None = None,
+        *,
+        attack_report: RedTeamAttackReport | None = None,
+        plan_text: str | None = None,
+    ) -> AgentState:
+        """Execute or record Phase 1.6 (Architecture Transcendence) -> REVERIFY."""
+        from corporate_engineer.orchestrator.adversarial import ArchitectureTranscender
+
+        with self.tracer.span("dag.node.transcendence", attributes={"phase": "TRANSCENDENCE"}):
+            effective_plan = plan_text or self.state.plan or self.task.description
+            if transcendence_plan is None:
+                effective_attack = attack_report
+                if effective_attack is None:
+                    raw_attack = self.state.contracts.get("red_team_attack")
+                    effective_attack = (
+                        RedTeamAttackReport.model_validate(raw_attack)
+                        if isinstance(raw_attack, dict)
+                        else RedTeamAttackReport(plan_id=self.task.ticket_id)
+                    )
+                t_plan = ArchitectureTranscender().transcend(
+                    plan_id=self.task.ticket_id,
+                    original_plan=effective_plan,
+                    attack_report=effective_attack,
+                )
+            else:
+                t_plan = transcendence_plan
+
+            contracts = {**self.state.contracts, "transcendence": t_plan.model_dump()}
+            self.state = self.state.model_copy(
+                update={
+                    "iteration_count": self.state.iteration_count + 1,
+                    "contracts": contracts,
+                    "structural_invariants": list(t_plan.structural_invariants),
+                    "phase": "REVERIFY",
+                    "phase_history": self._append_phase("TRANSCENDENCE"),
+                }
+            )
+            return self.state
+
+    def step_reverify(
+        self,
+        dialectical_result: DialecticalLoopResult | None = None,
+        *,
+        strict_adversarial: bool = False,
+    ) -> AgentState:
+        """Execute or record Phase 1.7 (Re-Verification & Chaos Matrix) -> TDD (or block)."""
+        from corporate_engineer.orchestrator.adversarial import AdversarialRedTeam
+
+        with self.tracer.span("dag.node.reverify", attributes={"phase": "REVERIFY"}):
+            red_team = AdversarialRedTeam()
+            if dialectical_result is not None:
+                verdict = dialectical_result.verdict
+                invariants = (
+                    list(dialectical_result.transcendence.structural_invariants)
+                    if dialectical_result.transcendence is not None
+                    else list(self.state.structural_invariants)
+                )
+                reverify_report = dialectical_result.re_verification
+            else:
+                raw_t = self.state.contracts.get("transcendence")
+                t_plan = (
+                    TranscendencePlan.model_validate(raw_t)
+                    if isinstance(raw_t, dict)
+                    else TranscendencePlan(
+                        plan_id=self.task.ticket_id,
+                        structural_invariants=list(self.state.structural_invariants),
+                        residual_risk="LOW",
+                    )
+                )
+                raw_a = self.state.contracts.get("red_team_attack")
+                attack_report = (
+                    RedTeamAttackReport.model_validate(raw_a) if isinstance(raw_a, dict) else None
+                )
+                reverify_report = red_team.re_verify(t_plan, attack_report=attack_report)
+                status = (
+                    RedTeamVerdictStatus.VERIFIED
+                    if not reverify_report.is_blocked
+                    else RedTeamVerdictStatus.HARDEN_REQUIRED
+                )
+                verdict = AdversarialVerdict(
+                    status=status,
+                    iterations_completed=1,
+                    unresolved_vulnerabilities=[v.id for v in reverify_report.vulnerabilities],
+                    chaos_matrix=red_team.generate_chaos_matrix(t_plan),
+                    confidence_score=0.98 if status == RedTeamVerdictStatus.VERIFIED else 0.5,
+                )
+                invariants = list(t_plan.structural_invariants)
+
+            is_blocked = strict_adversarial and verdict.status in (
+                RedTeamVerdictStatus.HARDEN_REQUIRED,
+                RedTeamVerdictStatus.REJECTED,
+            )
+            contracts = {
+                **self.state.contracts,
+                "re_verification": reverify_report.model_dump() if reverify_report else None,
+            }
+            next_phase = "REVERIFY" if is_blocked else "TDD"
+            error_msg = (
+                f"Adversarial Gate blocked TDD: status={verdict.status.value}"
+                if is_blocked
+                else None
+            )
+            self.state = self.state.model_copy(
+                update={
+                    "iteration_count": self.state.iteration_count + 1,
+                    "contracts": contracts,
+                    "adversarial_verdict": verdict,
+                    "chaos_matrix": list(verdict.chaos_matrix),
+                    "structural_invariants": invariants,
+                    "phase": next_phase,
+                    "phase_history": self._append_phase("REVERIFY"),
+                    "error": error_msg,
                 }
             )
             return self.state
@@ -66,6 +223,7 @@ class AutonomousEngineeringGraph:
                     "iteration_count": self.state.iteration_count + 1,
                     "test_files": new_test_files,
                     "phase": "IMPLEMENT",
+                    "phase_history": self._append_phase("TDD"),
                 }
             )
             return self.state
@@ -91,6 +249,7 @@ class AutonomousEngineeringGraph:
                     "iteration_count": self.state.iteration_count + 1,
                     "code_changes": [*self.state.code_changes, diff],
                     "phase": "AUDIT",
+                    "phase_history": self._append_phase("IMPLEMENT"),
                 }
             )
             return self.state
@@ -105,6 +264,7 @@ class AutonomousEngineeringGraph:
                 update={
                     "iteration_count": self.state.iteration_count + 1,
                     "phase": next_phase,
+                    "phase_history": self._append_phase("AUDIT"),
                     "needs_human_approval": needs_approval,
                 }
             )
@@ -114,12 +274,18 @@ class AutonomousEngineeringGraph:
         """Advance the graph by one step based on current phase with telemetry tracking."""
         phase = self.state.phase
         if phase == "PLANNING":
-            return self.step_plan("Auto-generated implementation plan")
-        elif phase == "TDD":
+            return self.step_plan("Auto-generated implementation plan", include_adversarial=True)
+        if phase == "RED_TEAM":
+            return self.step_red_team()
+        if phase == "TRANSCENDENCE":
+            return self.step_transcend()
+        if phase == "REVERIFY":
+            return self.step_reverify()
+        if phase == "TDD":
             return self.step_tdd("tests/test_auto.py")
-        elif phase == "IMPLEMENT":
+        if phase == "IMPLEMENT":
             return self.step_implement("src/auto.py", "# auto implementation")
-        elif phase == "AUDIT":
+        if phase == "AUDIT":
             return self.step_audit(True)
         return self.state
 
@@ -257,7 +423,11 @@ class AutonomousEngineeringGraph:
                 )
             )
 
-            # Loop Dialético Tri-Fásico (Fases 1.5 -> 1.6 -> 1.7 - IMP-0026 / ADR-028)
+            # Fase 1 -> 1.5 -> 1.6 -> 1.7: Planejamento & Loop Dialético Tri-Fásico (ADR-028 / ADR-039)
+            self.step_plan(plan_text, include_adversarial=True)
+            cp1 = self.save_checkpoint()
+            checkpoints_created.append(cp1.name)
+
             from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
 
             dialectical_coord = AdversarialLoopCoordinator()
@@ -266,13 +436,56 @@ class AutonomousEngineeringGraph:
                 plan_text=plan_text,
                 risk_level=getattr(anticipation_plan, "risk_level", "MEDIUM"),
             )
+            self.step_red_team(attack_report=dialectical_res.initial_attack)
+            cp_rt = self.save_checkpoint()
+            checkpoints_created.append(cp_rt.name)
+
+            baseline_transcendence = dialectical_res.transcendence or TranscendencePlan(
+                plan_id=self.task.ticket_id,
+                transcended_architecture=(
+                    "Fast-Path Bypass: Arquitetura validada sem vulnerabilidades críticas."
+                ),
+                structural_invariants=[],
+                residual_risk="LOW",
+            )
+            self.step_transcend(transcendence_plan=baseline_transcendence)
+            cp_tr = self.save_checkpoint()
+            checkpoints_created.append(cp_tr.name)
+
+            self.step_reverify(dialectical_result=dialectical_res, strict_adversarial=strict_audit)
+            cp_rv = self.save_checkpoint()
+            checkpoints_created.append(cp_rv.name)
+
             details["adversarial_verdict"] = dialectical_res.verdict.status.value
             details["chaos_matrix"] = [c.model_dump() for c in dialectical_res.verdict.chaos_matrix]
+            details["chaos_tdd_scenarios"] = [
+                c.tdd_scenario for c in dialectical_res.verdict.chaos_matrix
+            ]
             details["dialectical_result"] = dialectical_res.model_dump()
+            details["phase_history"] = list(self.state.phase_history)
 
-            self.step_plan(plan_text)
-            cp1 = self.save_checkpoint()
-            checkpoints_created.append(cp1.name)
+            if self.state.phase == "REVERIFY":
+                warnings.append(
+                    self.state.error
+                    or "Adversarial Phase 1.7 blocked TDD (HARDEN_REQUIRED under strict_audit)."
+                )
+                return RunExecutionReport(
+                    ticket_id=self.task.ticket_id,
+                    task_description=self.task.description,
+                    status="AUDIT_FAILED",
+                    final_phase=self.state.phase,
+                    iterations=self.state.iteration_count,
+                    checkpoints_created=checkpoints_created,
+                    refined_plan=self.state.plan,
+                    test_files=self.state.test_files,
+                    code_changes_count=len(self.state.code_changes),
+                    audit_passed=False,
+                    is_simulated=is_simulated,
+                    warnings=warnings,
+                    duration_seconds=round(time.perf_counter() - t0, 4),
+                    dry_run=dry_run,
+                    details=details,
+                )
 
             # Fase 2: Shift-Left TDD com Surgical Test Runner
             from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
@@ -345,6 +558,7 @@ class AutonomousEngineeringGraph:
                 audit_passed = False
 
             self.step_audit(audit_passed)
+            details["phase_history"] = list(self.state.phase_history)
             cp4 = self.save_checkpoint()
             checkpoints_created.append(cp4.name)
 
@@ -517,10 +731,14 @@ class AutonomousEngineeringGraph:
 
     @classmethod
     def fsm_to_mermaid(cls, highlight_phase: str | None = None) -> str:
-        """Export the FSM lifecycle and transitions as a Mermaid flowchart TD diagram."""
+        """Export the full FSM lifecycle and transitions as a Mermaid flowchart TD diagram."""
         lines = [
             "flowchart TD",
-            '    PLANNING["1. PLANNING"] -->|step_plan| TDD["2. TDD"]',
+            '    PLANNING["1. PLANNING"] -->|step_plan| RED_TEAM["1.5 RED_TEAM"]',
+            '    RED_TEAM -->|step_red_team| TRANSCENDENCE["1.6 TRANSCENDENCE"]',
+            '    TRANSCENDENCE -->|step_transcend| REVERIFY["1.7 REVERIFY"]',
+            '    REVERIFY -->|step_reverify(VERIFIED)| TDD["2. TDD"]',
+            "    REVERIFY -->|step_reverify(HARDEN_REQUIRED)| TRANSCENDENCE",
             '    TDD -->|step_tdd| IMPLEMENT["3. IMPLEMENT"]',
             '    IMPLEMENT -->|step_implement| AUDIT["4. AUDIT"]',
             '    AUDIT -->|step_audit(passed=True)| DELIVER["5. DELIVER"]',

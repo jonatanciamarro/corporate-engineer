@@ -1,6 +1,6 @@
 ---
 trigger: always_on
-description: Master Protocol for Corp-Pipeline Chief Orchestrator and 6-Phase Engineering Lifecycle.
+description: Master Protocol for Corp-Pipeline Chief Orchestrator and Complete End-to-End Engineering Lifecycle (Phases 0-6 + Red Team 1.5, Transcendence 1.6, Re-Verification 1.7, Gate 1 & Gate 2).
 ---
 # Corp-Pipeline Master Orchestrator Protocol
 
@@ -27,48 +27,66 @@ For **EVERY** incoming user request:
 
 ---
 
-## 2. The 6 Deterministic Execution Phases
+## 2. The Complete Deterministic Execution Phases (Main Pipeline)
 
-Every request must flow through this structured pipeline:
+Every request must flow through this unified end-to-end pipeline (mirrored by `AutonomousEngineeringGraph` FSM: `PLANNING -> RED_TEAM -> TRANSCENDENCE -> REVERIFY -> TDD -> IMPLEMENT -> AUDIT -> DELIVER`):
 
 ```text
 [User Prompt]
       │
       ▼
-┌─────────────────────────────────┐
-│ PHASE 0: Context Initialization │ ◄── Read state.md, check workspace & git
-└────────────────┬────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│ PHASE 1: Request Intelligence   │ ◄── Dissect intent, scope, constraints & risks
-└────────────────┬────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│ PHASE 2: Capability Discovery   │ ◄── Consult .agents/orchestration/ registries
-└────────────────┬────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│ PHASE 3: Capability Routing     │ ◄── Select smallest effective combination
-└────────────────┬────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│ PHASE 4: Execution & Delegation │ ◄── Shift-Left TDD, native subagents / skills
-└────────────────┬────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│ PHASE 5: Verification & Quality │ ◄── Pre-Flight: pytest, ruff, mypy, secrets, wiring
-└────────────────┬────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────┐
-│ PHASE 6: Improvement & State    │ ◄── Save proposals to backlog, update state.md
-└─────────────────────────────────┘
+┌──────────────────────────────────────────────────────────┐
+│ PHASE 0: Context Initialization                          │ ◄── Read state.md, check workspace, disk & git
+└────────────────────────────┬─────────────────────────────┘
+                             │
+                             ▼
+┌──────────────────────────────────────────────────────────┐
+│ PHASE 1: Request Intelligence, Discovery & Planning      │ ◄── Intent/risk + .agents/orchestration/ + /grill-me_v2 (ADR) + /plan_v2
+└────────────────────────────┬─────────────────────────────┘
+                             │
+                             ▼
+┌──────────────────────────────────────────────────────────┐
+│ PHASE 1.5: Adversarial Red Team Attack                   │ ◄── 5 axes: Concurrency, Fault Tolerance, MCP, Timeouts, Data Integrity (`dialectic`)
+└────────────────────────────┬─────────────────────────────┘
+                             │
+                             ▼
+┌──────────────────────────────────────────────────────────┐
+│ PHASE 1.6: Architecture Transcendence & Hardening        │ ◄── Convert flaws into formal structural invariants, RLock, Sandbox & Circuit Breakers
+└────────────────────────────┬─────────────────────────────┘
+                             │
+                             ▼
+┌──────────────────────────────────────────────────────────┐
+│ PHASE 1.7: Adversarial Re-Verification & Chaos Matrix    │ ◄── Pass 2 audit -> AdversarialVerdict + ChaosTestCase matrix (Fast-Path on LOW risk)
+└────────────────────────────┬─────────────────────────────┘
+                             │
+                             ▼
+                      🔴 GATE 1 (Human Approval)             ◄── ADR + Plan v2 + Chaos Matrix + Staff Mentor Brief (MEDIUM/HIGH)
+                             │
+                             ▼ (Approved)
+┌──────────────────────────────────────────────────────────┐
+│ PHASE 2: Shift-Left TDD (RED)                            │ ◄── Unit, integration & Chaos Matrix negative tests failing first
+└────────────────────────────┬─────────────────────────────┘
+                             │
+                             ▼
+┌──────────────────────────────────────────────────────────┐
+│ PHASE 3: Surgical Implementation & Delegation (GREEN)    │ ◄── Minimal code, max 3 self-debug trials, native subagents / swarm
+└────────────────────────────┬─────────────────────────────┘
+                             │
+                             ▼
+┌──────────────────────────────────────────────────────────┐
+│ PHASE 4: Pre-Flight & Quality Verification               │ ◄── pytest, ruff check/format, mypy, secret_scanner, audit --wiring, eval_scorecard
+└────────────────────────────┬─────────────────────────────┘
+                             │
+                             ▼
+                      🔴 GATE 2 & PHASE 5: Corporate Delivery│ ◄── Staff Mentor 3-layer brief + optional quiz -> git push -u origin -> PR URL
+                             │
+                             ▼
+┌──────────────────────────────────────────────────────────┐
+│ PHASE 6: Continuous Improvement & State Turnover         │ ◄── Propose IMP-XXXX to backlog (never auto-apply), update state.md
+└──────────────────────────────────────────────────────────┘
 ```
+
+- **Fast-Path Operational Bypass (`LOW` risk)**: Simple read-only or operational commands (`pytest`, `git status`, `ruff`, `mypy`) fast-path bypass Phases 1.5–1.7 (`BYPASSED`) and Gate 1 while still obeying `state.md` awareness, zero-secret safety, and `QUICK_TIP` mentorship.
 
 ---
 

@@ -11,16 +11,16 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `feat/IMP-0045-staff-mentor-engine` | 🟢 Sincronizada com `origin/main` (`0f629c5`, pós-PR `IMP-0044`); implementando `IMP-0045` / `ADR-038` |
+| **Branch Ativa** | `feat/IMP-0046-complete-pipeline-phases` | 🟢 Baseada em `origin/main` (`078c369`, pós-merge `PR #44`); implementando `IMP-0046` / `ADR-039` |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ambiente virtual ativo (`--system-site-packages` + `.pth` apontando para `src/`) |
 | **Armazenamento Total** | 🟢 **74.6 GB Livres (Multi-Disco)** | C: 20.77 GB, D: 17.85 GB, E: 35.99 GB, F: 24.49 GB (+27.9 GB recuperados) |
-| **Testes (Pytest + Hypothesis)** | 🟢 **455/455 PASS** | `73.81s` pós-merge `origin/main` via `.venv\Scripts\pytest -q` direto (`IMP-0044` + `IMP-0045`) |
-| **Linter & Formatação (Ruff)** | 🟢 **0 Erros** | Validação limpa com Ruff (198 arquivos formatados — `IMP-0045`) |
-| **Tipagem Estática (Mypy)** | 🟢 **0 Erros** | 111 arquivos fonte validados estritamente (`IMP-0045`) |
+| **Testes (Pytest + Hypothesis)** | 🟢 **463/463 PASS** | `IMP-0046` (`tests/test_complete_pipeline_phases.py` + suíte completa em `161.13s` via `.venv\Scripts\pytest -q`) |
+| **Linter & Formatação (Ruff)** | 🟢 **0 Erros** | Validação limpa com Ruff (200 arquivos formatados — `IMP-0046`) |
+| **Tipagem Estática (Mypy)** | 🟢 **0 Erros** | 112 arquivos fonte validados estritamente (`IMP-0046`) |
 | **Scanner de Segredos** | 🟢 **0 Vazamentos** | Validado por `.agents/skills/corp-pipeline/scripts/secret_scanner.py` e `CanonicalSecretScanner` |
 | **Wiring & Scorecard EDD** | 🟢 **100% Wired** | `audit --wiring` (`50/50 PASS`); 8 ferramentas MCP read/audit (`blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`, `dialectic`, `staff_brief`) |
-| **Orquestrador Central** | 🟢 **Corp-Pipeline Always-On Ativo** | Frontmatter `trigger: always_on` ativo em `.agents/rules/corp-pipeline-orchestrator.md` (inclui `staff-mentor`) |
-| **Registros de Capacidades** | 🟢 **7 Registros Canônicos** | `.agents/orchestration/` (`IMP-0001`–`IMP-0044` `VERIFIED`, `IMP-0045` `IMPLEMENTED`; curadoria `22 DAILY / 310 LIBRARY`) |
+| **Orquestrador Central** | 🟢 **Corp-Pipeline Always-On Ativo** | Pipeline unificado completo (`0→1→1.5→1.6→1.7→Gate1→2→3→4→5/Gate2→6`) em `.agents/rules/corp-pipeline-orchestrator.md`, `SKILL.md` e FSM `graph.py` |
+| **Registros de Capacidades** | 🟢 **7 Registros Canônicos** | `.agents/orchestration/` (`IMP-0001`–`IMP-0045` `VERIFIED`, `IMP-0046` `IMPLEMENTED`; curadoria `22 DAILY / 310 LIBRARY`) |
 | **Lifecycle Hooks & MCP** | 🟢 **5 Hooks + Plugin MCP Workspace** | `.agents/hooks.json` (`5` hooks `rc=0`) & `.agents/plugins/corporate-engineer/` (`launch_mcp.py` + `logo.svg`, `IMP-0042` / `IMP-0043` ✅) |
 
 ---
@@ -29,7 +29,12 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-### Onda Ativa ✅ — `IMP-0045` / `ADR-038` (Staff Tech Lead & Mentor Engine Automático) — **IMPLEMENTADO**:
+### Onda Ativa ✅ — `IMP-0046` / `ADR-039` (Unificação das Fases Completas no Pipeline Principal & Runtime FSM) — **IMPLEMENTADO**:
+- **Contratos & FSM Completa (`models.py`, `orchestrator/graph.py`, `cli/commands/orchestrator.py`)**: `AgentState` (`_FrozenDTO`) estendido com `adversarial_verdict`, `chaos_matrix`, `structural_invariants` e `phase_history`; `AutonomousEngineeringGraph` ganhou `step_red_team()` (1.5), `step_transcend()` (1.6) e `step_reverify()` (1.7, com bloqueio estrito quando `HARDEN_REQUIRED` sob `strict_adversarial=True`), `execute_step()` percorre as 8 fases completas, `run_pipeline()` registra checkpoints e `chaos_tdd_scenarios`, e `fsm_to_mermaid()` + `DAG_PHASES` / `DAG_TRANSITIONS` expõem o ciclo completo preservando compatibilidade retroativa de `step_plan()`.
+- **Protocolo & Skill Unificados (`.agents/`)**: [corp-pipeline-orchestrator.md](.agents/rules/corp-pipeline-orchestrator.md), [corp-pipeline/SKILL.md](.agents/skills/corp-pipeline/SKILL.md) e [workflow-registry.md](.agents/orchestration/workflow-registry.md) unificados para incluir explicitamente Fases `0 -> 1 -> 1.5 (Red Team) -> 1.6 (Transcendência) -> 1.7 (Re-Verificação / Chaos Matrix) -> Gate 1 -> 2 (TDD) -> 3 (Implementação) -> 4 (Pre-Flight) -> 5/Gate 2 (Entrega) -> 6 (Melhoria Contínua & state.md)`.
+- **Auto-Wiring & TDD (`prompt/refiner.py`, `tests/test_complete_pipeline_phases.py`)**: `ContextAwarePromptRefiner` mapeia termos dialéticos (`red team`, `transcend`, `dialectic`, `reverify`, `chaos`) para `orchestrator` + `adversarial.py`; 8 testes Shift-Left TDD dedicados.
+
+### Onda Concluída ✅ — `IMP-0045` / `ADR-038` (Staff Tech Lead & Mentor Engine Automático) — **VERIFIED (MERGED `PR #44`)**:
 - **Motor & Contratos (`staff_mentor.py`, `models.py`)**: 7 novos DTOs `_FrozenDTO` (`StaffMentorDepth`, `LaymanAnalogyBlock`, `ProductionTipBlock`, `InterviewDefenseBlock`, `StaffQuizQuestion`, `StaffQuizFeedback`, `StaffBriefReport`), extensões retrocompatíveis em `AnticipationPlan` (`staff_brief`, `staff_brief_summary`) e motor `StaffMentorEngine` ancorado em AST (`CachedASTCodebaseIndexer`), `BlastRadiusAnalyzer` e `AdversarialLoopCoordinator` com disparo adaptativo por risco (`QUICK_TIP` em `LOW`, dossiê em 3 camadas + Banca Simulada `evaluate_quiz_answer()` em `MEDIUM`/`HIGH`).
 - **Auto-Wiring Completo (5 Elos + Hooks + MCP)**: exportação em `__all__`, subcomando CLI `staff-brief`, domínio `"mentor"` em `ContextAwarePromptRefiner`, 8ª ferramenta MCP read-only `staff_brief` (`mutating=False`), acoplamento automático em `ProactiveAnticipator` + `PreInvocation` (`MENTOR:TIP` / `MENTOR:FULL` dentro de `<= 300` chars) e `CapabilityWiringAuditor` `50/50 PASS`.
 - **Orquestração Automática (`.agents/`)**: persona `staff-tech-lead-mentor.md`, skill `DAILY` `staff-mentor` (`22 DAILY / 310 LIBRARY`) e integração em `corp-pipeline-orchestrator.md`, `corp-pipeline/SKILL.md` e `plan_v2/SKILL.md`.
@@ -86,8 +91,9 @@
 
 1. `[x]` ~~Implementar `IMP-0043` / `ADR-037` (Red Team + Transcendência no `PreInvocation`, planejamento `MEDIUM`/`HIGH` e tool MCP `dialectic`)~~ — **VERIFIED** (`PR #42`).
 2. `[x]` ~~Implementar `IMP-0044` (Fallback de resolução `python` via `py`/`sys.executable` e injeção de `.venv` no `PATH` em `launch_mcp.py`)~~ — **VERIFIED** (mergeado em `origin/main` `0f629c5`).
-3. `[x]` ~~Implementar `IMP-0045` / `ADR-038` (Staff Tech Lead & Mentor Engine Automático com 3 camadas + Banca Simulada)~~ — **IMPLEMENTADO**.
-4. `[ ]` Merge do PR #44 (`IMP-0045` / `PR-CORP-046.md`) na `main` e definição da próxima onda (`IMP-0046+` via `/plan` ou `/grill-me`).
+3. `[x]` ~~Implementar `IMP-0045` / `ADR-038` (Staff Tech Lead & Mentor Engine Automático com 3 camadas + Banca Simulada)~~ — **VERIFIED** (`PR #44`, mergeado em `origin/main` `078c369`).
+4. `[x]` ~~Implementar `IMP-0046` / `ADR-039` (Unificação das Fases Completas no Pipeline Principal & FSM: Red Team 1.5, Transcendência 1.6 e Re-Verificação 1.7)~~ — **IMPLEMENTADO** (`463/463 PASS`).
+5. `[ ]` Revisar Gate 2 e abrir PR da branch `feat/IMP-0046-complete-pipeline-phases` na `main`.
 
 ---
 
@@ -97,6 +103,7 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2026-11-29T22:02:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0046`) | Implementação `IMP-0046` / `ADR-039` na branch limpa `feat/IMP-0046-complete-pipeline-phases` (derivada de `origin/main` `078c369` pós-PR #44): fases completas (`PLANNING -> RED_TEAM -> TRANSCENDENCE -> REVERIFY -> TDD -> IMPLEMENT -> AUDIT -> DELIVER`) integradas ao FSM `AutonomousEngineeringGraph`, `AgentState`, `DAG_PHASES`, `fsm_to_mermaid()`, `PromptRefiner`, `.agents/rules/corp-pipeline-orchestrator.md` e `.agents/skills/corp-pipeline/SKILL.md`; promoção de `IMP-0045` para `VERIFIED`; Pre-Flight **463/463 PASS**, 0 erros Ruff/Mypy/Secrets, `audit --wiring` `50/50 PASS`. |
 | `2026-11-29T21:46:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0045` + Merge `origin/main`) | Merge limpo de `origin/main` (`0f629c5`, incorporando `IMP-0044`) em `feat/IMP-0045-staff-mentor-engine` resolvendo conflitos em `state.md` e `improvement-backlog.md`; Pre-Flight pós-merge validado diretamente via `.venv\Scripts\pytest -q`. |
 | `2026-11-29T21:21:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0045`) | Implementação Full Auto-Wired do `IMP-0045` / `ADR-038` na branch `feat/IMP-0045-staff-mentor-engine`: `StaffMentorEngine` (`orchestrator/staff_mentor.py`), 7 DTOs `_FrozenDTO`, `AnticipationPlan.staff_brief`, disparo adaptativo no `PreInvocation` (`<= 300` chars), CLI `staff-brief`, tool MCP read-only `staff_brief`, mapeamento no `PromptRefiner`, skill `DAILY` `staff-mentor` e persona `staff-tech-lead-mentor.md`; Pre-Flight **453/453 PASS** (`72.10s`), Ruff `0` erros (`196` arquivos), Mypy `0` erros (`111` arquivos), `0` secrets, `audit --wiring` `50/50 PASS`. |
 | `2026-11-29T20:52:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0044` CI Fix 2) | Removida mutação global `monkeypatch.setattr(os, "name", "nt")` em `tests/test_mcp_server_and_plugin.py` substituindo por parâmetro explícito `os_name` em `_resolve_mcp_command()` (evita `NotImplementedError: WindowsPath` no `cacheprovider` do `pytest` em Linux); Pre-Flight **446/446 PASS** (`69.19s`), Ruff/Mypy/Secrets/Wiring `0` erros. |

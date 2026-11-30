@@ -70,7 +70,8 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 | IMP-0042 | Runtime Alignment, MCP Server Nativo & Honestidade CLI (ADR-036) | ORCHESTRATION / ARCHITECTURE / CAPABILITY | Alta (L) | VERIFIED | 2026-11-27 |
 | `IMP-0043` | Red Team + Transcendência Automáticos no `PreInvocation`, Planejamento `MEDIUM`/`HIGH` & Tool MCP `dialectic` (ADR-037) | `ORCHESTRATION` / `ARCHITECTURE` / `CAPABILITY` | Média (M) | `VERIFIED` | `2026-11-29` |
 | `IMP-0044` | Fallback de Resolução `python` (`py` / `sys.executable`) & Injeção de `.venv` no `PATH` em `launch_mcp.py` | `RELIABILITY` | Baixa (S) | `VERIFIED` | `2026-11-29` |
-| `IMP-0045` | Staff Tech Lead & Mentor Engine Automático (Analogia Leiga + Raio-X/Macetes + Defesa STAR + Banca Simulada) (ADR-038) | `CAPABILITY` / `TRANSCENDENCE` | Média (M) | `IMPLEMENTED` | `2026-11-29` |
+| `IMP-0045` | Staff Tech Lead & Mentor Engine Automático (Analogia Leiga + Raio-X/Macetes + Defesa STAR + Banca Simulada) (ADR-038) | `CAPABILITY` / `TRANSCENDENCE` | Média (M) | `VERIFIED` | `2026-11-29` |
+| `IMP-0046` | Unificação das Fases Completas no Pipeline Principal & FSM (`Red Team 1.5`, `Transcendência 1.6`, `Re-Verificação 1.7 / Chaos Matrix`) (ADR-039) | `ORCHESTRATION` / `ARCHITECTURE` | Média (M) | `IMPLEMENTED` | `2026-11-29` |
 
 ---
 
@@ -809,9 +810,19 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0045: Staff Tech Lead & Mentor Engine Automático (ADR-038)
 - **Categoria**: `CAPABILITY` | `TRANSCENDENCE`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-038`, `PR-CORP-046.md`, branch `feat/IMP-0045-staff-mentor-engine`)
+- **Status**: `VERIFIED` (Ref: `ADR-038`, `PR #44` / `PR-CORP-046.md`, mergeado em `origin/main` `078c369`)
 - **Data**: `2026-11-29`
 - **Problema**: O pipeline entregava código, ADRs e relatórios técnicos sem traduzir as decisões em analogia didática, macetes práticos de produção e defesa estruturada de entrevista nível Senior/Staff.
 - **Solução**: `StaffMentorEngine` ancorado em AST/`BlastRadiusAnalyzer`/`AdversarialLoopCoordinator`, DTOs `_FrozenDTO`, disparo adaptativo por risco no `ProactiveAnticipator`/`PreInvocation` (`MENTOR:TIP` vs `MENTOR:FULL`), subcomando CLI `staff-brief`, tool MCP read-only `staff_brief`, skill `DAILY` `staff-mentor` e persona `staff-tech-lead-mentor.md`.
 - **Componentes**: `models.py`, `orchestrator/staff_mentor.py`, `orchestrator/anticipator.py`, `orchestrator/hooks_runner.py`, `prompt/refiner.py`, `cli/{commands/orchestrator,parser,main}.py`, `mcp/server.py`, `.agents/{agents/staff-tech-lead-mentor.md,skills/staff-mentor/,rules/corp-pipeline-orchestrator.md,skills/corp-pipeline/,skills/plan_v2/}`, `docs/adr/ADR-038-staff-tech-lead-mentor-and-interview-engine.md`, `tests/test_staff_mentor_engine.py`.
-- **Pre-Flight**: `453/453 PASS` (pré-merge) e suíte pós-merge `origin/main` (`0f629c5`), Ruff `0` erros, Mypy `0` erros, Secret Scan `0`, `audit --wiring` PASS (`50/50`).
+- **Pre-Flight**: `455/455 PASS` em `origin/main` (`078c369`), Ruff `0` erros, Mypy `0` erros, Secret Scan `0`, `audit --wiring` PASS (`50/50`).
+
+---
+
+### 🔹 IMP-0046: Unificação das Fases Completas no Pipeline Principal & FSM (ADR-039)
+- **Categoria**: `ORCHESTRATION` | `ARCHITECTURE`
+- **Status**: `IMPLEMENTED` (Ref: `ADR-039`, branch `feat/IMP-0046-complete-pipeline-phases`)
+- **Data**: `2026-11-29`
+- **Problema**: `corp-pipeline-orchestrator.md`, `corp-pipeline/SKILL.md` e a máquina de estados `AutonomousEngineeringGraph` / `DAG_PHASES` não expunham as fases completas (`0`, `1`, `1.5 Red Team`, `1.6 Transcendência`, `1.7 Re-Verificação / Chaos Matrix`, `Gate 1`, `2 TDD`, `3 Implement`, `4 Audit`, `5 Deliver / Gate 2`, `6 State`) no pipeline principal.
+- **Solução**: Adicionados `step_red_team()`, `step_transcend()`, `step_reverify()` e campos frozen (`adversarial_verdict`, `chaos_matrix`, `structural_invariants`, `phase_history`) em `AgentState`/`graph.py`, atualizados `DAG_PHASES`, `DAG_TRANSITIONS`, `fsm_to_mermaid()`, `PromptRefiner` e unificados os fluxos de `corp-pipeline-orchestrator.md`, `corp-pipeline/SKILL.md` e `workflow-registry.md`.
+- **Componentes**: `models.py`, `orchestrator/graph.py`, `cli/commands/orchestrator.py`, `prompt/refiner.py`, `.agents/{rules/corp-pipeline-orchestrator.md,skills/corp-pipeline/SKILL.md,orchestration/workflow-registry.md}`, `docs/adr/ADR-039-complete-pipeline-phases-and-fsm-dialectic.md`, `tests/test_complete_pipeline_phases.py`.

@@ -10,6 +10,7 @@ from corporate_engineer.orchestrator.adversarial import (
 from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
 from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph, ExecutionGraph
 from corporate_engineer.orchestrator.hooks_runner import generate_pre_invocation_hook_output
+from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
 from corporate_engineer.orchestrator.swarm import SwarmCoordinator
 
 __all__ = [
@@ -19,6 +20,7 @@ __all__ = [
     "AutonomousEngineeringGraph",
     "ExecutionGraph",
     "ProactiveAnticipator",
+    "StaffMentorEngine",
     "SwarmCoordinator",
     "generate_pre_invocation_hook_output",
 ]

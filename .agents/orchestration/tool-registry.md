@@ -43,6 +43,7 @@ O framework disponibiliza comandos utilitários executáveis via Python:
 | `index` | `<path>`, `--output <file>`, `--format [text\|json]` | Analisa a base de código com AST, extraindo classes, funções, herança e grafos de chamada. | Grafo semântico estruturado em JSON ou sumário textual. |
 | `dag` | `--show-phases`, `--checkpoints`, `--format [text\|json]` | Inspeciona a máquina de estados (FSM) do DAG, fases e checkpoints salvos. | Tabela FSM ou JSON com status dos checkpoints. |
 | `mcp` | `<ping\|list-tools\|call>`, `--transport [stdio\|sse]`, `--url <url>`, `--command <cmd>` | Testa conectividade e schemas de ferramentas de servidores MCP. | Status da conexão e lista tipada de schemas. |
+| `staff-brief` | `<topic>`, `--risk-level`, `--files`, `--quiz-answer`, `--format [text\|json\|markdown]` | Gera dossiê adaptativo Senior/Staff (analogia leiga, macetes, defesa STAR + avaliação de quiz). | Markdown, texto ou JSON estruturado. |
 
 ---
 

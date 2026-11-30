@@ -19,6 +19,7 @@ from corporate_engineer.eval.fixer import ASTSelfHealingFixer
 from corporate_engineer.eval.scorecard import SemanticCodeEvaluator
 from corporate_engineer.models import MCPServerCapabilitiesReport, MCPServerToolSpec
 from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
+from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine, format_report_payload
 from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
 from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
 from corporate_engineer.quality.wiring_auditor import CapabilityWiringAuditor
@@ -140,6 +141,25 @@ _TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
         },
     ),
     MCPServerToolSpec(
+        name="staff_brief",
+        description=(
+            "Synthesize adaptive Senior/Staff Tech Lead & Mentor brief (layman analogy, "
+            "production tricks, STAR interview defense + follow-ups, and optional quiz grading)."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "topic": {"type": "string"},
+                "risk_level": {"type": "string", "default": "MEDIUM"},
+                "domain": {"type": "string"},
+                "target_files": {"type": "array", "items": {"type": "string"}},
+                "quiz_answer": {"type": "string"},
+            },
+            "required": ["topic"],
+        },
+    ),
+    MCPServerToolSpec(
         name="fix_auto",
         description=(
             "Apply conservative AST self-healing transformations (requires allow_mutations=True)."
@@ -233,6 +253,7 @@ class CorporateEngineerMCPServer:
             "surgical_tests_plan": self._tool_surgical_tests_plan,
             "ast_symbols": self._tool_ast_symbols,
             "dialectic": self._tool_dialectic,
+            "staff_brief": self._tool_staff_brief,
             "fix_auto": self._tool_fix_auto,
         }
         return {spec.name: (spec, handlers[spec.name]) for spec in _TOOL_SPECS}
@@ -614,6 +635,41 @@ class CorporateEngineerMCPServer:
             force_attack=force_attack,
         )
         return result.model_dump()
+
+    def _tool_staff_brief(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Generate adaptive Staff Tech Lead & Mentor brief with strict path confinement."""
+        raw_topic = args.get("topic")
+        if not isinstance(raw_topic, str) or not raw_topic.strip():
+            raise ValueError("staff_brief requires a non-empty 'topic' string.")
+
+        risk_level = str(args.get("risk_level", "MEDIUM")).strip().upper() or "MEDIUM"
+        raw_domain = args.get("domain")
+        domain = (
+            str(raw_domain).strip() if isinstance(raw_domain, str) and raw_domain.strip() else None
+        )
+
+        raw_files = args.get("target_files")
+        confined_files: list[str] = []
+        if raw_files is not None:
+            if not isinstance(raw_files, list):
+                raise ValueError("'target_files' must be a list of relative file paths.")
+            confined_files = [
+                self._to_rel_posix(self._resolve_safe_path(str(item))) for item in raw_files
+            ]
+
+        engine = StaffMentorEngine(workspace_root=self.workspace_root)
+        report = engine.build_brief(
+            topic=raw_topic.strip(),
+            risk_level=risk_level,
+            domain=domain,
+            target_files=confined_files,
+        )
+        quiz_answer = args.get("quiz_answer")
+        feedback = None
+        if isinstance(quiz_answer, str) and report.quiz_challenge is not None:
+            feedback = engine.evaluate_quiz_answer(report.quiz_challenge, quiz_answer)
+
+        return format_report_payload(report, quiz_feedback=feedback)
 
     def _tool_fix_auto(self, args: dict[str, Any]) -> dict[str, Any]:
         """Apply conservative AST fixes when allow_mutations=True."""

@@ -46,6 +46,7 @@
       "rag-pipeline-reviewer.md",
       "refactor-cleaner.md",
       "security-reviewer.md",
+      "staff-tech-lead-mentor.md",
       "tdd-guide.md"
     ],
     "daily_skills": [
@@ -68,6 +69,7 @@
       "python-testing",
       "security-review",
       "security-scan",
+      "staff-mentor",
       "tdd-workflow",
       "verification-loop"
     ],

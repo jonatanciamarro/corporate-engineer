@@ -103,6 +103,21 @@ class ContextAwarePromptRefiner:
                 "src/corporate_engineer/cli/main.py",
             ],
         },
+        "mentor": {
+            "keywords": [
+                "mentor",
+                "tech lead",
+                "entrevista",
+                "interview",
+                "analogia",
+                "staff",
+                "quiz",
+                "didátic",
+            ],
+            "modules": [
+                "src/corporate_engineer/orchestrator/staff_mentor.py",
+            ],
+        },
     }
 
     BYPASS_EXACT: ClassVar[set[str]] = {

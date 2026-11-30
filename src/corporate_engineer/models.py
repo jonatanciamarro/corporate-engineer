@@ -545,6 +545,14 @@ class AnticipationPlan(_FrozenDTO):
         default="",
         description="Compact dialectical hardening and chaos summary for hooks and plans",
     )
+    staff_brief: "StaffBriefReport | None" = Field(
+        default=None,
+        description="Optional adaptive Staff Tech Lead & Mentor brief for learning and interview prep",
+    )
+    staff_brief_summary: str = Field(
+        default="",
+        description="Compact Staff Mentor tag for PreInvocation hooks and plans",
+    )
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
@@ -655,9 +663,6 @@ class AdversarialVerdict(_FrozenDTO):
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
-AnticipationPlan.model_rebuild()
-
-
 class DialecticalLoopResult(_FrozenDTO):
     plan_id: str = Field(description="Plan identifier")
     initial_attack: RedTeamAttackReport = Field(description="Phase 1.5 attack report")
@@ -733,3 +738,97 @@ class MCPServerCapabilitiesReport(_FrozenDTO):
     registered_tools: list[str] = Field(
         default_factory=list, description="Tool names exposed under current policy"
     )
+
+
+# ==============================================================================
+# IMP-0045: Staff Tech Lead & Mentor Engine DTO Models (ADR-038)
+# ==============================================================================
+
+
+class StaffMentorDepth(str, Enum):
+    """Adaptive pedagogical depth controlled by task risk level."""
+
+    QUICK_TIP = "QUICK_TIP"
+    FULL_STAFF_DOSSIER = "FULL_STAFF_DOSSIER"
+
+
+class LaymanAnalogyBlock(_FrozenDTO):
+    """Layer 1: Intuitive everyday analogy bridging mental models to code."""
+
+    title: str = Field(description="Analogy title")
+    everyday_analogy: str = Field(description="Plain-language physical or everyday analogy")
+    code_bridge: str = Field(description="Direct bridge from the analogy to the codebase decision")
+
+
+class ProductionTipBlock(_FrozenDTO):
+    """Layer 2: Deep technical X-ray, practical production trick, and pitfall."""
+
+    title: str = Field(description="Technical lesson or trick title")
+    deep_explanation: str = Field(description="Under-the-hood runtime/architecture explanation")
+    production_trick: str = Field(description="Actionable Senior/Staff engineering trick")
+    pitfall_to_avoid: str = Field(description="Common production failure or anti-pattern to avoid")
+
+
+class InterviewDefenseBlock(_FrozenDTO):
+    """Layer 3: Senior/Staff job interview defense in STAR/Trade-off format + follow-ups."""
+
+    star_narrative: str = Field(description="Structured STAR/CAR interview response")
+    chosen_approach: str = Field(description="Selected architectural/code strategy")
+    rejected_alternative: str = Field(
+        description="Rejected alternative and explicit trade-off reason"
+    )
+    invariant_protected: str = Field(description="Core system invariant preserved by the choice")
+    follow_up_questions: list[str] = Field(
+        default_factory=list,
+        description="Sharp Staff-level follow-up questions an interviewer would ask next",
+    )
+
+
+class StaffQuizQuestion(_FrozenDTO):
+    """Active Recall challenge for optional Gate 2 mock Staff Tech Lead interview."""
+
+    question_id: str = Field(description="Deterministic quiz identifier")
+    prompt: str = Field(description="Single focused Staff interview question anchored in the task")
+    expected_rubric: list[str] = Field(
+        default_factory=list, description="Key concepts expected in a Staff-bar answer"
+    )
+    target_level: str = Field(default="Senior/Staff", description="Calibration bar for grading")
+
+
+class StaffQuizFeedback(_FrozenDTO):
+    """Staff Tech Lead calibration grading for a user's active-recall answer."""
+
+    question_id: str = Field(description="Evaluated quiz identifier")
+    score_out_of_10: float = Field(description="Calibration score from 0.0 to 10.0")
+    passed_staff_bar: bool = Field(description="Whether the answer meets Senior/Staff bar")
+    strengths: list[str] = Field(default_factory=list, description="Observed strong points")
+    gaps_for_staff: list[str] = Field(default_factory=list, description="Missing Staff signals")
+    polished_answer: str = Field(description="Upgraded Staff-level version of the answer")
+
+
+class StaffBriefReport(_FrozenDTO):
+    """Consolidated adaptive Staff Tech Lead & Mentor report."""
+
+    topic: str = Field(description="Evaluated task, decision, or architecture topic")
+    domain: str = Field(default="architecture", description="Classified engineering domain")
+    risk_level: str = Field(default="MEDIUM", description="Risk tier governing adaptive depth")
+    depth: StaffMentorDepth = Field(description="Adaptive depth applied")
+    evidence_summary: str = Field(
+        default="", description="Deterministic AST/BlastRadius/RedTeam evidence summary"
+    )
+    analogy: LaymanAnalogyBlock | None = Field(
+        default=None, description="Layer 1 layman analogy (omitted on QUICK_TIP)"
+    )
+    production_tips: list[ProductionTipBlock] = Field(
+        default_factory=list, description="Layer 2 deep explanations and practical tricks"
+    )
+    interview_defense: InterviewDefenseBlock | None = Field(
+        default=None, description="Layer 3 interview defense (omitted on QUICK_TIP)"
+    )
+    quiz_challenge: StaffQuizQuestion | None = Field(
+        default=None, description="Optional Active Recall interview question for Gate 2"
+    )
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
+AnticipationPlan.model_rebuild()

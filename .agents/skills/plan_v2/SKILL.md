@@ -60,6 +60,9 @@ Análise preventiva de vetores de ataque (para tarefas de risco `MEDIUM`/`HIGH`,
 ### 6. Roteiro Cirúrgico de Execução
 Lista sequencial e atômica de arquivos a criar, modificar ou excluir, organizada por camada de dependência.
 
+### 7. Síntese Pedagógica & Defesa Staff (`staff-mentor`)
+Para tarefas de risco `MEDIUM`/`HIGH`, incluir o resumo executivo das 3 camadas (`staff_brief`): analogia simples do padrão escolhido, principal macete de produção e argumento central de defesa para entrevista nível Senior/Staff.
+
 ---
 
 ## 🔴 Integração com Gate 1

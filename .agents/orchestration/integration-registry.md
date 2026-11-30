@@ -11,7 +11,7 @@ O framework implementa tanto conectores quanto um servidor MCP `stdio` nativo co
 
 | Componente / Transporte | Classe / Módulo | Protocolo Suportado | Status Operacional | Recursos & Segurança |
 |---|---|---|---|---|
-| **MCP Stdio Server Nativo** | `CorporateEngineerMCPServer` (`mcp/server.py`) | JSON-RPC 2.0 newline-delimited via `stdin`/`stdout` | `AVAILABLE` (`IMP-0042` / `IMP-0043`) | Política read/audit por padrão (`allow_mutations=False`); expõe `blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`, `dialectic`; confinamento de caminhos e logs em `stderr`. |
+| **MCP Stdio Server Nativo** | `CorporateEngineerMCPServer` (`mcp/server.py`) | JSON-RPC 2.0 newline-delimited via `stdin`/`stdout` | `AVAILABLE` (`IMP-0042` / `IMP-0043` / `IMP-0045`) | Política read/audit por padrão (`allow_mutations=False`); expõe `blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`, `dialectic`, `staff_brief`; confinamento de caminhos e logs em `stderr`. |
 | **MCP Stdio Client** | `StdioMCPClient` (`mcp/client.py`) | JSON-RPC 2.0 via `stdin`/`stdout` de subprocessos | `AVAILABLE` | Isolamento em processo filho (`shell=False`, `shlex.split`); timeout configurável; extração tipada de schemas. |
 | **MCP SSE Remoto** | `RemoteMCPSSEClient` (`mcp/client.py`) | Server-Sent Events (`text/event-stream`) / JSON-RPC 2.0 HTTP | `AVAILABLE` | Bearer Tokens, headers corporativos (`X-Corporate-*`), parsing multi-linha SSE e `CircuitBreaker`. |
 | **MCP Enterprise Hub** | `MCPEnterpriseHub` (`mcp/hub.py`) | Pools `.mcp.json` com multiplexação | `AVAILABLE` | Sincronização `RLock`, circuit breaker por ferramenta e poda semântica via System-One. |

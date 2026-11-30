@@ -63,7 +63,7 @@ A Fase 1 orquestra nativamente as skills **`/grill-me_v2`** e **`/plan_v2`** ant
   - O plano é gerado como um Artefato interativo no chat com `RequestFeedback: true`.
 
 ### 1.3. 🔴 GATE 1 (Confirmação Obrigatória)
-- Apresente ao usuário o link do ADR gerado e o Plano Técnico emitido.
+- Apresente ao usuário o link do ADR gerado, o Plano Técnico emitido e o resumo inicial do **`staff-mentor`** (analogia + trade-off de entrevista da arquitetura proposta para risco `MEDIUM`/`HIGH`).
 - **PARE e aguarde a confirmação explícita (`proceed` / `sim`) antes de avançar para a Fase 2.**
 
 ---
@@ -114,9 +114,9 @@ Execute a suíte de conformidade corporativa:
 
 ## 🔹 Fase 5: Entrega Corporativa (Gate 2 & Automação de PR)
 
-1. **🔴 GATE 2 (Confirmação Final)**:
-   - Apresente o diff resumido, status de todos os testes e proposta de mensagem de commit semântico.
-   - Aguarde o `proceed` / `sim` do usuário.
+1. **🔴 GATE 2 (Confirmação Final + Staff Mentor Brief)**:
+   - Apresente o diff resumido, status de todos os testes, proposta de mensagem de commit semântico e o **Brief Automático `staff-mentor`** (adaptativo por risco: macete curto em `LOW`; 3 camadas — Analogia Leiga, Raio-X/Macetes e Defesa STAR + 2 Perguntas Venenosas + Pergunta Opcional de Banca Simulada — em `MEDIUM`/`HIGH`).
+   - Aguarde o `proceed` / `sim` (ou a resposta ao desafio de Banca Simulada) do usuário.
 2. **Execução Automatizada via `pr_automator.py`**:
    - Uma vez aprovado no Gate 2, a automação executa o script oficial:
      ```powershell

@@ -67,9 +67,10 @@ def generate_pre_invocation_hook_output(
                     if plan.dialectical_summary
                     else f" RT:{plan.adversarial_verdict.status.value}"
                 )
+            mentor_part = f" {plan.staff_brief_summary}" if plan.staff_brief_summary else ""
             summary = (
                 f"{header} {plan.target_domain.upper()}({plan.risk_level})"
-                f"[{agents}]{rt_part}: {action}"
+                f"[{agents}]{rt_part}{mentor_part}: {action}"
             )
         except Exception as exc:  # noqa: BLE001
             summary = f"{header} Active (fallback: {exc})"

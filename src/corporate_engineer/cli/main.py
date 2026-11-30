@@ -14,6 +14,7 @@ from corporate_engineer.cli.commands.orchestrator import (
     handle_dag,
     handle_dialectic,
     handle_run,
+    handle_staff_brief,
     handle_swarm,
 )
 from corporate_engineer.cli.commands.pr import handle_pr_link
@@ -58,6 +59,7 @@ _DISPATCH_MAP = {
     "lora": handle_lora,
     "anticipate": handle_anticipate,
     "dialectic": handle_dialectic,
+    "staff-brief": handle_staff_brief,
 }
 
 

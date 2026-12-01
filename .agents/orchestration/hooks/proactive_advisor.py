@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -74,6 +75,21 @@ def run_proactive_advisor_hook() -> None:
 
         output = generate_pre_invocation_hook_output(raw_input_data, workspace_root=root)
     except Exception as exc:  # noqa: BLE001
+        sys.stderr.write(
+            json.dumps(
+                {
+                    "event": "fallback_triggered",
+                    "component": "proactive_advisor.py",
+                    "primary": "hooks_runner.generate_pre_invocation_hook_output",
+                    "fallback": "minimal-protojson",
+                    "reason": str(exc),
+                    "action_required": "Inspect corporate_engineer.orchestrator.hooks_runner imports",
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                }
+            )
+            + "\n"
+        )
+        sys.stderr.flush()
         msg = f"[CORP-PIPELINE / PROACTIVE INTELLIGENCE]: Active (fallback: {exc})"
         if len(msg) > 300:
             msg = msg[:297] + "..."

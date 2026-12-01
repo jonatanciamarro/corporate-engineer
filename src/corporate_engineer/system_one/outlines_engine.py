@@ -17,6 +17,7 @@ from corporate_engineer.models import (
 )
 from corporate_engineer.system_one.base import SystemOneEngine
 from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+from corporate_engineer.telemetry.fallback import emit_fallback_event
 
 
 class OutlinesDecisionEngine(SystemOneEngine):
@@ -49,6 +50,15 @@ class OutlinesDecisionEngine(SystemOneEngine):
     def is_available(self) -> bool:
         return self._outlines_available
 
+    def _emit_fallback(self, reason: str) -> None:
+        emit_fallback_event(
+            component="system_one.outlines",
+            primary="outlines",
+            fallback="heuristic-fallback",
+            reason=reason,
+            action_required="Install outlines and verify local transformer model availability",
+        )
+
     def _get_model(self) -> Any:
         with self._lock:
             if self._model is None:
@@ -73,6 +83,8 @@ class OutlinesDecisionEngine(SystemOneEngine):
                     confidence=1.0,
                     probabilities={c: (1.0 if c == result else 0.0) for c in choice_list},
                     rationale="Determined via Outlines constrained logits",
+                    engine_name="outlines",
+                    fallback_reason=None,
                 ),
                 True,
                 None,
@@ -80,11 +92,12 @@ class OutlinesDecisionEngine(SystemOneEngine):
 
         if not self._outlines_available:
             if self.fallback_to_heuristic:
-                return (
-                    self._heuristic.decide_choice(state, choices, instructions),
-                    False,
-                    "outlines dependency unavailable",
+                reason = "outlines dependency unavailable"
+                self._emit_fallback(reason)
+                dec = self._heuristic.decide_choice(state, choices, instructions).model_copy(
+                    update={"engine_name": "heuristic-fallback", "fallback_reason": reason}
                 )
+                return dec, False, reason
             raise RuntimeError("Outlines runtime is unavailable.")
 
         try:
@@ -99,17 +112,20 @@ class OutlinesDecisionEngine(SystemOneEngine):
                     confidence=1.0,
                     probabilities={c: (1.0 if c == res else 0.0) for c in choice_list},
                     rationale="Outlines constrained generation",
+                    engine_name="outlines",
+                    fallback_reason=None,
                 ),
                 True,
                 None,
             )
         except Exception as exc:
             if self.fallback_to_heuristic:
-                return (
-                    self._heuristic.decide_choice(state, choices, instructions),
-                    False,
-                    f"Outlines inference error ({type(exc).__name__}): {exc}",
+                reason = f"Outlines inference error ({type(exc).__name__}): {exc}"
+                self._emit_fallback(reason)
+                dec = self._heuristic.decide_choice(state, choices, instructions).model_copy(
+                    update={"engine_name": "heuristic-fallback", "fallback_reason": reason}
                 )
+                return dec, False, reason
             raise
 
     def _decide_choice_with_source(
@@ -139,6 +155,8 @@ class OutlinesDecisionEngine(SystemOneEngine):
                     decision=res,
                     probability=1.0 if res else 0.0,
                     rationale="Determined via Outlines boolean constraint",
+                    engine_name="outlines",
+                    fallback_reason=None,
                 ),
                 True,
                 None,
@@ -146,11 +164,12 @@ class OutlinesDecisionEngine(SystemOneEngine):
 
         if not self._outlines_available:
             if self.fallback_to_heuristic:
-                return (
-                    self._heuristic.decide_noul(state, hypothesis, instructions),
-                    False,
-                    "outlines dependency unavailable",
+                reason = "outlines dependency unavailable"
+                self._emit_fallback(reason)
+                dec = self._heuristic.decide_noul(state, hypothesis, instructions).model_copy(
+                    update={"engine_name": "heuristic-fallback", "fallback_reason": reason}
                 )
+                return dec, False, reason
             raise RuntimeError("Outlines runtime is unavailable.")
 
         try:
@@ -165,17 +184,20 @@ class OutlinesDecisionEngine(SystemOneEngine):
                     decision=res,
                     probability=1.0 if res else 0.0,
                     rationale="Outlines constrained boolean generation",
+                    engine_name="outlines",
+                    fallback_reason=None,
                 ),
                 True,
                 None,
             )
         except Exception as exc:
             if self.fallback_to_heuristic:
-                return (
-                    self._heuristic.decide_noul(state, hypothesis, instructions),
-                    False,
-                    f"Outlines inference error ({type(exc).__name__}): {exc}",
+                reason = f"Outlines inference error ({type(exc).__name__}): {exc}"
+                self._emit_fallback(reason)
+                dec = self._heuristic.decide_noul(state, hypothesis, instructions).model_copy(
+                    update={"engine_name": "heuristic-fallback", "fallback_reason": reason}
                 )
+                return dec, False, reason
             raise
 
     def _decide_noul_with_source(
@@ -198,8 +220,16 @@ class OutlinesDecisionEngine(SystemOneEngine):
         ]
         if not rubric_list:
             reason = None if self._outlines_available else "outlines dependency unavailable"
+            if reason is not None:
+                self._emit_fallback(reason)
             return (
-                ScoreDecision(score=0, level="N/A", confidence=1.0),
+                ScoreDecision(
+                    score=0,
+                    level="N/A",
+                    confidence=1.0,
+                    engine_name="outlines" if self._outlines_available else "heuristic-fallback",
+                    fallback_reason=reason,
+                ),
                 self._outlines_available,
                 reason,
             )
@@ -218,6 +248,8 @@ class OutlinesDecisionEngine(SystemOneEngine):
                     level=level,
                     confidence=1.0,
                     rationale="Determined via Outlines score",
+                    engine_name="outlines",
+                    fallback_reason=None,
                 ),
                 True,
                 None,
@@ -225,11 +257,12 @@ class OutlinesDecisionEngine(SystemOneEngine):
 
         if not self._outlines_available:
             if self.fallback_to_heuristic:
-                return (
-                    self._heuristic.decide_score(state, rubric, instructions),
-                    False,
-                    "outlines dependency unavailable",
+                reason = "outlines dependency unavailable"
+                self._emit_fallback(reason)
+                dec = self._heuristic.decide_score(state, rubric, instructions).model_copy(
+                    update={"engine_name": "heuristic-fallback", "fallback_reason": reason}
                 )
+                return dec, False, reason
             raise RuntimeError("Outlines runtime is unavailable.")
 
         try:
@@ -246,17 +279,20 @@ class OutlinesDecisionEngine(SystemOneEngine):
                     level=level,
                     confidence=1.0,
                     rationale="Outlines constrained rubric generation",
+                    engine_name="outlines",
+                    fallback_reason=None,
                 ),
                 True,
                 None,
             )
         except Exception as exc:
             if self.fallback_to_heuristic:
-                return (
-                    self._heuristic.decide_score(state, rubric, instructions),
-                    False,
-                    f"Outlines inference error ({type(exc).__name__}): {exc}",
+                reason = f"Outlines inference error ({type(exc).__name__}): {exc}"
+                self._emit_fallback(reason)
+                dec = self._heuristic.decide_score(state, rubric, instructions).model_copy(
+                    update={"engine_name": "heuristic-fallback", "fallback_reason": reason}
                 )
+                return dec, False, reason
             raise
 
     def _decide_score_with_source(
@@ -324,10 +360,14 @@ class OutlinesDecisionEngine(SystemOneEngine):
                     if not self.fallback_to_heuristic:
                         raise
                     any_fallback = True
-                    fallback_reasons.append(f"Outlines model initialization failed: {exc}")
+                    reason = f"Outlines model initialization failed: {exc}"
+                    self._emit_fallback(reason)
+                    fallback_reasons.append(reason)
             else:
                 any_fallback = True
-                fallback_reasons.append("outlines dependency unavailable")
+                reason = "outlines dependency unavailable"
+                self._emit_fallback(reason)
+                fallback_reasons.append(reason)
 
         for q_name, q_config in questions.items():
             q_type = str(q_config.get("type", "")).lower()

@@ -118,6 +118,21 @@ class ContextAwarePromptRefiner:
                 "src/corporate_engineer/orchestrator/staff_mentor.py",
             ],
         },
+        "telemetry": {
+            "keywords": [
+                "telemetry",
+                "trace",
+                "span",
+                "fallback",
+                "observability",
+                "stderr",
+                "log",
+            ],
+            "modules": [
+                "src/corporate_engineer/telemetry/tracer.py",
+                "src/corporate_engineer/telemetry/fallback.py",
+            ],
+        },
     }
 
     BYPASS_EXACT: ClassVar[set[str]] = {

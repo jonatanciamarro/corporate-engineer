@@ -24,6 +24,7 @@ from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
 from corporate_engineer.quality.wiring_auditor import CapabilityWiringAuditor
 from corporate_engineer.rag.cached_ast_indexer import CachedASTCodebaseIndexer
 from corporate_engineer.rag.impact import BlastRadiusAnalyzer
+from corporate_engineer.telemetry.fallback import emit_fallback_event
 
 __version__ = "0.1.0"
 
@@ -43,6 +44,7 @@ __all__ = [
     "StaffMentorEngine",
     "SurgicalTestRunner",
     "__version__",
+    "emit_fallback_event",
     "generate_pr_url",
     "is_branch_pushed",
     "push_branch_to_remote",

@@ -18,6 +18,35 @@ from corporate_engineer.models import (
 )
 from corporate_engineer.system_one.base import SystemOneEngine
 from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+from corporate_engineer.telemetry.fallback import emit_fallback_event
+
+_DEFAULT_MODEL_CANDIDATES: tuple[Path, ...] = (
+    Path("models/model_int8.onnx"),
+    Path("models/model.onnx"),
+    Path("models/qwen_int8_onnx/model.onnx"),
+)
+
+
+def _resolve_default_model_path(model_path: str | Path | None) -> Path:
+    """Resolve explicit model_path or auto-discover default ONNX model artifacts."""
+    if model_path is not None:
+        return Path(model_path)
+    for candidate in _DEFAULT_MODEL_CANDIDATES:
+        if candidate.exists():
+            return candidate
+    return _DEFAULT_MODEL_CANDIDATES[0]
+
+
+def _infer_onnx_action_required(reason: str) -> str:
+    """Derive actionable remediation guidance from an ONNX fallback reason."""
+    lowered = reason.lower()
+    if "tokenizer.json" in lowered:
+        return "Generate or place tokenizer.json in the ONNX model directory"
+    if "onnxruntime" in lowered:
+        return "Install onnxruntime and required C++/system runtime dependencies in .venv"
+    if "not found" in lowered or "missing" in lowered:
+        return "Place ONNX weights at models/model_int8.onnx or models/model.onnx"
+    return "Verify ONNX model inputs, tensor shapes, and runtime compatibility"
 
 
 def _softmax(values: list[float]) -> list[float]:
@@ -57,17 +86,18 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
 
     def __init__(
         self,
-        model_path: str | Path = "models/model_int8.onnx",
+        model_path: str | Path | None = None,
         fallback_to_heuristic: bool = True,
         session: Any | None = None,
         tokenizer: Any | None = None,
     ) -> None:
-        self.model_path = Path(model_path)
+        self.model_path = _resolve_default_model_path(model_path)
         self.fallback_to_heuristic = fallback_to_heuristic
         self._heuristic = HeuristicDecisionEngine()
         self._lock = threading.RLock()
         self._session: Any | None = session
         self._tokenizer: Any | None = tokenizer
+        self._import_error: str | None = None
         self._onnx_available = self._check_availability()
 
     def _check_availability(self) -> bool:
@@ -76,9 +106,20 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
         try:
             import onnxruntime  # type: ignore[import-untyped,unused-ignore] # noqa: F401
 
+            self._import_error = None
             return True
-        except (ImportError, RuntimeError, AttributeError):
+        except (ImportError, RuntimeError, AttributeError, OSError) as exc:
+            self._import_error = f"{type(exc).__name__}: {exc}"
             return False
+
+    def _emit_fallback(self, reason: str) -> None:
+        emit_fallback_event(
+            component="system_one.onnx",
+            primary="onnx-nli",
+            fallback="heuristic-fallback",
+            reason=reason,
+            action_required=_infer_onnx_action_required(reason),
+        )
 
     def is_available(self) -> bool:
         """Indica se o runtime ONNX (ou sessão/tokenizer injetados) está disponível."""
@@ -97,7 +138,11 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
                 return (self._session, self._tokenizer), None
 
             if not self._onnx_available:
-                reason = "onnxruntime dependency unavailable"
+                reason = (
+                    f"onnxruntime dependency unavailable ({self._import_error})"
+                    if self._import_error
+                    else "onnxruntime dependency unavailable"
+                )
                 if not self.fallback_to_heuristic:
                     raise FileNotFoundError(
                         f"Modelo ONNX não encontrado em '{self.model_path}' "
@@ -124,7 +169,7 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
                     tokenizer_path = self.model_path.parent / "tokenizer.json"
                     if not tokenizer_path.exists():
                         raise FileNotFoundError(
-                            f"Tokenizer ONNX não encontrado em '{tokenizer_path}'."
+                            f"ONNX tokenizer artifact not found at '{tokenizer_path}'."
                         )
                     from tokenizers import Tokenizer  # type: ignore[import-untyped,unused-ignore]
 
@@ -243,7 +288,11 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
         choice_dict = choices if isinstance(choices, dict) else {c: c for c in choices}
         if runtime is None or not choice_dict:
             reason = load_reason or "Empty choice criteria; fell back to heuristic engine"
-            return self._heuristic.decide_choice(state, choices, instructions), False, reason
+            self._emit_fallback(reason)
+            dec = self._heuristic.decide_choice(state, choices, instructions).model_copy(
+                update={"engine_name": "heuristic-fallback", "fallback_reason": reason}
+            )
+            return dec, False, reason
 
         session, tokenizer = runtime
         premise = f"{instructions}\n{state}" if instructions else state
@@ -264,17 +313,20 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
                     confidence=float(best_choice[1]),
                     probabilities=probabilities,
                     rationale=f"ONNX NLI logit inference for choice '{best_choice[0]}'",
+                    engine_name="onnx-nli",
+                    fallback_reason=None,
                 ),
                 True,
                 None,
             )
         except Exception as exc:
             if self.fallback_to_heuristic:
-                return (
-                    self._heuristic.decide_choice(state, choices, instructions),
-                    False,
-                    f"ONNX NLI inference error ({type(exc).__name__}): {exc}",
+                reason = f"ONNX NLI inference error ({type(exc).__name__}): {exc}"
+                self._emit_fallback(reason)
+                dec = self._heuristic.decide_choice(state, choices, instructions).model_copy(
+                    update={"engine_name": "heuristic-fallback", "fallback_reason": reason}
                 )
+                return dec, False, reason
             raise
 
     def _decide_choice_with_source(
@@ -294,11 +346,12 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
     ) -> tuple[NoulDecision, bool, str | None]:
         runtime, load_reason = self._resolve_runtime()
         if runtime is None:
-            return (
-                self._heuristic.decide_noul(state, hypothesis, instructions),
-                False,
-                load_reason or "ONNX NLI runtime unavailable",
+            reason = load_reason or "ONNX NLI runtime unavailable"
+            self._emit_fallback(reason)
+            dec = self._heuristic.decide_noul(state, hypothesis, instructions).model_copy(
+                update={"engine_name": "heuristic-fallback", "fallback_reason": reason}
             )
+            return dec, False, reason
 
         session, tokenizer = runtime
         premise = f"{instructions}\n{state}" if instructions else state
@@ -310,17 +363,20 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
                     decision=prob >= 0.5,
                     probability=prob,
                     rationale=f"ONNX NLI entailment inference (prob={prob:.2f})",
+                    engine_name="onnx-nli",
+                    fallback_reason=None,
                 ),
                 True,
                 None,
             )
         except Exception as exc:
             if self.fallback_to_heuristic:
-                return (
-                    self._heuristic.decide_noul(state, hypothesis, instructions),
-                    False,
-                    f"ONNX NLI inference error ({type(exc).__name__}): {exc}",
+                reason = f"ONNX NLI inference error ({type(exc).__name__}): {exc}"
+                self._emit_fallback(reason)
+                dec = self._heuristic.decide_noul(state, hypothesis, instructions).model_copy(
+                    update={"engine_name": "heuristic-fallback", "fallback_reason": reason}
                 )
+                return dec, False, reason
             raise
 
     def _decide_noul_with_source(
@@ -342,7 +398,11 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
         rubric_list = rubric if isinstance(rubric, list) else list(rubric.keys())
         if runtime is None or not rubric_list:
             reason = load_reason or "Empty rubric criteria; fell back to heuristic engine"
-            return self._heuristic.decide_score(state, rubric, instructions), False, reason
+            self._emit_fallback(reason)
+            dec = self._heuristic.decide_score(state, rubric, instructions).model_copy(
+                update={"engine_name": "heuristic-fallback", "fallback_reason": reason}
+            )
+            return dec, False, reason
 
         session, tokenizer = runtime
         premise = f"{instructions}\n{state}" if instructions else state
@@ -361,17 +421,20 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
                     level=level_name,
                     confidence=round(probs[best_idx], 4),
                     rationale=f"ONNX NLI rubric scoring assigned '{level_name}'",
+                    engine_name="onnx-nli",
+                    fallback_reason=None,
                 ),
                 True,
                 None,
             )
         except Exception as exc:
             if self.fallback_to_heuristic:
-                return (
-                    self._heuristic.decide_score(state, rubric, instructions),
-                    False,
-                    f"ONNX NLI inference error ({type(exc).__name__}): {exc}",
+                reason = f"ONNX NLI inference error ({type(exc).__name__}): {exc}"
+                self._emit_fallback(reason)
+                dec = self._heuristic.decide_score(state, rubric, instructions).model_copy(
+                    update={"engine_name": "heuristic-fallback", "fallback_reason": reason}
                 )
+                return dec, False, reason
             raise
 
     def _decide_score_with_source(
@@ -434,8 +497,12 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
             runtime, load_reason = self._resolve_runtime()
             any_onnx = runtime is not None
             any_fallback = runtime is None
-            if load_reason:
-                fallback_reasons.append(load_reason)
+            if any_fallback:
+                reason = (
+                    load_reason or "ONNX NLI runtime unavailable; fell back to heuristic engine"
+                )
+                self._emit_fallback(reason)
+                fallback_reasons.append(reason)
 
         for q_name, q_config in questions.items():
             q_type = str(q_config.get("type", "")).lower()

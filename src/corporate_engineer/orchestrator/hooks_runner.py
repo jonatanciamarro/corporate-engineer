@@ -11,6 +11,7 @@ from typing import Any
 
 from corporate_engineer import git_utils
 from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
+from corporate_engineer.telemetry.fallback import emit_fallback_event
 
 _MAX_TURN1_HOOK_CHARS = 300
 
@@ -68,11 +69,19 @@ def generate_pre_invocation_hook_output(
                     else f" RT:{plan.adversarial_verdict.status.value}"
                 )
             mentor_part = f" {plan.staff_brief_summary}" if plan.staff_brief_summary else ""
+            fb_part = f" [FALLBACK:{len(plan.fallback_warnings)}]" if plan.fallback_warnings else ""
             summary = (
                 f"{header} {plan.target_domain.upper()}({plan.risk_level})"
-                f"[{agents}]{rt_part}{mentor_part}: {action}"
+                f"[{agents}]{rt_part}{mentor_part}{fb_part}: {action}"
             )
         except Exception as exc:  # noqa: BLE001
+            emit_fallback_event(
+                component="orchestrator.hooks_runner",
+                primary="ProactiveAnticipator",
+                fallback="minimal-hook-summary",
+                reason=str(exc),
+                action_required="Inspect ProactiveAnticipator initialization and dependencies",
+            )
             summary = f"{header} Active (fallback: {exc})"
     else:
         summary = f"{header} Ready."

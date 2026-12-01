@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
 from collections.abc import Mapping
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -23,6 +25,21 @@ def _resolve_venv_python(repo_root: Path) -> Path:
     for candidate in candidates:
         if candidate.is_file():
             return candidate
+    sys.stderr.write(
+        json.dumps(
+            {
+                "event": "fallback_triggered",
+                "component": "launch_mcp.py",
+                "primary": ".venv python",
+                "fallback": sys.executable,
+                "reason": "Repository .venv python not found; falling back to sys.executable",
+                "action_required": "Create .venv in repository root",
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            }
+        )
+        + "\n"
+    )
+    sys.stderr.flush()
     return Path(sys.executable)
 
 

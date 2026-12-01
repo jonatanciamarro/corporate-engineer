@@ -148,7 +148,7 @@ def handle_decide(args: argparse.Namespace) -> int:
     engine: SystemOneEngine
     if args.engine == "outlines":
         engine = OutlinesDecisionEngine(fallback_to_heuristic=True)
-    elif args.engine in ("nli", "onnx"):
+    elif args.engine in ("nli", "onnx", "auto"):
         engine = ONNXNLIDecisionEngine(fallback_to_heuristic=True)
     else:
         engine = HeuristicDecisionEngine()
@@ -168,6 +168,11 @@ def handle_decide(args: argparse.Namespace) -> int:
         if args.format == "json":
             output_str = decision.model_dump_json(indent=2)
         else:
+            fb_line = (
+                f"⚠️  Fallback      : {decision.fallback_reason}\n"
+                if decision.fallback_reason
+                else ""
+            )
             output_str = (
                 f"\n{'=' * 60}\n"
                 f"⚡ SYSTEM-ONE AGENT ROUTING (IMP-0013)\n"
@@ -175,7 +180,8 @@ def handle_decide(args: argparse.Namespace) -> int:
                 f"🎯 Target Agent  : {decision.choice}\n"
                 f"📊 Confidence    : {decision.confidence:.2%}\n"
                 f"💡 Rationale     : {decision.rationale}\n"
-                f"⚙️  Engine        : {args.engine}\n"
+                f"⚙️  Engine        : {decision.engine_name} (requested: {args.engine})\n"
+                f"{fb_line}"
             )
             if decision.probabilities:
                 output_str += "📈 Distribution  :\n"
@@ -239,6 +245,9 @@ def handle_decide(args: argparse.Namespace) -> int:
         if args.format == "json":
             output_str = report.model_dump_json(indent=2)
         else:
+            fb_line = (
+                f"⚠️  Fallback      : {report.fallback_reason}\n" if report.fallback_reason else ""
+            )
             output_str = (
                 f"\n{'=' * 60}\n"
                 f"🔬 SYSTEM-ONE QUALITY GATE TRIAGE (IMP-0013 / IMP-0014)\n"
@@ -248,6 +257,7 @@ def handle_decide(args: argparse.Namespace) -> int:
                 f"🛑 Requires Human Approval: {report.requires_human_approval}\n"
                 f"⏱️  Duration               : {report.duration_ms:.2f} ms\n"
                 f"⚙️  Engine                 : {report.engine_name}\n"
+                f"{fb_line}"
                 f"{'=' * 60}\n"
             )
 

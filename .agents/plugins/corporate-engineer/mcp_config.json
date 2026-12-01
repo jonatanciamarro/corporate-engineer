@@ -1,9 +1,9 @@
 {
   "mcpServers": {
     "corporate-engineer-mcp": {
-      "command": "python",
+      "command": "node",
       "args": [
-        "launch_mcp.py",
+        "launch_mcp.mjs",
         "-m",
         "corporate_engineer.cli",
         "mcp",

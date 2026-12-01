@@ -8,11 +8,13 @@ ensures src/ is in sys.path, and dispatches execution safely in-process or via s
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import re
 import runpy
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 _HOOK_NAME_PATTERN = re.compile(r"^[a-zA-Z0-9_]+$")
@@ -131,7 +133,21 @@ def main() -> int:
         )
         return proc.returncode
     except Exception as exc:  # noqa: BLE001
-        sys.stderr.write(f"[run_hook.py] Subprocess forwarding error: {exc}\n")
+        sys.stderr.write(
+            json.dumps(
+                {
+                    "event": "fallback_triggered",
+                    "component": "run_hook.py",
+                    "primary": str(venv_python),
+                    "fallback": "in-process",
+                    "reason": f"Subprocess forwarding error: {exc}",
+                    "action_required": "Verify .venv Python integrity",
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                }
+            )
+            + "\n"
+        )
+        sys.stderr.flush()
         return run_in_process(hook_name, workspace_root)
 
 

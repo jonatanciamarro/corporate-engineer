@@ -517,10 +517,16 @@ def handle_anticipate(args: argparse.Namespace) -> int:
     elif fmt == "markdown":
         output_text = anticipator.format_markdown(plan)
     else:
+        fb_block = (
+            "\nFallbacks:\n" + "\n".join(f"- {w}" for w in plan.fallback_warnings)
+            if plan.fallback_warnings
+            else ""
+        )
         output_text = (
             f"Domínio: {plan.target_domain} | Risco: {plan.risk_level}\n"
             f"Passo 1 ({plan.step_immediate_1.phase}): {plan.step_immediate_1.action}\n"
             f"Passo 2 ({plan.step_subsequent_2.phase}): {plan.step_subsequent_2.action}\n"
+            f"{fb_block}"
         )
 
     out_file = getattr(args, "output", None)

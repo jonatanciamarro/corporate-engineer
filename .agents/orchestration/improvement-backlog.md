@@ -70,7 +70,8 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 | IMP-0042 | Runtime Alignment, MCP Server Nativo & Honestidade CLI (ADR-036) | ORCHESTRATION / ARCHITECTURE / CAPABILITY | Alta (L) | VERIFIED | 2026-11-27 |
 | `IMP-0043` | Red Team + Transcendência Automáticos no `PreInvocation`, Planejamento `MEDIUM`/`HIGH` & Tool MCP `dialectic` (ADR-037) | `ORCHESTRATION` / `ARCHITECTURE` / `CAPABILITY` | Média (M) | `VERIFIED` | `2026-11-29` |
 | `IMP-0044` | Fallback de Resolução `python` (`py` / `sys.executable`) & Injeção de `.venv` no `PATH` em `launch_mcp.py` | `RELIABILITY` | Baixa (S) | `VERIFIED` | `2026-11-29` |
-| `IMP-0045` | Staff Tech Lead & Mentor Engine Automático (Analogia Leiga + Raio-X/Macetes + Defesa STAR + Banca Simulada) (ADR-038) | `CAPABILITY` / `TRANSCENDENCE` | Média (M) | `IMPLEMENTED` | `2026-11-29` |
+| `IMP-0045` | Staff Tech Lead & Mentor Engine Automático (Analogia Leiga + Raio-X/Macetes + Defesa STAR + Banca Simulada) (ADR-038) | `CAPABILITY` / `TRANSCENDENCE` | Média (M) | `VERIFIED` | `2026-11-29` |
+| `IMP-0047` | ONNX Runtime Padrão no Sistema 1, Launcher Cross-Platform MCP (`launch_mcp.mjs`) & Telemetria Zero Fallbacks Silenciosos (ADR-040) | `RELIABILITY` / `ARCHITECTURE` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-11-29` |
 
 ---
 
@@ -809,9 +810,20 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0045: Staff Tech Lead & Mentor Engine Automático (ADR-038)
 - **Categoria**: `CAPABILITY` | `TRANSCENDENCE`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-038`, `PR-CORP-046.md`, branch `feat/IMP-0045-staff-mentor-engine`)
+- **Status**: `VERIFIED` (Ref: `ADR-038`, `PR #44` / `PR-CORP-046.md`, mergeado em `origin/main` `078c369`)
 - **Data**: `2026-11-29`
 - **Problema**: O pipeline entregava código, ADRs e relatórios técnicos sem traduzir as decisões em analogia didática, macetes práticos de produção e defesa estruturada de entrevista nível Senior/Staff.
 - **Solução**: `StaffMentorEngine` ancorado em AST/`BlastRadiusAnalyzer`/`AdversarialLoopCoordinator`, DTOs `_FrozenDTO`, disparo adaptativo por risco no `ProactiveAnticipator`/`PreInvocation` (`MENTOR:TIP` vs `MENTOR:FULL`), subcomando CLI `staff-brief`, tool MCP read-only `staff_brief`, skill `DAILY` `staff-mentor` e persona `staff-tech-lead-mentor.md`.
 - **Componentes**: `models.py`, `orchestrator/staff_mentor.py`, `orchestrator/anticipator.py`, `orchestrator/hooks_runner.py`, `prompt/refiner.py`, `cli/{commands/orchestrator,parser,main}.py`, `mcp/server.py`, `.agents/{agents/staff-tech-lead-mentor.md,skills/staff-mentor/,rules/corp-pipeline-orchestrator.md,skills/corp-pipeline/,skills/plan_v2/}`, `docs/adr/ADR-038-staff-tech-lead-mentor-and-interview-engine.md`, `tests/test_staff_mentor_engine.py`.
-- **Pre-Flight**: `453/453 PASS` (pré-merge) e suíte pós-merge `origin/main` (`0f629c5`), Ruff `0` erros, Mypy `0` erros, Secret Scan `0`, `audit --wiring` PASS (`50/50`).
+- **Pre-Flight**: `455/455 PASS` pós-merge na `main`, Ruff `0` erros, Mypy `0` erros, Secret Scan `0`, `audit --wiring` PASS (`50/50`).
+
+---
+
+### 🔹 IMP-0047: ONNX Runtime Padrão no Sistema 1, Launcher Cross-Platform MCP & Zero Fallbacks Silenciosos (ADR-040)
+- **Categoria**: `RELIABILITY` | `ARCHITECTURE` | `OBSERVABILITY`
+- **Status**: `IMPLEMENTED` (Ref: `ADR-040`, `PR-CORP-047.md`, branch `feat/IMP-0047-onnx-default-mcp-wrapper-fallback-logs`)
+- **Data**: `2026-12-01`
+- **Problema**: `SystemOneRouter()` e `decide --engine auto` instanciavam `HeuristicDecisionEngine()` por padrão; fallbacks de ONNX/Outlines/hooks eram silenciosos sem log estruturado em `stderr`; `mcp_config.json` e `.agents/hooks.json` dependiam de `python`/`py` no `PATH` global antes da `.venv`.
+- **Solução**: Camada central `src/corporate_engineer/telemetry/fallback.py` (`FallbackEvent`, `emit_fallback_event`, `capture_fallback_events` via `stderr` JSON sem poluir `stdout`), `ONNXNLIDecisionEngine` padrão em `SystemOneRouter` e `decide --engine auto` com auto-descoberta de `models/*.onnx` e propagação de `engine_name`/`fallback_reason`/`fallback_warnings`, wrapper Node `launch_mcp.mjs` em `mcp_config.json`, prioridade `.venv` em `.agents/hooks.json` e logs JSON de fallback em `launch_mcp.py`, `run_hook.py` e `proactive_advisor.py`.
+- **Componentes**: `pyproject.toml`, `models.py`, `telemetry/{__init__.py,fallback.py}`, `__init__.py`, `prompt/refiner.py`, `system_one/{nli_engine.py,outlines_engine.py,router.py}`, `orchestrator/{anticipator.py,hooks_runner.py}`, `cli/commands/{system_one.py,orchestrator.py}`, `.agents/{hooks.json,orchestration/hooks/{run_hook.py,proactive_advisor.py},plugins/corporate-engineer/{launch_mcp.mjs,launch_mcp.py,mcp_config.json}}`, `docs/adr/ADR-040-onnx-default-mcp-wrapper-and-observable-fallbacks.md`, `tests/test_fallback_telemetry_and_onnx_default.py`.
+- **Pre-Flight**: `463/463 PASS` (`97.04s`), Ruff `0` erros (`201` arquivos), Mypy `0` erros (`113` arquivos), Secret Scan `0`, `audit --wiring` PASS (`51/51`).

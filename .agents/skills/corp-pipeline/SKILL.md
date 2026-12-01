@@ -1,69 +1,111 @@
 ---
 name: corp-pipeline
 description: >-
-  Corporate 5-Phase Engineering Pipeline for enterprise environments. Enforces Scope Alignment
-  via grill-me_v2 & plan_v2, Shift-Left TDD, Surgical Implementation with 3-trial auto-debug,
-  Pre-Flight Quality Gates, and Compliant Git Branching/PR generation.
+  Complete Corporate End-to-End Engineering Pipeline (Phases 0-6) for enterprise environments.
+  Enforces Context Init, Capability Discovery/Routing, Scope Alignment via grill-me_v2 & plan_v2,
+  Tri-Phase Adversarial Dialectic (Red Team 1.5, Transcendence 1.6, Re-Verification 1.7 / Chaos Matrix),
+  Gate 1, Shift-Left TDD, Surgical Implementation with 3-trial auto-debug, Pre-Flight Quality Gates,
+  Gate 2 Delivery with Staff Mentor & remote push pre-PR, and Continuous Improvement + state.md turnover.
 ---
 
-# Corporate 5-Phase Engineering Pipeline (`corp-pipeline`)
+# Complete Corporate Engineering Pipeline (`corp-pipeline`)
 
-This skill automates and governs the software delivery lifecycle for corporate and enterprise environments, ensuring strict quality standards, branch protection, Shift-Left TDD, and team-friendly Pull Requests.
+This skill automates and governs the complete software delivery lifecycle for corporate and enterprise environments, ensuring context continuity, architectural immunity via Red Team & Transcendence, strict quality gates, Shift-Left TDD, and compliant Pull Requests.
 
 ---
 
 ## 🎯 When to Activate
-- Automatically activated via the `/corp-pipeline` slash command.
+- Automatically activated as the default pipeline protocol or via `/corp-pipeline`.
 - Activated whenever implementing enterprise features, bug fixes, or refactoring subject to corporate compliance, branch protection, or team code review.
 
 ---
 
-## 🧭 The 5 Deterministic Phases
+## 🧭 The Complete Deterministic Pipeline (Phases 0–6 + 1.5–1.7)
 
 ```text
 [Input: Ticket/Demand]
        │
        ▼
-[FASE 1: Governança, Contratos & Escopo] ────► 🔴 GATE 1: Aprovação Humana
-  ├─ 1.1: /grill-me_v2 (Adaptativo: Entrevista & ADR em docs/adr/)
-  └─ 1.2: /plan_v2 (Trade-off Matrix, STRIDE, Rollback & DTOs)
-       │
-       ▼ (Aprovado)
-[FASE 2: Shift-Left TDD] ────────────────────► Testes falhando (RED)
+[FASE 0: Context Initialization] ──────────────► Leitura de state.md, git & workspace
        │
        ▼
-[FASE 3: Implementação Cirúrgica] ───────────► Testes passando (GREEN) (Máx 3 retentativas)
+[FASE 1: Governança, Discovery, Routing & Escopo]
+  ├─ 1.1: Capability Discovery & Routing (.agents/orchestration/ registries)
+  ├─ 1.2: /grill-me_v2 (Adaptativo: Entrevista & ADR em docs/adr/)
+  └─ 1.3: /plan_v2 (Trade-off Matrix, STRIDE, Rollback & DTOs _FrozenDTO)
        │
        ▼
-[FASE 4: Pre-Flight Gate & Auditoria] ───────► Linter + Typecheck + Secret Scan
+[FASE 1.5: Adversarial Red Team Attack] ───────► 5 eixos (Concorrência, SPOF, MCP, Timeouts, Dados)
        │
        ▼
-[FASE 5: Entrega Corporativa] ───────────────► 🔴 GATE 2: Aprovação Final ──► Branch & PR
+[FASE 1.6: Architecture Transcendence] ────────► Invariantes formais, RLock, Sandbox, Circuit Breakers
+       │
+       ▼
+[FASE 1.7: Re-Verification & Chaos Matrix] ────► Veredito (`dialectic`) + ChaosTestCase[] -> 🔴 GATE 1
+       │
+       ▼ (Aprovado no Gate 1)
+[FASE 2: Shift-Left TDD (RED)] ────────────────► Testes unitários, integração & Chaos Matrix falhando
+       │
+       ▼
+[FASE 3: Implementação Cirúrgica (GREEN)] ─────► Código mínimo + máx 3 retentativas de auto-debug
+       │
+       ▼
+[FASE 4: Pre-Flight Gate & Auditoria] ─────────► pytest + ruff + mypy + secret_scanner + audit --wiring
+       │
+       ▼
+[FASE 5: Entrega Corporativa] ─────────────────► 🔴 GATE 2 (Staff Mentor) ──► git push -u origin ──► PR
+       │
+       ▼
+[FASE 6: Melhoria Contínua & State Turnover] ──► Backlog IMP-XXXX (com consentimento) & atualização state.md
 ```
 
 ---
 
-## 🔹 Fase 1: Governança, Contratos & Escopo (Gate 1)
+## 🔹 Fase 0: Context Initialization (`state.md` & Ambiente)
+- Leia `state.md` na raiz para recuperar estado vivo, testes, pendências e branch ativa.
+- Verifique status do repositório e restrições do ambiente antes de planejar alterações.
 
-A Fase 1 orquestra nativamente as skills **`/grill-me_v2`** e **`/plan_v2`** antes de qualquer linha de teste ou código de produção ser escrita:
+---
 
-### 1.1. Refinamento de Requisitos & Síntese de ADR (via `/grill-me_v2`)
+## 🔹 Fase 1: Governança, Discovery, Contratos & Escopo
+
+A Fase 1 combina descoberta de capacidades (`.agents/orchestration/capability-registry.md`) com as skills **`/grill-me_v2`** e **`/plan_v2`** antes de qualquer código ser escrito:
+
+### 1.1. Capability Discovery & Routing
+- Consulte os registros em `.agents/orchestration/` e ferramentas AST/impacto (`ast_symbols`, `blast_radius`) para selecionar a menor combinação efetiva de subagentes (`research`, `self`, `swarm`) e skills.
+
+### 1.2. Refinamento de Requisitos & Síntese de ADR (via `/grill-me_v2`)
 - **Modo Adaptativo**:
   - **Nova Feature / Mudança Arquitetural / Escopo Ambíguo**: Executa obrigatoriamente a entrevista investigativa do `/grill-me_v2` via `ask_question` (uma pergunta por vez com opção recomendada).
   - Extrai requisitos não-funcionais (SLAs de latência, throughput, tolerância a falhas e telemetria).
-  - **Geração Automática de ADR**: Ao concluir o alinhamento, gera e versiona o arquivo formal em `docs/adr/ADR-<NUM>-<slug>.md` utilizando o template corporativo.
-  - **Bugfix Pontual / Escopo 100% Fechado**: A entrevista pode ser dispensada, registrando-se um ADR sucinto ou pulando direto para o planejamento da sub-fase 1.2.
+  - **Geração Automática de ADR**: Ao concluir o alinhamento, gera e versiona o arquivo formal em `docs/adr/ADR-<NUM>-<slug>.md`.
+  - **Bugfix Pontual / Escopo 100% Fechado**: A entrevista pode ser dispensada, registrando-se um ADR sucinto ou seguindo direto para o planejamento.
 
-### 1.2. Planejamento Técnico & Contratos Formais (via `/plan_v2`)
+### 1.3. Planejamento Técnico & Contratos Formais (via `/plan_v2`)
 - Consome o ADR gerado e consolida o artefato de plano contendo:
   - **Matriz de Trade-offs**: Comparativo entre no mínimo duas abordagens técnicas (latência, custo, complexidade, acoplamento).
   - **Modelagem de Ameaças (STRIDE / OWASP)**: Verificação de autenticação, integridade, autorização e segredos.
   - **Estratégia de Rollback & Análise de Blast Radius**: Procedimento explícito de reversão sem downtime.
-  - **Contratos DTOs Formais**: Definição prévia e tipada de schemas e interfaces (Pydantic, TypeScript, Go structs).
+  - **Contratos DTOs Formais**: Definição prévia e tipada de schemas `_FrozenDTO` Pydantic v2.
   - O plano é gerado como um Artefato interativo no chat com `RequestFeedback: true`.
 
-### 1.3. 🔴 GATE 1 (Confirmação Obrigatória)
-- Apresente ao usuário o link do ADR gerado, o Plano Técnico emitido e o resumo inicial do **`staff-mentor`** (analogia + trade-off de entrevista da arquitetura proposta para risco `MEDIUM`/`HIGH`).
+---
+
+## 🔹 Fases 1.5, 1.6 e 1.7: Loop Dialético Adversarial & Gate 1
+
+Para toda tarefa `MEDIUM` ou `HIGH` (e em todas as execuções completas do `AutonomousEngineeringGraph`), o plano passa obrigatoriamente pelo ciclo dialético antes do Gate 1 (tarefas operacionais `LOW` utilizam Fast-Path Bypass):
+
+### 1.5. Adversarial Red Team Attack (`RED_TEAM`)
+- Execute a ferramenta MCP `dialectic` (ou `.venv\Scripts\python -m corporate_engineer.cli dialectic`) para atacar o plano nos 5 eixos críticos: `CONCURRENCY`, `FAULT_TOLERANCE`, `PRIVILEGE_MCP`, `NETWORK_TIMEOUTS` e `DATA_INTEGRITY`.
+
+### 1.6. Architecture Transcendence & Hardening (`TRANSCENDENCE`)
+- Converta cada vulnerabilidade detectada em invariantes estruturais formais, contratos imutáveis (`frozen=True`), `threading.RLock()`, `CircuitBreaker` por ferramenta e `AtomicFileSandbox`.
+
+### 1.7. Adversarial Re-Verification & Chaos Matrix (`REVERIFY`)
+- Re-audite o plano transcendido para emitir o `AdversarialVerdict` (`VERIFIED` ou `HARDEN_REQUIRED`) e sintetize a **Matriz de Chaos Tests (`ChaosTestCase`)** obrigatória para a Fase 2.
+
+### 🔴 GATE 1 (Confirmação Obrigatória)
+- Apresente ao usuário o link do ADR gerado, o Plano Técnico emitido, os achados/invariantes de Red Team & Transcendência (`Chaos Matrix`) e o resumo inicial do **`staff-mentor`** (analogia + trade-off de entrevista da arquitetura proposta para risco `MEDIUM`/`HIGH`).
 - **PARE e aguarde a confirmação explícita (`proceed` / `sim`) antes de avançar para a Fase 2.**
 
 ---
@@ -76,8 +118,8 @@ A Fase 1 orquestra nativamente as skills **`/grill-me_v2`** e **`/plan_v2`** ant
      python .agents/skills/corp-pipeline/scripts/stack_detector.py
      ```
    - Obtém `test_cmd`, `lint_cmd` e `typecheck_cmd`.
-2. **Escrever Testes Automatizados**:
-   - Crie testes unitários e de integração baseados estritamente nos contratos validados na Fase 1.
+2. **Escrever Testes Automatizados (Incluindo Chaos Matrix)**:
+   - Crie testes unitários, de integração e os cenários negativos da **Matriz de Chaos Tests (Fase 1.7)** baseados estritamente nos contratos validados na Fase 1.
 3. **Certificação RED**:
    - Execute o `test_cmd`.
    - **Assegure que os testes falham pelo motivo esperado antes de prosseguir.**
@@ -129,6 +171,14 @@ Execute a suíte de conformidade corporativa:
    - O script executa de forma determinística:
      1. Cria e alterna para a branch de feature: `feat/<TICKET_ID>-<slug>` (impedindo commits diretos na `main`).
      2. Realiza o commit atômico no padrão Conventional Commits.
-     3. Efetua o push automático para o remote (`origin`).
-     4. Dispara a abertura do Pull Request via GitHub CLI (`gh pr create`) utilizando o corpo completo gravado em `docs/pull_requests/PR-<TICKET_ID>.md`.
+     3. Efetua o push automático para o remote (`origin`) **antes** de gerar qualquer link de PR.
+     4. Dispara a abertura do Pull Request via GitHub CLI (`gh pr create`) ou gera o link `quick_pull=1` utilizando o corpo completo gravado em `docs/pull_requests/PR-<TICKET_ID>.md`.
      5. Retorna o link web direto do Pull Request gerado.
+
+---
+
+## 🔹 Fase 6: Melhoria Contínua & State Turnover
+1. **Propostas Estruturadas (`[CORP-PIPELINE / IMPROVEMENT DETECTED]`)**:
+   - Caso surjam oportunidades de evolução fora do escopo, apresente-as sem implementá-las unilateralmente e salve em `.agents/orchestration/improvement-backlog.md` somente se aprovado pelo usuário.
+2. **Atualização Obrigatória do `state.md`**:
+   - Atualize métricas do Pre-Flight, entregas da onda, próximos passos e tabela de histórico em `state.md` antes de concluir a sessão.

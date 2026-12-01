@@ -1,40 +1,40 @@
-# PR-CORP-047 -- feat(system_one,telemetry,mcp,hooks): IMP-0047 -- ONNX Default, Cross-Platform MCP Wrapper & Zero Silent Fallbacks (ADR-040)
+# PR-CORP-047 -- feat(orchestrator,cli,agents): IMP-0046 -- Unificação das Fases Completas no Pipeline Principal & FSM (Red Team 1.5, Transcendência 1.6, Re-Verificação 1.7) (ADR-039)
 
-> **Branch**: `feat/IMP-0047-onnx-default-mcp-wrapper-fallback-logs`
-> **Base**: `main` (`078c369`)
-> **ADR**: `docs/adr/ADR-040-onnx-default-mcp-wrapper-and-observable-fallbacks.md`
-> **Data**: `2026-12-01`
+> **Branch**: `feat/IMP-0046-complete-pipeline-phases`
+> **Base**: `main`
+> **ADR**: `docs/adr/ADR-039-complete-pipeline-phases-and-fsm-dialectic.md`
+> **Data**: `2026-11-29`
 > **Pre-Flight**: `APPROVED (463/463 PASS)`
 
 ## 1. Identificação da Demanda
 
 | Campo | Valor |
 |---|---|
-| ID | `IMP-0047` |
-| Categoria | `RELIABILITY` / `ARCHITECTURE` / `OBSERVABILITY` |
-| Título | ONNX Runtime Padrão no Sistema 1, Launcher Cross-Platform MCP (`launch_mcp.mjs`) & Zero Fallbacks Silenciosos |
-| ADR | `ADR-040` |
-| Branch | `feat/IMP-0047-onnx-default-mcp-wrapper-fallback-logs` |
+| ID | `IMP-0046` |
+| Categoria | `ORCHESTRATION` / `ARCHITECTURE` |
+| Título | Unificação das Fases Completas no Pipeline Principal & FSM (`Red Team 1.5`, `Transcendência 1.6`, `Re-Verificação 1.7 / Chaos Matrix`) |
+| ADR | `ADR-039` |
+| Branch | `feat/IMP-0046-complete-pipeline-phases` |
 
 ## 2. Pre-Flight Final
 
 | Check | Resultado | Detalhe |
 |---|---|---|
-| Pytest | PASS | `463 passed in 97.04s` (`.venv\Scripts\pytest -q`) -- `EXIT=0` |
+| Pytest | PASS | `463 passed in 161.13s` -- `EXIT=0` |
 | Ruff check | PASS | `All checks passed!` -- `EXIT=0` |
-| Ruff format | PASS | `201 files already formatted` -- `EXIT=0` |
-| Mypy | PASS | `0 issues` (`113 source files`) -- `EXIT=0` |
+| Ruff format | PASS | `200 files already formatted` -- `EXIT=0` |
+| Mypy | PASS | `0 issues` (`112 source files`) -- `EXIT=0` |
 | Secret Scanner | PASS | `0 secrets` -- `EXIT=0` |
-| CLI Wiring Audit | PASS | `51/51` módulos conectados (`0` órfãos) -- `EXIT=0` |
+| CLI Wiring Audit | PASS | Capability Auto-Wiring PASS (`0` órfãos) -- `EXIT=0` |
 
 ## 3. Resumo das Mudanças
 
-- **Telemetria Central de Fallback (`src/corporate_engineer/telemetry/fallback.py`, `models.py`)**: novo DTO congelado `FallbackEvent` (`_FrozenDTO`), `emit_fallback_event()` gravando JSON estruturado exclusivamente em `sys.stderr` (preservando `stdout` limpo para JSON/JSON-RPC/protojson), `capture_fallback_events()` via `ContextVar`, exportação em `telemetry/__init__.py` e `__init__.py`, e mapeamento `"telemetry"` em `ContextAwarePromptRefiner.DOMAIN_KEYWORDS`.
-- **Sistema 1 Neural-First & Zero Fallbacks Silenciosos (`system_one/{nli_engine,outlines_engine,router}.py`, `cli/commands/system_one.py`, `pyproject.toml`)**: extra opcional `[onnx]` em `pyproject.toml`; `ONNXNLIDecisionEngine` padrão em `SystemOneRouter()` e `decide --engine auto` com auto-descoberta de `models/model_int8.onnx` -> `models/model.onnx` -> `models/qwen_int8_onnx/model.onnx`, captura explícita do erro de importação DLL/runtime e propagação de `engine_name` / `fallback_reason` em `ChoiceDecision`, `NoulDecision` e `ScoreDecision`.
-- **ProactiveAnticipator & Hooks (`anticipator.py`, `hooks_runner.py`, `cli/commands/orchestrator.py`)**: coleta isolada de `FallbackEvent`s em `AnticipationPlan.fallback_warnings`, exibição em markdown/texto e tag compacta `[FALLBACK:N]` dentro do limite `<= 300` chars em `PreInvocation`.
-- **Wrapper Cross-Platform MCP & Hooks (`.agents/plugins/corporate-engineer/{launch_mcp.mjs,launch_mcp.py,mcp_config.json}`, `.agents/hooks.json`, `run_hook.py`, `proactive_advisor.py`)**: bootstrap via `node launch_mcp.mjs` priorizando `.venv` (Windows/POSIX) com log JSON estruturado em `stderr` em caso de fallback, além de prioridade `.venv` em `.agents/hooks.json`.
+- **Contratos Imutáveis (`src/corporate_engineer/models.py`)**: `AgentState` (`_FrozenDTO`) estendido com `adversarial_verdict`, `chaos_matrix`, `structural_invariants` e `phase_history` preservando compatibilidade retroativa.
+- **FSM Completa (`src/corporate_engineer/orchestrator/graph.py`)**: Adicionados `step_red_team()` (Fase 1.5), `step_transcend()` (Fase 1.6) e `step_reverify()` (Fase 1.7 com bloqueio estrito quando `HARDEN_REQUIRED` sob `strict_adversarial=True`); `execute_step()` percorre as 8 fases (`PLANNING -> RED_TEAM -> TRANSCENDENCE -> REVERIFY -> TDD -> IMPLEMENT -> AUDIT -> DELIVER`), `run_pipeline()` grava checkpoints e propaga `chaos_tdd_scenarios`, e `fsm_to_mermaid()` exporta todas as transições.
+- **CLI & Auto-Wiring (`src/corporate_engineer/cli/commands/orchestrator.py`, `src/corporate_engineer/prompt/refiner.py`)**: `DAG_PHASES` e `DAG_TRANSITIONS` atualizados para as 8 fases completas; `ContextAwarePromptRefiner` mapeia termos dialéticos (`red team`, `transcend`, `dialectic`, `reverify`, `chaos`) para `orchestrator` + `adversarial.py`.
+- **Protocolo & Skill Unificados (`.agents/`)**: `corp-pipeline-orchestrator.md`, `corp-pipeline/SKILL.md` e `workflow-registry.md` atualizados para refletir o ciclo unificado completo (`Fase 0 -> Fase 1 -> Fase 1.5 Red Team -> Fase 1.6 Transcendência -> Fase 1.7 Re-Verificação & Chaos Matrix -> Gate 1 -> Fase 2 TDD -> Fase 3 Implementação -> Fase 4 Pre-Flight -> Fase 5 / Gate 2 Entrega -> Fase 6 Melhoria Contínua & state.md`).
 
 ## 4. Evidência Shift-Left TDD
 
-- **RED**: `tests/test_fallback_telemetry_and_onnx_default.py` (`8 failed` antes da implementação).
-- **GREEN**: `463/463 PASS` na suíte completa e `51/51` módulos wired no `CapabilityWiringAuditor`.
+- **RED**: `tests/test_complete_pipeline_phases.py` (`8 failed` antes da implementação).
+- **GREEN**: `463/463 PASS` na suíte completa e `0` erros em Ruff, Mypy, Secret Scanner e `audit --wiring`.

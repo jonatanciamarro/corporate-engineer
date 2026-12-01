@@ -13,9 +13,22 @@ from typing import Any
 from corporate_engineer.models import TaskInput
 from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph
 
-DAG_PHASES = ["PLANNING", "TDD", "IMPLEMENT", "AUDIT", "DELIVER"]
+DAG_PHASES = [
+    "PLANNING",
+    "RED_TEAM",
+    "TRANSCENDENCE",
+    "REVERIFY",
+    "TDD",
+    "IMPLEMENT",
+    "AUDIT",
+    "DELIVER",
+]
 DAG_TRANSITIONS = [
-    {"from": "PLANNING", "to": "TDD", "trigger": "step_plan"},
+    {"from": "PLANNING", "to": "RED_TEAM", "trigger": "step_plan(include_adversarial=True)"},
+    {"from": "RED_TEAM", "to": "TRANSCENDENCE", "trigger": "step_red_team"},
+    {"from": "TRANSCENDENCE", "to": "REVERIFY", "trigger": "step_transcend"},
+    {"from": "REVERIFY", "to": "TDD", "trigger": "step_reverify(VERIFIED/BYPASSED)"},
+    {"from": "REVERIFY", "to": "TRANSCENDENCE", "trigger": "step_reverify(HARDEN_REQUIRED)"},
     {"from": "TDD", "to": "IMPLEMENT", "trigger": "step_tdd"},
     {"from": "IMPLEMENT", "to": "AUDIT", "trigger": "step_implement"},
     {"from": "AUDIT", "to": "DELIVER", "trigger": "step_audit(passed=True)"},
@@ -293,7 +306,7 @@ def handle_run(args: argparse.Namespace) -> int:
             f"📝 Descrição: {task.description}",
             "🔄 Fase Inicial: PLANNING",
             "✅ Grafo inicializado com sucesso.",
-            f"⚡ Executando ciclo de vida: PLANNING -> TDD -> IMPLEMENT -> AUDIT -> {report.final_phase}",
+            f"⚡ Executando ciclo de vida: PLANNING -> RED_TEAM -> TRANSCENDENCE -> REVERIFY -> TDD -> IMPLEMENT -> AUDIT -> {report.final_phase}",
             f"📊 Status Final: {report.status} (Fase: {report.final_phase} | Simulado: {report.is_simulated})",
             f"⏱️ Duração: {report.duration_seconds}s | Iterações: {report.iterations}",
             f"💾 Checkpoints Gerados ({len(report.checkpoints_created)}): {', '.join(report.checkpoints_created)}",

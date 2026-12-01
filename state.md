@@ -11,17 +11,17 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `feat/IMP-0046-complete-pipeline-phases` | 🟢 Baseada em `origin/main` (`078c369`, pós-merge `PR #44`); implementando `IMP-0046` / `ADR-039` |
+| **Branch Ativa** | `feat/IMP-0047-onnx-default-mcp-wrapper-fallback-logs` | 🟢 Sincronizada com `origin/main` (`63868d6`, pós-merge `PR #45` / `IMP-0046`); implementando `IMP-0047` / `ADR-040` |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ambiente virtual ativo (`--system-site-packages` + `.pth` apontando para `src/`) |
-| **Armazenamento Total** | 🟢 **74.6 GB Livres (Multi-Disco)** | C: 20.77 GB, D: 17.85 GB, E: 35.99 GB, F: 24.49 GB (+27.9 GB recuperados) |
-| **Testes (Pytest + Hypothesis)** | 🟢 **463/463 PASS** | `IMP-0046` (`tests/test_complete_pipeline_phases.py` + suíte completa em `161.13s` via `.venv\Scripts\pytest -q`) |
-| **Linter & Formatação (Ruff)** | 🟢 **0 Erros** | Validação limpa com Ruff (200 arquivos formatados — `IMP-0046`) |
-| **Tipagem Estática (Mypy)** | 🟢 **0 Erros** | 112 arquivos fonte validados estritamente (`IMP-0046`) |
+| **Armazenamento Total** | 🟢 **85.5 GB Livres** | Workspace em sandbox Windows (`onnxruntime`, `tokenizers`, `numpy` instalados na `.venv`; `node v24.15.0` disponível) |
+| **Testes (Pytest + Hypothesis)** | 🟢 **471/471 PASS** | `93.28s` pós-merge `origin/main` (`63868d6`) via `.venv\Scripts\pytest -q` (`IMP-0046` + `IMP-0047`) |
+| **Linter & Formatação (Ruff)** | 🟢 **0 Erros** | Validação limpa com Ruff (205 arquivos formatados — pós-merge `IMP-0046` + `IMP-0047`) |
+| **Tipagem Estática (Mypy)** | 🟢 **0 Erros** | 114 arquivos fonte validados estritamente (`IMP-0046` + `IMP-0047`) |
 | **Scanner de Segredos** | 🟢 **0 Vazamentos** | Validado por `.agents/skills/corp-pipeline/scripts/secret_scanner.py` e `CanonicalSecretScanner` |
-| **Wiring & Scorecard EDD** | 🟢 **100% Wired** | `audit --wiring` (`50/50 PASS`); 8 ferramentas MCP read/audit (`blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`, `dialectic`, `staff_brief`) |
-| **Orquestrador Central** | 🟢 **Corp-Pipeline Always-On Ativo** | Pipeline unificado completo (`0→1→1.5→1.6→1.7→Gate1→2→3→4→5/Gate2→6`) em `.agents/rules/corp-pipeline-orchestrator.md`, `SKILL.md` e FSM `graph.py` |
-| **Registros de Capacidades** | 🟢 **7 Registros Canônicos** | `.agents/orchestration/` (`IMP-0001`–`IMP-0045` `VERIFIED`, `IMP-0046` `IMPLEMENTED`; curadoria `22 DAILY / 310 LIBRARY`) |
-| **Lifecycle Hooks & MCP** | 🟢 **5 Hooks + Plugin MCP Workspace** | `.agents/hooks.json` (`5` hooks `rc=0`) & `.agents/plugins/corporate-engineer/` (`launch_mcp.py` + `logo.svg`, `IMP-0042` / `IMP-0043` ✅) |
+| **Wiring & Scorecard EDD** | 🟢 **100% Wired** | `audit --wiring` (`51/51 PASS`); 8 ferramentas MCP read/audit (`blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`, `dialectic`, `staff_brief`) |
+| **Orquestrador Central** | 🟢 **Corp-Pipeline Always-On Ativo** | Pipeline completo (`0→1→1.5→1.6→1.7→Gate1→2→3→4→5/Gate2→6`) + `staff-mentor` + zero fallbacks silenciosos em `.agents/rules/corp-pipeline-orchestrator.md` |
+| **Registros de Capacidades** | 🟢 **7 Registros Canônicos** | `.agents/orchestration/` (`IMP-0001`–`IMP-0046` `VERIFIED`, `IMP-0047` `IMPLEMENTED`; curadoria `22 DAILY / 310 LIBRARY`) |
+| **Lifecycle Hooks & MCP** | 🟢 **5 Hooks + Plugin MCP Workspace** | `.agents/hooks.json` (prioridade `.venv`, `5` hooks `rc=0`) & `.agents/plugins/corporate-engineer/` (`launch_mcp.mjs` + `launch_mcp.py` + `logo.svg`, `IMP-0047` ✅) |
 
 ---
 
@@ -29,16 +29,21 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-### Onda Ativa ✅ — `IMP-0046` / `ADR-039` (Unificação das Fases Completas no Pipeline Principal & Runtime FSM) — **IMPLEMENTADO**:
+### Onda Ativa ✅ — `IMP-0047` / `ADR-040` (ONNX Padrão no Sistema 1, Wrapper MCP Cross-Platform & Zero Fallbacks Silenciosos) — **IMPLEMENTADO**:
+- **Telemetria Central de Fallback (`telemetry/fallback.py`, `models.py`)**: adicionado `_FrozenDTO` `FallbackEvent`, `emit_fallback_event()` escrevendo JSON estruturado exclusivamente em `sys.stderr` (mantendo `stdout` limpo para JSON/JSON-RPC/protojson), `capture_fallback_events()` isolado por `ContextVar`, exportação em `telemetry/__init__.py` e `__init__.py` e domínio `"telemetry"` em `ContextAwarePromptRefiner`.
+- **Sistema 1 Neural-First (`system_one/{nli_engine,outlines_engine,router}.py`, `cli/commands/system_one.py`, `pyproject.toml`)**: `SystemOneRouter()` e `decide --engine auto` agora instanciam `ONNXNLIDecisionEngine(fallback_to_heuristic=True)` por padrão com auto-descoberta de `models/*.onnx`, captura detalhada de erro de DLL/import (`_import_error`, útil no Windows Sandbox sem VC++ Redistributable), emissão de `FallbackEvent` em todas as transições de fallback (`ONNX` e `Outlines`) e propagação de `engine_name`/`fallback_reason` em `ChoiceDecision`, `NoulDecision` e `ScoreDecision`.
+- **Anticipator, Wrapper MCP & Hooks (`anticipator.py`, `hooks_runner.py`, `launch_mcp.mjs`, `mcp_config.json`, `.agents/hooks.json`)**: `AnticipationPlan.fallback_warnings` e tag `[FALLBACK:N]` no `PreInvocation` (`<= 300` chars); wrapper `node launch_mcp.mjs` priorizando `.venv` antes de `py`/`python3`/`python` com log JSON em `stderr`; `.agents/hooks.json`, `launch_mcp.py`, `run_hook.py` e `proactive_advisor.py` alinhados à prioridade `.venv` e logs estruturados.
+- **TDD & Evidências**: [ADR-040](docs/adr/ADR-040-onnx-default-mcp-wrapper-and-observable-fallbacks.md), [PR-CORP-048](docs/pull_requests/PR-CORP-048.md), `tests/test_fallback_telemetry_and_onnx_default.py` (8 testes Shift-Left TDD).
+
+### Onda Concluída ✅ — `IMP-0046` / `ADR-039` (Unificação das Fases Completas no Pipeline Principal & Runtime FSM) — **VERIFIED (MERGED `PR #45` / `63868d6`)**:
 - **Contratos & FSM Completa (`models.py`, `orchestrator/graph.py`, `cli/commands/orchestrator.py`)**: `AgentState` (`_FrozenDTO`) estendido com `adversarial_verdict`, `chaos_matrix`, `structural_invariants` e `phase_history`; `AutonomousEngineeringGraph` ganhou `step_red_team()` (1.5), `step_transcend()` (1.6) e `step_reverify()` (1.7, com bloqueio estrito quando `HARDEN_REQUIRED` sob `strict_adversarial=True`), `execute_step()` percorre as 8 fases completas, `run_pipeline()` registra checkpoints e `chaos_tdd_scenarios`, e `fsm_to_mermaid()` + `DAG_PHASES` / `DAG_TRANSITIONS` expõem o ciclo completo preservando compatibilidade retroativa de `step_plan()`.
 - **Protocolo & Skill Unificados (`.agents/`)**: [corp-pipeline-orchestrator.md](.agents/rules/corp-pipeline-orchestrator.md), [corp-pipeline/SKILL.md](.agents/skills/corp-pipeline/SKILL.md) e [workflow-registry.md](.agents/orchestration/workflow-registry.md) unificados para incluir explicitamente Fases `0 -> 1 -> 1.5 (Red Team) -> 1.6 (Transcendência) -> 1.7 (Re-Verificação / Chaos Matrix) -> Gate 1 -> 2 (TDD) -> 3 (Implementação) -> 4 (Pre-Flight) -> 5/Gate 2 (Entrega) -> 6 (Melhoria Contínua & state.md)`.
-- **Auto-Wiring & TDD (`prompt/refiner.py`, `tests/test_complete_pipeline_phases.py`)**: `ContextAwarePromptRefiner` mapeia termos dialéticos (`red team`, `transcend`, `dialectic`, `reverify`, `chaos`) para `orchestrator` + `adversarial.py`; 8 testes Shift-Left TDD dedicados.
+- **Auto-Wiring & TDD (`prompt/refiner.py`, `tests/test_complete_pipeline_phases.py`)**: `ContextAwarePromptRefiner` mapeia termos dialéticos (`red team`, `transcend`, `dialectic`, `reverify`, `chaos`) para `orchestrator` + `adversarial.py`; 8 testes Shift-Left TDD dedicados (`PR #45` / [PR-CORP-047](docs/pull_requests/PR-CORP-047.md)).
 
-### Onda Concluída ✅ — `IMP-0045` / `ADR-038` (Staff Tech Lead & Mentor Engine Automático) — **VERIFIED (MERGED `PR #44`)**:
+### Onda Concluída ✅ — `IMP-0045` / `ADR-038` (Staff Tech Lead & Mentor Engine Automático) — **VERIFIED (MERGED `PR #44` / `078c369`)**:
 - **Motor & Contratos (`staff_mentor.py`, `models.py`)**: 7 novos DTOs `_FrozenDTO` (`StaffMentorDepth`, `LaymanAnalogyBlock`, `ProductionTipBlock`, `InterviewDefenseBlock`, `StaffQuizQuestion`, `StaffQuizFeedback`, `StaffBriefReport`), extensões retrocompatíveis em `AnticipationPlan` (`staff_brief`, `staff_brief_summary`) e motor `StaffMentorEngine` ancorado em AST (`CachedASTCodebaseIndexer`), `BlastRadiusAnalyzer` e `AdversarialLoopCoordinator` com disparo adaptativo por risco (`QUICK_TIP` em `LOW`, dossiê em 3 camadas + Banca Simulada `evaluate_quiz_answer()` em `MEDIUM`/`HIGH`).
 - **Auto-Wiring Completo (5 Elos + Hooks + MCP)**: exportação em `__all__`, subcomando CLI `staff-brief`, domínio `"mentor"` em `ContextAwarePromptRefiner`, 8ª ferramenta MCP read-only `staff_brief` (`mutating=False`), acoplamento automático em `ProactiveAnticipator` + `PreInvocation` (`MENTOR:TIP` / `MENTOR:FULL` dentro de `<= 300` chars) e `CapabilityWiringAuditor` `50/50 PASS`.
-- **Orquestração Automática (`.agents/`)**: persona `staff-tech-lead-mentor.md`, skill `DAILY` `staff-mentor` (`22 DAILY / 310 LIBRARY`) e integração em `corp-pipeline-orchestrator.md`, `corp-pipeline/SKILL.md` e `plan_v2/SKILL.md`.
-- **Sincronização `origin/main` (`0f629c5`)**: merge limpo incorporando `IMP-0044` (`PR-CORP-045`) e resolvendo conflitos em `state.md` e `improvement-backlog.md`.
+- **Orquestração & Merge (`078c369`)**: persona `staff-tech-lead-mentor.md`, skill `DAILY` `staff-mentor` (`22 DAILY / 310 LIBRARY`) e `PR #44` mergeado na `origin/main`, promovido a `VERIFIED` no backlog.
 
 ### Onda Concluída ✅ — `IMP-0044` (Fallback `python` no `PATH` & Injeção `.venv` em `launch_mcp.py`) — **VERIFIED**:
 - **Launcher MCP (`.agents/plugins/corporate-engineer/launch_mcp.py`)**: extraído `build_child_env()` para prepender `target_python.parent` (`.venv/Scripts` ou `.venv/bin`) ao `PATH` dos subprocessos do servidor MCP, mantendo `PYTHONPATH` e `PYTHONUNBUFFERED`.
@@ -91,9 +96,10 @@
 
 1. `[x]` ~~Implementar `IMP-0043` / `ADR-037` (Red Team + Transcendência no `PreInvocation`, planejamento `MEDIUM`/`HIGH` e tool MCP `dialectic`)~~ — **VERIFIED** (`PR #42`).
 2. `[x]` ~~Implementar `IMP-0044` (Fallback de resolução `python` via `py`/`sys.executable` e injeção de `.venv` no `PATH` em `launch_mcp.py`)~~ — **VERIFIED** (mergeado em `origin/main` `0f629c5`).
-3. `[x]` ~~Implementar `IMP-0045` / `ADR-038` (Staff Tech Lead & Mentor Engine Automático com 3 camadas + Banca Simulada)~~ — **VERIFIED** (`PR #44`, mergeado em `origin/main` `078c369`).
-4. `[x]` ~~Implementar `IMP-0046` / `ADR-039` (Unificação das Fases Completas no Pipeline Principal & FSM: Red Team 1.5, Transcendência 1.6 e Re-Verificação 1.7)~~ — **IMPLEMENTADO** (`463/463 PASS`).
-5. `[ ]` Revisar Gate 2 e abrir PR da branch `feat/IMP-0046-complete-pipeline-phases` na `main`.
+3. `[x]` ~~Implementar `IMP-0045` / `ADR-038` (Staff Tech Lead & Mentor Engine Automático com 3 camadas + Banca Simulada)~~ — **VERIFIED** (mergeado em `origin/main` `078c369` / `PR #44`).
+4. `[x]` ~~Implementar `IMP-0046` / `ADR-039` (Unificação das Fases Completas no Pipeline Principal & FSM)~~ — **VERIFIED** (mergeado em `origin/main` `63868d6` / `PR #45`).
+5. `[x]` ~~Implementar `IMP-0047` / `ADR-040` (ONNX padrão no Sistema 1, wrapper `launch_mcp.mjs` e zero fallbacks silenciosos)~~ — **IMPLEMENTADO**.
+6. `[ ]` Merge do [PR-CORP-048](docs/pull_requests/PR-CORP-048.md) (`IMP-0047`) na `main` e definição da próxima onda via `/plan` ou `/grill-me`.
 
 ---
 
@@ -103,6 +109,8 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2026-12-01T20:40:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0047` + Merge `origin/main`) | Merge limpo de `origin/main` (`63868d6`, incorporando `PR #45` / `IMP-0046`) em `feat/IMP-0047-onnx-default-mcp-wrapper-fallback-logs`; promovido `IMP-0046` para `VERIFIED`, preservado `PR-CORP-047.md` da `main` e criado `PR-CORP-048.md` para `IMP-0047`. |
+| `2026-12-01T20:08:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0047` + Pós-Merge `PR #44`) | Promoção de `IMP-0045` para `VERIFIED` após merge do `PR #44` (`078c369`) e implementação Full Auto-Wired da `IMP-0047` / `ADR-040` na branch `feat/IMP-0047-onnx-default-mcp-wrapper-fallback-logs`: `telemetry/fallback.py` (`FallbackEvent` + JSON em `stderr`), `ONNXNLIDecisionEngine` padrão em `SystemOneRouter()` e `decide --engine auto`, `AnticipationPlan.fallback_warnings`, `launch_mcp.mjs` + prioridade `.venv` em `hooks.json`; Pre-Flight **463/463 PASS** (`97.04s`), Ruff `0` erros (`201` arquivos), Mypy `0` erros (`113` arquivos), `0` secrets, `audit --wiring` `51/51 PASS`. |
 | `2026-11-29T22:02:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0046`) | Implementação `IMP-0046` / `ADR-039` na branch limpa `feat/IMP-0046-complete-pipeline-phases` (derivada de `origin/main` `078c369` pós-PR #44): fases completas (`PLANNING -> RED_TEAM -> TRANSCENDENCE -> REVERIFY -> TDD -> IMPLEMENT -> AUDIT -> DELIVER`) integradas ao FSM `AutonomousEngineeringGraph`, `AgentState`, `DAG_PHASES`, `fsm_to_mermaid()`, `PromptRefiner`, `.agents/rules/corp-pipeline-orchestrator.md` e `.agents/skills/corp-pipeline/SKILL.md`; promoção de `IMP-0045` para `VERIFIED`; Pre-Flight **463/463 PASS**, 0 erros Ruff/Mypy/Secrets, `audit --wiring` `50/50 PASS`. |
 | `2026-11-29T21:46:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0045` + Merge `origin/main`) | Merge limpo de `origin/main` (`0f629c5`, incorporando `IMP-0044`) em `feat/IMP-0045-staff-mentor-engine` resolvendo conflitos em `state.md` e `improvement-backlog.md`; Pre-Flight pós-merge validado diretamente via `.venv\Scripts\pytest -q`. |
 | `2026-11-29T21:21:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0045`) | Implementação Full Auto-Wired do `IMP-0045` / `ADR-038` na branch `feat/IMP-0045-staff-mentor-engine`: `StaffMentorEngine` (`orchestrator/staff_mentor.py`), 7 DTOs `_FrozenDTO`, `AnticipationPlan.staff_brief`, disparo adaptativo no `PreInvocation` (`<= 300` chars), CLI `staff-brief`, tool MCP read-only `staff_brief`, mapeamento no `PromptRefiner`, skill `DAILY` `staff-mentor` e persona `staff-tech-lead-mentor.md`; Pre-Flight **453/453 PASS** (`72.10s`), Ruff `0` erros (`196` arquivos), Mypy `0` erros (`111` arquivos), `0` secrets, `audit --wiring` `50/50 PASS`. |

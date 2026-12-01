@@ -13,7 +13,7 @@ from corporate_engineer.models import (
     SystemOneReport,
 )
 from corporate_engineer.system_one.base import SystemOneEngine
-from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+from corporate_engineer.system_one.nli_engine import ONNXNLIDecisionEngine
 
 
 class SystemOneRouter:
@@ -40,7 +40,7 @@ class SystemOneRouter:
     }
 
     def __init__(self, engine: SystemOneEngine | None = None) -> None:
-        self.engine: SystemOneEngine = engine or HeuristicDecisionEngine()
+        self.engine: SystemOneEngine = engine or ONNXNLIDecisionEngine(fallback_to_heuristic=True)
 
     def route_agent(self, prompt: str) -> ChoiceDecision:
         """Roteia o prompt do usuário para o subagente especialista ideal."""

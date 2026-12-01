@@ -207,12 +207,16 @@ class ChoiceDecision(_FrozenDTO):
     confidence: float = Field(ge=0.0, le=1.0)
     probabilities: dict[str, float] = Field(default_factory=dict)
     rationale: str | None = None
+    engine_name: str = "heuristic"
+    fallback_reason: str | None = None
 
 
 class NoulDecision(_FrozenDTO):
     decision: bool
     probability: float = Field(ge=0.0, le=1.0)
     rationale: str | None = None
+    engine_name: str = "heuristic"
+    fallback_reason: str | None = None
 
 
 class ScoreDecision(_FrozenDTO):
@@ -220,6 +224,8 @@ class ScoreDecision(_FrozenDTO):
     level: str | None = None
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     rationale: str | None = None
+    engine_name: str = "heuristic"
+    fallback_reason: str | None = None
 
 
 class SystemOneReport(_FrozenDTO):
@@ -557,6 +563,10 @@ class AnticipationPlan(_FrozenDTO):
         default="",
         description="Compact Staff Mentor tag for PreInvocation hooks and plans",
     )
+    fallback_warnings: list[str] = Field(
+        default_factory=list,
+        description="Explicit fallback warnings captured during anticipation",
+    )
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
@@ -834,6 +844,20 @@ class StaffBriefReport(_FrozenDTO):
     )
     quiz_challenge: StaffQuizQuestion | None = Field(
         default=None, description="Optional Active Recall interview question for Gate 2"
+    )
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
+class FallbackEvent(_FrozenDTO):
+    """Structured telemetry event emitted whenever any component degrades to a fallback."""
+
+    event: str = Field(default="fallback_triggered", description="Canonical event type")
+    component: str = Field(description="Originating module or subsystem identifier")
+    primary: str = Field(description="Primary engine, binary, or path attempted")
+    fallback: str = Field(description="Fallback target activated")
+    reason: str = Field(description="Explicit failure or degradation reason")
+    action_required: str = Field(
+        default="", description="Actionable remediation step for operator or developer"
     )
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 

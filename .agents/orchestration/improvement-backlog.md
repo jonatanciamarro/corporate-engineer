@@ -73,8 +73,8 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 | `IMP-0045` | Staff Tech Lead & Mentor Engine Automático (Analogia Leiga + Raio-X/Macetes + Defesa STAR + Banca Simulada) (ADR-038) | `CAPABILITY` / `TRANSCENDENCE` | Média (M) | `VERIFIED` | `2026-11-29` |
 | `IMP-0046` | Unificação das Fases Completas no Pipeline Principal & FSM (`Red Team 1.5`, `Transcendência 1.6`, `Re-Verificação 1.7 / Chaos Matrix`) (ADR-039) | `ORCHESTRATION` / `ARCHITECTURE` | Média (M) | `VERIFIED` | `2026-11-29` |
 | `IMP-0047` | ONNX Runtime Padrão no Sistema 1, Launcher Cross-Platform MCP (`launch_mcp.mjs`) & Telemetria Zero Fallbacks Silenciosos (ADR-040) | `RELIABILITY` / `ARCHITECTURE` | Média-Alta (M-L) | `VERIFIED` | `2026-11-29` |
-| `IMP-0048` | `EnvironmentDoctor`, Auto-Remediação em Escopo Seguro (`msvc-runtime` / DLLs) & Política `Resolution-First` (ADR-041) | `RELIABILITY` / `AUTOMATION` | Média (M) | `IMPLEMENTED` | `2026-12-01` |
-| `IMP-0049` | Sistema 1 Dual (`Cross-Encoder NLI` + `CausalLM` Target-Token Scoring) & Extrator de Dataset Real Anti-Leakage (ADR-042) | `EFFICIENCY` / `ARCHITECTURE` | Média (M) | `IMPLEMENTED` | `2026-12-01` |
+| `IMP-0048` | `EnvironmentDoctor`, Auto-Remediação em Escopo Seguro (`msvc-runtime` / DLLs) & Política `Resolution-First` (ADR-041) | `RELIABILITY` / `AUTOMATION` | Média (M) | `VERIFIED` | `2026-12-01` |
+| `IMP-0049` | Sistema 1 Dual (`Cross-Encoder NLI` + `CausalLM` Target-Token Scoring) & Extrator de Dataset Real Anti-Leakage (ADR-042) | `EFFICIENCY` / `ARCHITECTURE` | Média (M) | `VERIFIED` | `2026-12-01` |
 | `IMP-0050` | Sistema 1 Onda 2 — Triagem Semântica de Falhas, Poda AST/MCP, Juiz Red Team NLI & Guarda `PreToolUse` | `QUALITY` / `SECURITY` | Média-Alta (M-L) | `SAVED_NOT_APPROVED` | `2026-12-01` |
 | `IMP-0051` | Sistema 1 Onda 3 — Roteamento de Skills (`DAILY`/`LIBRARY`), Filtro de Mutantes Equivalentes & Active Learning | `TRANSCENDENCE` / `EFFICIENCY` | Média (M) | `SAVED_NOT_APPROVED` | `2026-12-01` |
 
@@ -848,7 +848,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0048: `EnvironmentDoctor`, Auto-Remediação em Escopo Seguro & Política `Resolution-First` (ADR-041)
 - **Categoria**: `RELIABILITY` | `AUTOMATION` | `TRANSCENDENCE`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-041`, `PR-CORP-049.md`, branch `feat/IMP-0048-environment-doctor-auto-remediation`)
+- **Status**: `VERIFIED` (Ref: `ADR-041`, `PR-CORP-049.md` / `PR #47` `71eed4c`)
 - **Data**: `2026-12-01`
 - **Problema**: Dependências de runtime (como `msvcp140.dll`/`vcruntime140*.dll` para `onnxruntime` no Windows Sandbox) geravam apenas avisos passivos via `FallbackEvent`, sem auto-reparo fechado em escopo `SAFE_LOCAL`, e modelos CausalLM (`models/model.onnx`) não possuíam guarda contra pontuação indevida de vocabulário.
 - **Solução**: `EnvironmentDoctor` (`quality/doctor.py`) com loop `Probe -> Remediate (SAFE_LOCAL) -> Re-Verify -> Circuit Breaker`, `register_windows_dll_directories()` + `msvc-runtime` no extra `[onnx]` (`onnxruntime 1.32.0` carregando nativamente na `.venv`), guarda `CausalLM` em `nli_engine.py`, CLI `doctor [--fix]`, tool MCP read-only `env_doctor`, `ProactiveAnticipator.doctor_summary` e diretriz `Resolution-First` em `corp-pipeline-orchestrator.md`.
@@ -859,7 +859,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0049: Sistema 1 Dual (`Cross-Encoder NLI` + `CausalLM` Target-Token Scoring) & Extrator de Dataset Real Anti-Leakage (ADR-042)
 - **Categoria**: `EFFICIENCY` | `ARCHITECTURE` | `QUALITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-042`, branch `feat/IMP-0049-system-one-dual-nli-and-repo-dataset`)
+- **Status**: `VERIFIED` (Ref: `ADR-042`, `PR #48` `a168335` + follow-up `PR-CORP-051.md` na branch `perf/IMP-0049-nli-alignment-and-batching`)
 - **Data**: `2026-12-01`
 - **Problema**: `SystemOneTrainer` gerava apenas receita `CausalLM` (`Qwen2.5-0.5B-Instruct`, `vocab_size=151936`) bloqueada pela guarda NLI em `ONNXNLIDecisionEngine` (`len(logits) > 1000`), e `SystemOneDatasetGenerator` dependia de ~46 templates sintéticos sem extração real do repositório nem split anti-leakage.
 - **Solução**: Arquitetura Dual em `SystemOneTrainer` (`training_mode="nli"` padrão via `AutoModelForSequenceClassification` + `ORTModelForSequenceClassification` Int8 e modo `"causal_lm"` opcional), leitura de `id2label` de `config.json` e scoring calibrado de tokens-alvo (`allow_causal_lm_scoring=False` por padrão) em `ONNXNLIDecisionEngine`, e novo `RepoDatasetExtractor` colhendo `git log`, ADRs e backlog com sanitização `CanonicalSecretScanner`, deduplicação SHA-256, split agrupado por `source_group` e síntese de pares NLI.

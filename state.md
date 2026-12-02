@@ -11,7 +11,7 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `feat/IMP-0049-system-one-dual-nli-and-repo-dataset` | 🟢 Derivada de `feat/IMP-0048-environment-doctor-auto-remediation` (`ff39e4e`); implementando `IMP-0049` / `ADR-042` |
+| **Branch Ativa** | `perf/IMP-0049-nli-alignment-and-batching` | 🟢 Derivada de `origin/main` (`a168335`, pós-merge `PR #47` / `PR #48`); follow-up `IMP-0049` (`PR-CORP-051`) preparando Onda 2 (`IMP-0050`) |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ambiente virtual ativo (`onnxruntime 1.32.0` carregando nativamente via `msvc-runtime` na `.venv` + `os.add_dll_directory`) |
 | **Armazenamento Total** | 🟢 **84.8 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.15.0`) |
 | **Testes (Pytest + Hypothesis)** | 🟢 **487/487 PASS** | `208.89s` via `.venv\Scripts\pytest -q` (`IMP-0048` + `IMP-0049` + inferência NLI real ativa) |
@@ -20,7 +20,7 @@
 | **Scanner de Segredos** | 🟢 **0 Vazamentos** | Validado por `.agents/skills/corp-pipeline/scripts/secret_scanner.py` e `CanonicalSecretScanner` |
 | **Wiring & Scorecard EDD** | 🟢 **100% Wired** | `audit --wiring` (`53/53 PASS`); 9 ferramentas MCP read/audit (`blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`, `dialectic`, `staff_brief`, `env_doctor`) |
 | **Orquestrador Central** | 🟢 **Corp-Pipeline Always-On Ativo** | Pipeline completo (`0→1→1.5→1.6→1.7→Gate1→2→3→4→5/Gate2→6`) + `staff-mentor` + `Resolution-First` (`EnvironmentDoctor`) |
-| **Registros de Capacidades** | 🟢 **7 Registros Canônicos** | `.agents/orchestration/` (`IMP-0001`–`IMP-0047` `VERIFIED`, `IMP-0048`–`IMP-0049` `IMPLEMENTED`, `IMP-0050`–`IMP-0051` `SAVED_NOT_APPROVED`; curadoria `22 DAILY / 310 LIBRARY`) |
+| **Registros de Capacidades** | 🟢 **7 Registros Canônicos** | `.agents/orchestration/` (`IMP-0001`–`IMP-0049` `VERIFIED`, `IMP-0050`–`IMP-0051` `SAVED_NOT_APPROVED`; curadoria `22 DAILY / 310 LIBRARY`) |
 | **Lifecycle Hooks & MCP** | 🟢 **5 Hooks + Plugin MCP Workspace** | `.agents/hooks.json` (prioridade `.venv`, `5` hooks `rc=0`) & `.agents/plugins/corporate-engineer/` (`launch_mcp.mjs` + `launch_mcp.py` + `logo.svg`, `IMP-0047` ✅) |
 
 ---
@@ -29,7 +29,7 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-### Onda Ativa ✅ — `IMP-0049` / `ADR-042` (Sistema 1 Dual `NLI + CausalLM` & Extrator de Dataset Real Anti-Leakage) — **IMPLEMENTADO**:
+### Onda Concluída ✅ — `IMP-0049` / `ADR-042` (Sistema 1 Dual `NLI + CausalLM`, Extrator Real & Alinhamento `70%` Holdout) — **VERIFIED (`PR #48` `a168335` + Follow-Up `PR-CORP-051`)**:
 - **Motor ONNX Dual (`system_one/nli_engine.py`)**: leitura thread-safe de `id2label` em `config.json` para indexar corretamente logits de `entailment`/`contradiction`; suporte opcional `allow_causal_lm_scoring=False` (preservando o guarda `ADR-041` por padrão) para pontuação calibrada via `softmax` apenas nos `token_id`s dos candidatos.
 - **Trainer Dual (`system_one/trainer.py`)**: suporte a `training_mode` (`auto` | `nli` | `causal_lm`) usando Cross-Encoder NLI compacto (`AutoModelForSequenceClassification` + `ORTModelForSequenceClassification` Int8) como padrão e mantendo retrocompatibilidade para receitas `CausalLM` (`Qwen/Qwen2.5-0.5B-Instruct`).
 - **Extrator Real Anti-Leakage (`system_one/repo_extractor.py`, `models.py`)**: `RepoDatasetExtractor` colhe histórico `git log`, ADRs e backlog com sanitização `CanonicalSecretScanner`, deduplicação SHA-256, split determinístico agrupado por `source_group`, confinamento de path e geração de pares NLI (`RepoDatasetSourceStats`, `RepoExtractionReport`); registrado roadmap das Ondas 2 (`IMP-0050`) e 3 (`IMP-0051`) como `SAVED_NOT_APPROVED`.
@@ -111,9 +111,9 @@
 3. `[x]` ~~Implementar `IMP-0045` / `ADR-038` (Staff Tech Lead & Mentor Engine Automático com 3 camadas + Banca Simulada)~~ — **VERIFIED** (mergeado em `origin/main` `078c369` / `PR #44`).
 4. `[x]` ~~Implementar `IMP-0046` / `ADR-039` (Unificação das Fases Completas no Pipeline Principal & FSM)~~ — **VERIFIED** (mergeado em `origin/main` `63868d6` / `PR #45`).
 5. `[x]` ~~Implementar `IMP-0047` / `ADR-040` (ONNX padrão no Sistema 1, wrapper `launch_mcp.mjs` e zero fallbacks silenciosos)~~ — **VERIFIED** (mergeado em `origin/main` `421b563` / `PR #46`).
-6. `[x]` ~~Implementar `IMP-0048` / `ADR-041` (`EnvironmentDoctor`, auto-reparo `SAFE_LOCAL` com `msvc-runtime` na `.venv` e regra `Resolution-First`)~~ — **IMPLEMENTADO** (`477/477 PASS`).
-7. `[x]` ~~Implementar `IMP-0049` / `ADR-042` (Onda 1 do Sistema 1: Dual `NLI + CausalLM`, `RepoDatasetExtractor` anti-leakage e registro de `IMP-0050`/`IMP-0051`)~~ — **IMPLEMENTADO** (`484/484 PASS`).
-8. `[ ]` Merge de [PR-CORP-049](docs/pull_requests/PR-CORP-049.md) / [PR-CORP-050](docs/pull_requests/PR-CORP-050.md) na `main` e execução da Onda 2 (`IMP-0050`) quando aprovada.
+6. `[x]` ~~Implementar `IMP-0048` / `ADR-041` (`EnvironmentDoctor`, auto-reparo `SAFE_LOCAL` com `msvc-runtime` na `.venv` e regra `Resolution-First`)~~ — **VERIFIED** (`PR #47` / `71eed4c`).
+7. `[x]` ~~Implementar `IMP-0049` / `ADR-042` (Onda 1 do Sistema 1: Dual `NLI + CausalLM`, `RepoDatasetExtractor` anti-leakage e follow-up de alinhamento `70%` holdout)~~ — **VERIFIED** (`PR #48` `a168335` + [PR-CORP-051](docs/pull_requests/PR-CORP-051.md)).
+8. `[ ]` Merge de [PR-CORP-051](docs/pull_requests/PR-CORP-051.md) na `main` e execução da **Onda 2 (`IMP-0050`)** via `/plan` ou `/corp-pipeline`.
 
 ---
 
@@ -123,6 +123,7 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2026-12-02T03:43:00-03:00` | Corp-Pipeline Master Orchestrator (`PR-CORP-051`) | Sincronização pós-merge `PR #47` (`71eed4c`) e `PR #48` (`a168335`): criação da branch limpa `perf/IMP-0049-nli-alignment-and-batching` sobre `origin/main` com follow-up de alinhamento (`train_system_one_nli_colab.py`, `data/repo_splits/`, batching NLI, `70.0%` acurácia no benchmark `test.jsonl` vs `42.5%` heurística), promoção de `IMP-0048`/`IMP-0049` para `VERIFIED` e criação de `PR-CORP-051.md`. |
 | `2026-12-02T00:11:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0049` Tuning) | Alinhamento de `RepoDatasetExtractor.to_nli_pairs()` às hipóteses exatas do `SystemOneRouter` + `3` negativos rotacionados por amostra, inferência em batch (`_score_pairs_batch`) + isolamento de `config.json` para sessões injetadas em `ONNXNLIDecisionEngine`, e fallback `torch.onnx.export` + `quantize_dynamic` + compatibilidade `transformers` 4/5 em `train_system_one_nli_colab.py`; Pre-Flight **487/487 PASS** (`208.89s`), Ruff `0` (`214` arquivos), Mypy `0` (`119` arquivos), `0` secrets. |
 | `2026-12-01T22:27:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0049`) | Implementação Full Auto-Wired da `IMP-0049` / `ADR-042` na branch `feat/IMP-0049-system-one-dual-nli-and-repo-dataset`: `RepoDatasetExtractor` (`system_one/repo_extractor.py`) com sanitização `CanonicalSecretScanner` e split agrupado anti-leakage, `SystemOneTrainer` Dual (`nli` Cross-Encoder padrão + `causal_lm`), `ONNXNLIDecisionEngine` com `id2label` de `config.json` e scoring opcional de tokens-alvo (`allow_causal_lm_scoring=False` por padrão), CLI `dataset extract-repo`/`--training-mode`/`decide --allow-causal-lm`, registro de `IMP-0050` e `IMP-0051` no backlog; Pre-Flight **484/484 PASS** (`115.54s`), Ruff `0` erros (`212` arquivos), Mypy `0` erros (`118` arquivos), `0` secrets, `audit --wiring` `53/53 PASS`. |
 | `2026-12-01T21:27:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0048`) | Implementação Full Auto-Wired da `IMP-0048` / `ADR-041` na branch `feat/IMP-0048-environment-doctor-auto-remediation`: `EnvironmentDoctor` (`quality/doctor.py`), 4 DTOs `_FrozenDTO`, `register_windows_dll_directories()` + `msvc-runtime` no extra `[onnx]` (desbloqueando `import onnxruntime 1.32.0` nativamente na `.venv`), suporte CausalLM + guarda de cabeça não calibrada em `nli_engine.py`, CLI `doctor [--fix]`, tool MCP read-only `env_doctor`, `ProactiveAnticipator.doctor_summary` e diretriz `Resolution-First` em `corp-pipeline-orchestrator.md`; Pre-Flight **477/477 PASS** (`95.60s`), Ruff `0` erros (`208` arquivos), Mypy `0` erros (`116` arquivos), `0` secrets, `audit --wiring` `52/52 PASS`. |

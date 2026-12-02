@@ -72,7 +72,8 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 | `IMP-0044` | Fallback de Resolução `python` (`py` / `sys.executable`) & Injeção de `.venv` no `PATH` em `launch_mcp.py` | `RELIABILITY` | Baixa (S) | `VERIFIED` | `2026-11-29` |
 | `IMP-0045` | Staff Tech Lead & Mentor Engine Automático (Analogia Leiga + Raio-X/Macetes + Defesa STAR + Banca Simulada) (ADR-038) | `CAPABILITY` / `TRANSCENDENCE` | Média (M) | `VERIFIED` | `2026-11-29` |
 | `IMP-0046` | Unificação das Fases Completas no Pipeline Principal & FSM (`Red Team 1.5`, `Transcendência 1.6`, `Re-Verificação 1.7 / Chaos Matrix`) (ADR-039) | `ORCHESTRATION` / `ARCHITECTURE` | Média (M) | `VERIFIED` | `2026-11-29` |
-| `IMP-0047` | ONNX Runtime Padrão no Sistema 1, Launcher Cross-Platform MCP (`launch_mcp.mjs`) & Telemetria Zero Fallbacks Silenciosos (ADR-040) | `RELIABILITY` / `ARCHITECTURE` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-11-29` |
+| `IMP-0047` | ONNX Runtime Padrão no Sistema 1, Launcher Cross-Platform MCP (`launch_mcp.mjs`) & Telemetria Zero Fallbacks Silenciosos (ADR-040) | `RELIABILITY` / `ARCHITECTURE` | Média-Alta (M-L) | `VERIFIED` | `2026-11-29` |
+| `IMP-0048` | `EnvironmentDoctor`, Auto-Remediação em Escopo Seguro (`msvc-runtime` / DLLs) & Política `Resolution-First` (ADR-041) | `RELIABILITY` / `AUTOMATION` | Média (M) | `IMPLEMENTED` | `2026-12-01` |
 
 ---
 
@@ -833,9 +834,20 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0047: ONNX Runtime Padrão no Sistema 1, Launcher Cross-Platform MCP & Zero Fallbacks Silenciosos (ADR-040)
 - **Categoria**: `RELIABILITY` | `ARCHITECTURE` | `OBSERVABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-040`, `PR-CORP-048.md`, branch `feat/IMP-0047-onnx-default-mcp-wrapper-fallback-logs`)
+- **Status**: `VERIFIED` (Ref: `ADR-040`, `PR #46` / `PR-CORP-048.md`, mergeado em `origin/main` `421b563`)
 - **Data**: `2026-12-01`
 - **Problema**: `SystemOneRouter()` e `decide --engine auto` instanciavam `HeuristicDecisionEngine()` por padrão; fallbacks de ONNX/Outlines/hooks eram silenciosos sem log estruturado em `stderr`; `mcp_config.json` e `.agents/hooks.json` dependiam de `python`/`py` no `PATH` global antes da `.venv`.
 - **Solução**: Camada central `src/corporate_engineer/telemetry/fallback.py` (`FallbackEvent`, `emit_fallback_event`, `capture_fallback_events` via `stderr` JSON sem poluir `stdout`), `ONNXNLIDecisionEngine` padrão em `SystemOneRouter` e `decide --engine auto` com auto-descoberta de `models/*.onnx` e propagação de `engine_name`/`fallback_reason`/`fallback_warnings`, wrapper Node `launch_mcp.mjs` em `mcp_config.json`, prioridade `.venv` em `.agents/hooks.json` e logs JSON de fallback em `launch_mcp.py`, `run_hook.py` e `proactive_advisor.py`.
 - **Componentes**: `pyproject.toml`, `models.py`, `telemetry/{__init__.py,fallback.py}`, `__init__.py`, `prompt/refiner.py`, `system_one/{nli_engine.py,outlines_engine.py,router.py}`, `orchestrator/{anticipator.py,hooks_runner.py}`, `cli/commands/{system_one.py,orchestrator.py}`, `.agents/{hooks.json,orchestration/hooks/{run_hook.py,proactive_advisor.py},plugins/corporate-engineer/{launch_mcp.mjs,launch_mcp.py,mcp_config.json}}`, `docs/adr/ADR-040-onnx-default-mcp-wrapper-and-observable-fallbacks.md`, `tests/test_fallback_telemetry_and_onnx_default.py`.
 - **Pre-Flight**: Pós-merge `origin/main` (`63868d6`), Ruff `0` erros, Mypy `0` erros, Secret Scan `0`, `audit --wiring` PASS (`51/51`).
+
+---
+
+### 🔹 IMP-0048: `EnvironmentDoctor`, Auto-Remediação em Escopo Seguro & Política `Resolution-First` (ADR-041)
+- **Categoria**: `RELIABILITY` | `AUTOMATION` | `TRANSCENDENCE`
+- **Status**: `IMPLEMENTED` (Ref: `ADR-041`, `PR-CORP-049.md`, branch `feat/IMP-0048-environment-doctor-auto-remediation`)
+- **Data**: `2026-12-01`
+- **Problema**: Dependências de runtime (como `msvcp140.dll`/`vcruntime140*.dll` para `onnxruntime` no Windows Sandbox) geravam apenas avisos passivos via `FallbackEvent`, sem auto-reparo fechado em escopo `SAFE_LOCAL`, e modelos CausalLM (`models/model.onnx`) não possuíam guarda contra pontuação indevida de vocabulário.
+- **Solução**: `EnvironmentDoctor` (`quality/doctor.py`) com loop `Probe -> Remediate (SAFE_LOCAL) -> Re-Verify -> Circuit Breaker`, `register_windows_dll_directories()` + `msvc-runtime` no extra `[onnx]` (`onnxruntime 1.32.0` carregando nativamente na `.venv`), guarda `CausalLM` em `nli_engine.py`, CLI `doctor [--fix]`, tool MCP read-only `env_doctor`, `ProactiveAnticipator.doctor_summary` e diretriz `Resolution-First` em `corp-pipeline-orchestrator.md`.
+- **Componentes**: `pyproject.toml`, `models.py`, `telemetry/fallback.py`, `quality/{doctor.py,__init__.py}`, `__init__.py`, `system_one/nli_engine.py`, `orchestrator/{anticipator.py,hooks_runner.py}`, `prompt/refiner.py`, `cli/{commands/quality.py,parser.py,main.py}`, `mcp/server.py`, `.agents/rules/corp-pipeline-orchestrator.md`, `docs/adr/ADR-041-environment-doctor-and-resolution-first-auto-remediation.md`, `tests/test_doctor.py`.
+- **Pre-Flight**: `477/477 PASS` (`95.60s`), Ruff `0` erros (`208` arquivos), Mypy `0` erros (`116` arquivos), Secret Scan `0`, `audit --wiring` PASS (`52/52`).

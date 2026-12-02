@@ -22,6 +22,7 @@ from corporate_engineer.cli.commands.prompt import handle_prompt
 from corporate_engineer.cli.commands.quality import (
     handle_audit,
     handle_clean,
+    handle_doctor,
     handle_fix,
     handle_test_surgical,
 )
@@ -53,6 +54,7 @@ _DISPATCH_MAP = {
     "dataset": handle_dataset,
     "fix": handle_fix,
     "clean": handle_clean,
+    "doctor": handle_doctor,
     "benchmark": handle_benchmark,
     "swarm": handle_swarm,
     "prompt": handle_prompt,

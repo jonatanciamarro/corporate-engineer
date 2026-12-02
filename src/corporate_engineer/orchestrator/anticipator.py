@@ -18,6 +18,7 @@ from corporate_engineer.models import (
 from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
 from corporate_engineer.prompt.refiner import ContextAwarePromptRefiner
+from corporate_engineer.quality.doctor import EnvironmentDoctor
 from corporate_engineer.system_one.router import SystemOneRouter
 from corporate_engineer.telemetry.fallback import (
     capture_fallback_events,
@@ -48,6 +49,7 @@ class ProactiveAnticipator:
         self.router = SystemOneRouter()
         self.adversarial = AdversarialLoopCoordinator()
         self.staff_mentor = StaffMentorEngine(workspace_root=self.workspace_path)
+        self.doctor = EnvironmentDoctor(workspace_root=self.workspace_path)
 
     def anticipate(self, prompt: str) -> AnticipationPlan:
         """Analisa a intenção e gera um plano antecipatório completo de 2 passos."""
@@ -184,6 +186,8 @@ class ProactiveAnticipator:
             adversarial_verdict=adversarial_verdict,
         )
         staff_brief_summary = self.staff_mentor.format_compact_hook_tag(staff_brief)
+        doctor_report = self.doctor.run(fix=False, use_cache=True)
+        doctor_summary = self.doctor.format_compact_tag(doctor_report)
 
         return AnticipationPlan(
             raw_prompt=prompt,
@@ -199,6 +203,7 @@ class ProactiveAnticipator:
             staff_brief=staff_brief,
             staff_brief_summary=staff_brief_summary,
             fallback_warnings=format_fallback_warnings(captured_fallbacks),
+            doctor_summary=doctor_summary,
         )
 
     def _run_dialectical_stress_test(
@@ -283,6 +288,9 @@ class ProactiveAnticipator:
         if plan.fallback_warnings:
             lines.extend(["", "⚠️ **Fallbacks Observados**:"])
             lines.extend(f"  - {warning}" for warning in plan.fallback_warnings)
+
+        if plan.doctor_summary:
+            lines.extend(["", f"🩺 **Ambiente (Doctor)**: `{plan.doctor_summary}`"])
 
         if plan.staff_brief is not None:
             lines.extend(["", self.staff_mentor.format_markdown(plan.staff_brief)])

@@ -8,13 +8,50 @@ from __future__ import annotations
 
 import contextvars
 import logging
+import os
 import sys
 import threading
 from collections import deque
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
 
 from corporate_engineer.models import FallbackEvent
+
+_DLL_LOCK = threading.RLock()
+_REGISTERED_DLL_DIRS: set[str] = set()
+_DLL_COOKIES: list[Any] = []
+
+
+def register_windows_dll_directories() -> list[str]:
+    """Idempotently register Python/venv DLL search directories on Windows."""
+    if os.name != "nt" or not hasattr(os, "add_dll_directory"):
+        return []
+
+    candidates = (
+        Path(sys.prefix),
+        Path(sys.prefix) / "Scripts",
+        Path(sys.prefix) / "Library" / "bin",
+        Path(sys.base_prefix),
+    )
+    newly_added: list[str] = []
+    with _DLL_LOCK:
+        for candidate in candidates:
+            if not candidate.is_dir():
+                continue
+            resolved = str(candidate.resolve())
+            if resolved in _REGISTERED_DLL_DIRS:
+                continue
+            try:
+                cookie = os.add_dll_directory(resolved)
+                _DLL_COOKIES.append(cookie)
+                _REGISTERED_DLL_DIRS.add(resolved)
+                newly_added.append(resolved)
+            except OSError:
+                continue
+    return newly_added
+
 
 _FALLBACK_LOGGER_NAME = "corporate_engineer.fallback"
 _BUFFER_LOCK = threading.RLock()

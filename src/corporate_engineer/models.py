@@ -567,6 +567,10 @@ class AnticipationPlan(_FrozenDTO):
         default_factory=list,
         description="Explicit fallback warnings captured during anticipation",
     )
+    doctor_summary: str = Field(
+        default="",
+        description="Compact EnvironmentDoctor status/remediation summary",
+    )
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
@@ -859,6 +863,47 @@ class FallbackEvent(_FrozenDTO):
     action_required: str = Field(
         default="", description="Actionable remediation step for operator or developer"
     )
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
+class RemediationScope(str, Enum):
+    """Safety boundary governing whether EnvironmentDoctor can auto-remediate."""
+
+    SAFE_LOCAL = "SAFE_LOCAL"
+    SYSTEM_MUTATION = "SYSTEM_MUTATION"
+
+
+class DoctorCheckStatus(str, Enum):
+    """Outcome status of an EnvironmentDoctor probe/remediation check."""
+
+    PASS = "PASS"
+    FIXED = "FIXED"
+    WARN = "WARN"
+    FAIL = "FAIL"
+
+
+class DoctorCheckResult(_FrozenDTO):
+    """Result of a single closed-loop Probe -> Remediate -> Re-Verify check."""
+
+    check_id: str
+    name: str
+    status: DoctorCheckStatus
+    scope: RemediationScope = RemediationScope.SAFE_LOCAL
+    auto_remediated: bool = False
+    detail: str = ""
+    remediation_action: str = ""
+
+
+class EnvironmentDoctorReport(_FrozenDTO):
+    """Consolidated report produced by EnvironmentDoctor (IMP-0048 / ADR-041)."""
+
+    workspace_root: str
+    overall_status: str = "HEALTHY"  # HEALTHY | REMEDIATED | DEGRADED
+    checks: list[DoctorCheckResult] = Field(default_factory=list)
+    auto_fixed_count: int = 0
+    pending_safe_fixes: list[str] = Field(default_factory=list)
+    pending_system_mutations: list[str] = Field(default_factory=list)
+    duration_ms: float = 0.0
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 

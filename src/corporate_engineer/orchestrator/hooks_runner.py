@@ -69,10 +69,15 @@ def generate_pre_invocation_hook_output(
                     else f" RT:{plan.adversarial_verdict.status.value}"
                 )
             mentor_part = f" {plan.staff_brief_summary}" if plan.staff_brief_summary else ""
+            doc_part = (
+                f" {plan.doctor_summary}"
+                if plan.doctor_summary and plan.doctor_summary != "ENV:OK"
+                else ""
+            )
             fb_part = f" [FALLBACK:{len(plan.fallback_warnings)}]" if plan.fallback_warnings else ""
             summary = (
                 f"{header} {plan.target_domain.upper()}({plan.risk_level})"
-                f"[{agents}]{rt_part}{mentor_part}{fb_part}: {action}"
+                f"[{agents}]{rt_part}{mentor_part}{doc_part}{fb_part}: {action}"
             )
         except Exception as exc:  # noqa: BLE001
             emit_fallback_event(

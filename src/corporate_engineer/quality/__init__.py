@@ -2,6 +2,10 @@
 Quality Gate, TDD and Secret Audit module.
 """
 
+from corporate_engineer.quality.doctor import (
+    EnvironmentDoctor,
+    register_windows_dll_directories,
+)
 from corporate_engineer.quality.gate import QualityGateRunner
 from corporate_engineer.quality.git_hooks_installer import install_git_hooks
 from corporate_engineer.quality.mutation import ASTMutationEngine
@@ -16,10 +20,12 @@ __all__ = [
     "ASTMutationEngine",
     "CanonicalSecretScanner",
     "CapabilityWiringAuditor",
+    "EnvironmentDoctor",
     "QualityGateRunner",
     "SafeStorageCleaner",
     "SurgicalTestRunner",
     "evaluate_tool_security",
     "handle_post_tool_use",
     "install_git_hooks",
+    "register_windows_dll_directories",
 ]

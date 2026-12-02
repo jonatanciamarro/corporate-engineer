@@ -285,7 +285,16 @@ def test_cli_decide_route_json(capsys):
 
 
 def test_cli_decide_risk(capsys):
-    ret = main(["decide", "Refatoração crítica do módulo de segurança e secrets", "--mode", "risk"])
+    ret = main(
+        [
+            "decide",
+            "Refatoração crítica do módulo de segurança e secrets",
+            "--mode",
+            "risk",
+            "--engine",
+            "heuristic",
+        ]
+    )
     captured = capsys.readouterr()
     assert ret == 0
     assert "SYSTEM-ONE RISK ASSESSMENT" in captured.out

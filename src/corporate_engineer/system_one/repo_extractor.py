@@ -420,16 +420,31 @@ class RepoDatasetExtractor:
         return splits
 
     @staticmethod
-    def to_nli_pairs(samples: list[TrainingSample]) -> list[dict[str, Any]]:
-        """Convert TrainingSamples into paired (premise, hypothesis, label) NLI records."""
+    def to_nli_pairs(
+        samples: list[TrainingSample],
+        max_negatives: int = 3,
+    ) -> list[dict[str, Any]]:
+        """Convert TrainingSamples into NLI pairs aligned with SystemOneRouter hypotheses."""
+        from corporate_engineer.system_one.router import SystemOneRouter
+
         pairs: list[dict[str, Any]] = []
         for sample in samples:
-            premise = f"{sample.instruction}\n{sample.input}".strip()
             target = str(sample.metadata.get("target", sample.task_type))
 
             if sample.task_type == "noul":
                 is_true = sample.output.strip().lower() == "true"
-                hypo = "Esta condição ou hipótese é verdadeira no contexto."
+                if target == "risk_assessment":
+                    premise = (
+                        "Avalie o risco estrutural, impacto de segurança e estabilidade da mudança.\n"
+                        f"{sample.input}"
+                    ).strip()
+                    hypo = (
+                        "Esta modificação toca o núcleo da arquitetura, dados confidenciais ou "
+                        "introduz alto risco de regressão."
+                    )
+                else:
+                    premise = f"{sample.instruction}\n{sample.input}".strip()
+                    hypo = "Esta condição ou hipótese é verdadeira no contexto."
                 pairs.append(
                     {
                         "premise": premise,
@@ -442,29 +457,53 @@ class RepoDatasetExtractor:
                 )
                 continue
 
+            if target == "commit_classification":
+                label_map = SystemOneRouter.COMMIT_TYPES
+                premise = (
+                    "Classifique o tipo de commit convencional mais adequado para a mudança.\n"
+                    f"{sample.input}"
+                ).strip()
+            else:
+                label_map = SystemOneRouter.CANONICAL_AGENTS
+                premise = (
+                    "Selecione o subagente especialista mais indicado para atender a esta "
+                    f"solicitação.\n{sample.input}"
+                ).strip()
+
             positive_label = sample.output.strip()
+            pos_desc = label_map.get(positive_label, "")
+            pos_hypo = f"{positive_label}: {pos_desc}" if pos_desc else positive_label
             pairs.append(
                 {
                     "premise": premise,
-                    "hypothesis": f"A classificação correta é: {positive_label}",
+                    "hypothesis": pos_hypo,
                     "label": 1,
                     "label_text": "entailment",
                     "target": target,
                     "metadata": sample.metadata,
                 }
             )
-            label_pool = _COMMIT_LABELS if target == "commit_classification" else _AGENT_LABELS
-            negative_label = next((lbl for lbl in label_pool if lbl != positive_label), "other")
-            pairs.append(
-                {
-                    "premise": premise,
-                    "hypothesis": f"A classificação correta é: {negative_label}",
-                    "label": 0,
-                    "label_text": "contradiction",
-                    "target": target,
-                    "metadata": sample.metadata,
-                }
+
+            other_labels = [lbl for lbl in label_map if lbl != positive_label]
+            if not other_labels:
+                other_labels = ["other"]
+            offset = int(hashlib.sha256(sample.input.encode()).hexdigest()[:8], 16) % len(
+                other_labels
             )
+            rotated = other_labels[offset:] + other_labels[:offset]
+            for neg_label in rotated[: max(1, max_negatives)]:
+                neg_desc = label_map.get(neg_label, "")
+                neg_hypo = f"{neg_label}: {neg_desc}" if neg_desc else neg_label
+                pairs.append(
+                    {
+                        "premise": premise,
+                        "hypothesis": neg_hypo,
+                        "label": 0,
+                        "label_text": "contradiction",
+                        "target": target,
+                        "metadata": sample.metadata,
+                    }
+                )
         return pairs
 
     def export_repo_dataset(

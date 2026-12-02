@@ -70,9 +70,10 @@ def test_models_directory_and_gitkeep() -> None:
     assert gitkeep.exists(), "models/.gitkeep deve existir para versionamento"
 
 
-def test_onnx_engine_lazy_loading_and_fallback() -> None:
+def test_onnx_engine_lazy_loading_and_fallback(tmp_path: Path) -> None:
     """Verifica se o ONNXNLIDecisionEngine carrega com segurança e opera com fallback transparente."""
-    engine = ONNXNLIDecisionEngine(model_path="models/model_int8.onnx", fallback_to_heuristic=True)
+    missing_model = tmp_path / "missing_model_int8.onnx"
+    engine = ONNXNLIDecisionEngine(model_path=missing_model, fallback_to_heuristic=True)
     assert engine.fallback_to_heuristic is True
     # Sem modelo no disco, has_model() deve retornar False
     assert engine.has_model() is False

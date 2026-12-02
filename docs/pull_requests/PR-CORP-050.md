@@ -4,7 +4,7 @@
 > **Base**: `feat/IMP-0048-environment-doctor-auto-remediation` (`ff39e4e`) / `main` (`421b563`)
 > **ADR**: `docs/adr/ADR-042-system-one-dual-onnx-nli-and-real-repo-dataset.md`
 > **Data**: `2026-12-01`
-> **Pre-Flight**: `APPROVED (484/484 PASS)`
+> **Pre-Flight**: `APPROVED (487/487 PASS)`
 
 ## 1. Identificação da Demanda
 
@@ -20,10 +20,10 @@
 
 | Check | Resultado | Detalhe |
 |---|---|---|
-| Pytest | PASS | `484 passed in 115.54s` (`.venv\Scripts\pytest -q`) -- `EXIT=0` |
+| Pytest | PASS | `487 passed in 208.89s` (`.venv\Scripts\pytest -q`) -- `EXIT=0` |
 | Ruff check | PASS | `All checks passed!` -- `EXIT=0` |
-| Ruff format | PASS | `212 files already formatted` -- `EXIT=0` |
-| Mypy | PASS | `0 issues` (`118 source files`) -- `EXIT=0` |
+| Ruff format | PASS | `214 files already formatted` -- `EXIT=0` |
+| Mypy | PASS | `0 issues` (`119 source files`) -- `EXIT=0` |
 | Secret Scanner | PASS | `0 secrets` -- `EXIT=0` |
 | CLI Wiring Audit | PASS | `53/53` módulos conectados (`0` órfãos) -- `EXIT=0` |
 

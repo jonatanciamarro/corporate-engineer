@@ -6,6 +6,7 @@ Calculates continuous calibrated probabilities via Natural Language Inference wi
 from __future__ import annotations
 
 import json
+import logging
 import math
 import threading
 from pathlib import Path
@@ -23,6 +24,8 @@ from corporate_engineer.telemetry.fallback import (
     emit_fallback_event,
     register_windows_dll_directories,
 )
+
+logger = logging.getLogger(__name__)
 
 _DEFAULT_MODEL_CANDIDATES: tuple[Path, ...] = (
     Path("models/model_int8.onnx"),
@@ -128,6 +131,7 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
         self._lock = threading.RLock()
         self._session: Any | None = session
         self._tokenizer: Any | None = tokenizer
+        self._allow_disk_config: bool = (model_path is not None) or (session is None)
         self._id2label: dict[int, str] | None = None
         self._id2label_loaded: bool = False
         self._import_error: str | None = None
@@ -249,18 +253,30 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
         type_ids = [int(x) for x in getattr(encoded, "type_ids", [0] * len(ids))]
         return ids, mask, type_ids
 
-    def _build_feed_dict(
+    def _build_batch_feed_dict(
         self,
         session: Any,
-        input_ids: list[int],
-        attention_mask: list[int],
-        token_type_ids: list[int],
+        encoded_batch: list[tuple[list[int], list[int], list[int]]],
     ) -> dict[str, Any]:
+        max_len = max((len(ids) for ids, _, _ in encoded_batch), default=1)
+        max_len = max(1, max_len)
+        padded_ids: list[list[int]] = []
+        padded_masks: list[list[int]] = []
+        padded_types: list[list[int]] = []
+        padded_positions: list[list[int]] = []
+        for ids, mask, type_ids in encoded_batch:
+            pad_len = max_len - len(ids)
+            padded_ids.append([*ids, *([0] * pad_len)])
+            padded_masks.append([*mask, *([0] * pad_len)])
+            padded_types.append([*type_ids, *([0] * pad_len)])
+            padded_positions.append(list(range(max_len)))
+
+        batch_size = len(encoded_batch)
         available_arrays: dict[str, list[list[int]]] = {
-            "input_ids": [input_ids],
-            "attention_mask": [attention_mask],
-            "token_type_ids": [token_type_ids],
-            "position_ids": [list(range(len(input_ids)))],
+            "input_ids": padded_ids,
+            "attention_mask": padded_masks,
+            "token_type_ids": padded_types,
+            "position_ids": padded_positions,
         }
         np_mod: Any = None
         try:
@@ -298,9 +314,11 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
                 num_heads = int(shape[1]) if len(shape) >= 4 and isinstance(shape[1], int) else 2
                 head_dim = int(shape[3]) if len(shape) >= 4 and isinstance(shape[3], int) else 64
                 if np_mod is not None:
-                    feed[name] = np_mod.zeros((1, num_heads, 0, head_dim), dtype=np_mod.float32)
+                    feed[name] = np_mod.zeros(
+                        (batch_size, num_heads, 0, head_dim), dtype=np_mod.float32
+                    )
                 else:
-                    feed[name] = [[[[0.0] * head_dim][:0]] * num_heads]
+                    feed[name] = [[[[0.0] * head_dim][:0]] * num_heads] * batch_size
             elif "mask" in name:
                 feed[name] = _to_tensor(available_arrays["attention_mask"])
             elif "type" in name:
@@ -311,11 +329,24 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
                 feed[name] = _to_tensor(available_arrays["input_ids"])
         return feed
 
+    def _build_feed_dict(
+        self,
+        session: Any,
+        input_ids: list[int],
+        attention_mask: list[int],
+        token_type_ids: list[int],
+    ) -> dict[str, Any]:
+        return self._build_batch_feed_dict(session, [(input_ids, attention_mask, token_type_ids)])
+
     def _load_id2label(self) -> dict[int, str]:
         """Thread-safely load id2label map from sibling config.json when present."""
         with self._lock:
             if self._id2label_loaded and self._id2label is not None:
                 return self._id2label
+            if not self._allow_disk_config:
+                self._id2label = {}
+                self._id2label_loaded = True
+                return {}
             mapping: dict[int, str] = {}
             config_path = self.model_path.parent / "config.json"
             if config_path.exists():
@@ -406,6 +437,20 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
             result.setdefault(c, 0.0)
         return result
 
+    def _score_logits_vector(self, logits: list[float]) -> tuple[float, float]:
+        if not logits:
+            return 0.0, 0.5
+        if self._is_causal_lm_output(logits):
+            raise _CausalLMVocabError(
+                f"ONNX model '{self.model_path}' outputs an uncalibrated CausalLM vocab head "
+                f"(logits={len(logits)}), not an NLI classification head (<=16 logits)"
+            )
+        if len(logits) == 1:
+            return logits[0], _sigmoid(logits[0])
+        entail_idx, contra_idx = self._resolve_nli_indices(len(logits))
+        probs = _softmax(logits)
+        return logits[entail_idx] - logits[contra_idx], probs[entail_idx]
+
     def _score_pair(
         self,
         session: Any,
@@ -419,18 +464,37 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
         feed = self._build_feed_dict(session, input_ids, attention_mask, token_type_ids)
         outputs = session.run(None, feed)
         logits = _unwrap_logits(outputs[0])
-        if not logits:
-            return 0.0, 0.5
-        if self._is_causal_lm_output(logits):
-            raise _CausalLMVocabError(
-                f"ONNX model '{self.model_path}' outputs an uncalibrated CausalLM vocab head "
-                f"(logits={len(logits)}), not an NLI classification head (<=16 logits)"
-            )
-        if len(logits) == 1:
-            return logits[0], _sigmoid(logits[0])
-        entail_idx, contra_idx = self._resolve_nli_indices(len(logits))
-        probs = _softmax(logits)
-        return logits[entail_idx] - logits[contra_idx], probs[entail_idx]
+        return self._score_logits_vector(logits)
+
+    def _score_pairs_batch(
+        self,
+        session: Any,
+        tokenizer: Any,
+        premise: str,
+        hypotheses: list[str],
+    ) -> list[tuple[float, float]]:
+        if len(hypotheses) <= 1:
+            return [self._score_pair(session, tokenizer, premise, h) for h in hypotheses]
+
+        encoded_batch = [self._encode_pair(tokenizer, premise, h) for h in hypotheses]
+        feed = self._build_batch_feed_dict(session, encoded_batch)
+        try:
+            outputs = session.run(None, feed)
+            raw_rows = outputs[0].tolist() if hasattr(outputs[0], "tolist") else outputs[0]
+            if isinstance(raw_rows, (list, tuple)):
+                if len(raw_rows) == len(hypotheses):
+                    return [self._score_logits_vector(_unwrap_logits(row)) for row in raw_rows]
+                if len(raw_rows) == 1:
+                    first = self._score_logits_vector(_unwrap_logits(raw_rows[0]))
+                    rest = [
+                        self._score_pair(session, tokenizer, premise, h) for h in hypotheses[1:]
+                    ]
+                    return [first, *rest]
+        except _CausalLMVocabError:
+            raise
+        except (RuntimeError, ValueError, TypeError, AttributeError, IndexError) as exc:
+            logger.debug("ONNX batch inference fell back to per-pair scoring: %s", exc)
+        return [self._score_pair(session, tokenizer, premise, h) for h in hypotheses]
 
     def _decide_choice_detailed(
         self,
@@ -451,13 +515,15 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
         session, tokenizer = runtime
         premise = f"{instructions}\n{state}" if instructions else state
         try:
-            raw_scores: dict[str, float] = {}
-            for key, desc in choice_dict.items():
-                hypothesis = f"{key}: {desc}" if desc != key else key
-                logit_score, _ = self._score_pair(session, tokenizer, premise, hypothesis)
-                raw_scores[key] = logit_score
+            keys = list(choice_dict.keys())
+            hypotheses = [
+                f"{key}: {choice_dict[key]}" if choice_dict[key] != key else key for key in keys
+            ]
+            scored = self._score_pairs_batch(session, tokenizer, premise, hypotheses)
+            raw_scores = {
+                key: logit_score for key, (logit_score, _) in zip(keys, scored, strict=True)
+            }
 
-            keys = list(raw_scores.keys())
             probs_list = _softmax([raw_scores[k] for k in keys])
             probabilities = {k: round(p, 4) for k, p in zip(keys, probs_list, strict=True)}
             best_choice = max(probabilities.items(), key=lambda item: item[1])
@@ -612,10 +678,9 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
         session, tokenizer = runtime
         premise = f"{instructions}\n{state}" if instructions else state
         try:
-            raw_scores: list[float] = []
-            for level in rubric_list:
-                logit_score, _ = self._score_pair(session, tokenizer, premise, f"Level: {level}")
-                raw_scores.append(logit_score)
+            hypotheses = [f"Level: {level}" for level in rubric_list]
+            scored = self._score_pairs_batch(session, tokenizer, premise, hypotheses)
+            raw_scores = [logit_score for logit_score, _ in scored]
 
             probs = _softmax(raw_scores)
             best_idx = max(range(len(probs)), key=lambda i: probs[i])

@@ -268,7 +268,9 @@ def test_cli_dataset_and_decide_modes(tmp_path: Path, capsys: pytest.CaptureFixt
     from corporate_engineer.cli import main
 
     # 1. CLI decide --mode commit
-    code = main(["decide", "Adiciona novo endpoint na API", "--mode", "commit"])
+    code = main(
+        ["decide", "Adiciona novo endpoint na API", "--mode", "commit", "--engine", "heuristic"]
+    )
     assert code == 0
     captured = capsys.readouterr()
     assert "SYSTEM-ONE COMMIT CLASSIFICATION" in captured.out

@@ -349,3 +349,99 @@ def test_refiner_and_cli_auto_wiring_for_repo_extractor(
         ["decide", "Escreva testes pytest", "--allow-causal-lm", "--format", "json"]
     )
     assert rc_decide == 0
+
+
+def test_nli_engine_batches_choice_and_score_into_single_session_call(tmp_path: Path) -> None:
+    """Batch NLI inference must evaluate all choice/score hypotheses in one session.run() call."""
+
+    class _BatchTrackingNLISession:
+        def __init__(self) -> None:
+            self.call_count = 0
+            self.last_batch_size = 0
+
+        def get_inputs(self) -> list[_DummyInputMeta]:
+            return [_DummyInputMeta("input_ids"), _DummyInputMeta("attention_mask")]
+
+        def run(self, _output_names: Any, feed: dict[str, Any]) -> list[list[list[float]]]:
+            del _output_names
+            self.call_count += 1
+            batch = feed["input_ids"]
+            self.last_batch_size = len(batch)
+            # Row 1 has highest entailment logit (index 1)
+            rows = [[-1.0, 0.2 + idx * 1.5, 0.0] for idx in range(self.last_batch_size)]
+            return [rows]
+
+    model_dir = tmp_path / "batch_nli"
+    model_dir.mkdir(parents=True)
+    onnx_file = model_dir / "model_int8.onnx"
+    onnx_file.write_bytes(b"fake-onnx")
+    (model_dir / "config.json").write_text(
+        json.dumps({"id2label": {"0": "contradiction", "1": "entailment", "2": "neutral"}}),
+        encoding="utf-8",
+    )
+
+    session = _BatchTrackingNLISession()
+    engine = ONNXNLIDecisionEngine(
+        model_path=onnx_file,
+        fallback_to_heuristic=False,
+        session=session,
+        tokenizer=_DummyTokenizer(),
+    )
+    dec = engine.decide_choice("Prompt", ["opt_a", "opt_b", "opt_c", "opt_d"])
+    assert session.call_count == 1
+    assert session.last_batch_size == 4
+    assert dec.choice == "opt_d"
+    assert dec.engine_name == "onnx-nli"
+
+    score_dec = engine.decide_score("Prompt", ["low", "medium", "high"])
+    assert session.call_count == 2
+    assert session.last_batch_size == 3
+    assert score_dec.level == "high"
+
+
+def test_repo_extractor_nli_pairs_align_with_router_hypotheses() -> None:
+    """NLI pairs must match SystemOneRouter hypotheses and include multiple hard negatives."""
+    from corporate_engineer.models import TrainingSample
+    from corporate_engineer.system_one.router import SystemOneRouter
+
+    samples = [
+        TrainingSample(
+            instruction="Selecione o subagente especialista.",
+            input="Escreva testes unitários pytest",
+            output="tdd-guide",
+            task_type="classification",
+            metadata={"target": "agent_routing"},
+        ),
+        TrainingSample(
+            instruction="Avalie risco.",
+            input="Commit em mcp/client.py",
+            output="True",
+            task_type="noul",
+            metadata={"target": "risk_assessment"},
+        ),
+    ]
+    pairs = RepoDatasetExtractor.to_nli_pairs(samples)
+    agent_pairs = [p for p in pairs if p["target"] == "agent_routing"]
+    pos_agent = [p for p in agent_pairs if p["label"] == 1]
+    neg_agent = [p for p in agent_pairs if p["label"] == 0]
+    assert len(pos_agent) == 1
+    assert len(neg_agent) >= 2
+    assert (
+        pos_agent[0]["hypothesis"] == f"tdd-guide: {SystemOneRouter.CANONICAL_AGENTS['tdd-guide']}"
+    )
+
+    risk_pairs = [p for p in pairs if p["target"] == "risk_assessment"]
+    assert len(risk_pairs) == 1
+    assert (
+        risk_pairs[0]["hypothesis"]
+        == "Esta modificação toca o núcleo da arquitetura, dados confidenciais ou introduz alto risco de regressão."
+    )
+
+
+def test_nli_colab_recipe_includes_torch_onnx_fallback_and_transformers_compat() -> None:
+    """NLI Colab recipe must handle transformers 4/5 Trainer args and torch.onnx fallback."""
+    recipe = SystemOneTrainer(training_mode="nli").generate_colab_recipe()
+    assert "processing_class" in recipe
+    assert "torch.onnx.export" in recipe
+    assert "quantize_dynamic" in recipe
+    assert "num_train_epochs=5" in recipe

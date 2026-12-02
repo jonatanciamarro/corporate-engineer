@@ -146,8 +146,11 @@ def test_system_one_trainer_recipe(tmp_path: Path) -> None:
     assert "estimated_vram_mb" in dry_run_result
 
 
-def test_system_one_router_universal_injections() -> None:
+def test_system_one_router_universal_injections(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Verifica novos métodos especializados injetados no SystemOneRouter."""
+    monkeypatch.chdir(tmp_path)
     router = SystemOneRouter()
 
     # 1. Classificação de tipo de commit
@@ -252,8 +255,11 @@ def test_surgical_runner_scope_expansion_integration() -> None:
     assert expand_high.decision is True
 
 
-def test_git_utils_classify_commit_type_integration() -> None:
+def test_git_utils_classify_commit_type_integration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Verifica o classificador de commit nos utilitários Git."""
+    monkeypatch.chdir(tmp_path)
     feat_diff = "diff --git a/src/feature.py\n+def nova_funcionalidade(): pass"
     decision = classify_commit_type(feat_diff)
     assert decision.choice == "feat"

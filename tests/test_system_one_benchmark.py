@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from corporate_engineer.models import (
     BenchmarkReport,
     EngineBenchmarkResult,
@@ -254,10 +256,13 @@ def test_benchmark_accuracy_penalizes_failed_runs(tmp_path: Path) -> None:
     assert res.accuracy_percent == 50.0
 
 
-def test_benchmark_recommendations_reflect_actual_engine_name() -> None:
+def test_benchmark_recommendations_reflect_actual_engine_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Garante que recomendações não afirmem ONNX neural quando heuristic-fallback executou."""
     from unittest.mock import MagicMock, patch
 
+    monkeypatch.chdir(tmp_path)
     benchmark = SystemOneBenchmark()
     report_fallback = benchmark.run(
         engines=["heuristic", "onnx"],

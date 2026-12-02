@@ -11,16 +11,16 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `feat/IMP-0048-environment-doctor-auto-remediation` | 🟢 Sincronizada com `origin/main` (`421b563`, pós-merge `PR #46` / `IMP-0047`); implementando `IMP-0048` / `ADR-041` |
+| **Branch Ativa** | `feat/IMP-0049-system-one-dual-nli-and-repo-dataset` | 🟢 Derivada de `feat/IMP-0048-environment-doctor-auto-remediation` (`ff39e4e`); implementando `IMP-0049` / `ADR-042` |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ambiente virtual ativo (`onnxruntime 1.32.0` carregando nativamente via `msvc-runtime` na `.venv` + `os.add_dll_directory`) |
-| **Armazenamento Total** | 🟢 **85.5 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.15.0`) |
-| **Testes (Pytest + Hypothesis)** | 🟢 **477/477 PASS** | `95.60s` via `.venv\Scripts\pytest -q` (`IMP-0046` + `IMP-0047` + `IMP-0048`) |
-| **Linter & Formatação (Ruff)** | 🟢 **0 Erros** | Validação limpa com Ruff (208 arquivos formatados — `IMP-0048`) |
-| **Tipagem Estática (Mypy)** | 🟢 **0 Erros** | 116 arquivos fonte validados estritamente (`IMP-0048`) |
+| **Armazenamento Total** | 🟢 **84.8 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.15.0`) |
+| **Testes (Pytest + Hypothesis)** | 🟢 **484/484 PASS** | `115.54s` via `.venv\Scripts\pytest -q` (`IMP-0048` + `IMP-0049`) |
+| **Linter & Formatação (Ruff)** | 🟢 **0 Erros** | Validação limpa com Ruff (212 arquivos formatados — `IMP-0049`) |
+| **Tipagem Estática (Mypy)** | 🟢 **0 Erros** | 118 arquivos fonte validados estritamente (`IMP-0049`) |
 | **Scanner de Segredos** | 🟢 **0 Vazamentos** | Validado por `.agents/skills/corp-pipeline/scripts/secret_scanner.py` e `CanonicalSecretScanner` |
-| **Wiring & Scorecard EDD** | 🟢 **100% Wired** | `audit --wiring` (`52/52 PASS`); 9 ferramentas MCP read/audit (`blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`, `dialectic`, `staff_brief`, `env_doctor`) |
+| **Wiring & Scorecard EDD** | 🟢 **100% Wired** | `audit --wiring` (`53/53 PASS`); 9 ferramentas MCP read/audit (`blast_radius`, `eval_scorecard`, `audit_wiring`, `secret_scan`, `surgical_tests_plan`, `ast_symbols`, `dialectic`, `staff_brief`, `env_doctor`) |
 | **Orquestrador Central** | 🟢 **Corp-Pipeline Always-On Ativo** | Pipeline completo (`0→1→1.5→1.6→1.7→Gate1→2→3→4→5/Gate2→6`) + `staff-mentor` + `Resolution-First` (`EnvironmentDoctor`) |
-| **Registros de Capacidades** | 🟢 **7 Registros Canônicos** | `.agents/orchestration/` (`IMP-0001`–`IMP-0047` `VERIFIED`, `IMP-0048` `IMPLEMENTED`; curadoria `22 DAILY / 310 LIBRARY`) |
+| **Registros de Capacidades** | 🟢 **7 Registros Canônicos** | `.agents/orchestration/` (`IMP-0001`–`IMP-0047` `VERIFIED`, `IMP-0048`–`IMP-0049` `IMPLEMENTED`, `IMP-0050`–`IMP-0051` `SAVED_NOT_APPROVED`; curadoria `22 DAILY / 310 LIBRARY`) |
 | **Lifecycle Hooks & MCP** | 🟢 **5 Hooks + Plugin MCP Workspace** | `.agents/hooks.json` (prioridade `.venv`, `5` hooks `rc=0`) & `.agents/plugins/corporate-engineer/` (`launch_mcp.mjs` + `launch_mcp.py` + `logo.svg`, `IMP-0047` ✅) |
 
 ---
@@ -29,7 +29,13 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-### Onda Ativa ✅ — `IMP-0048` / `ADR-041` (EnvironmentDoctor, Auto-Remediação em Escopo Seguro & Política Resolution-First) — **IMPLEMENTADO**:
+### Onda Ativa ✅ — `IMP-0049` / `ADR-042` (Sistema 1 Dual `NLI + CausalLM` & Extrator de Dataset Real Anti-Leakage) — **IMPLEMENTADO**:
+- **Motor ONNX Dual (`system_one/nli_engine.py`)**: leitura thread-safe de `id2label` em `config.json` para indexar corretamente logits de `entailment`/`contradiction`; suporte opcional `allow_causal_lm_scoring=False` (preservando o guarda `ADR-041` por padrão) para pontuação calibrada via `softmax` apenas nos `token_id`s dos candidatos.
+- **Trainer Dual (`system_one/trainer.py`)**: suporte a `training_mode` (`auto` | `nli` | `causal_lm`) usando Cross-Encoder NLI compacto (`AutoModelForSequenceClassification` + `ORTModelForSequenceClassification` Int8) como padrão e mantendo retrocompatibilidade para receitas `CausalLM` (`Qwen/Qwen2.5-0.5B-Instruct`).
+- **Extrator Real Anti-Leakage (`system_one/repo_extractor.py`, `models.py`)**: `RepoDatasetExtractor` colhe histórico `git log`, ADRs e backlog com sanitização `CanonicalSecretScanner`, deduplicação SHA-256, split determinístico agrupado por `source_group`, confinamento de path e geração de pares NLI (`RepoDatasetSourceStats`, `RepoExtractionReport`); registrado roadmap das Ondas 2 (`IMP-0050`) e 3 (`IMP-0051`) como `SAVED_NOT_APPROVED`.
+- **Auto-Wiring & TDD (`cli/commands/system_one.py`, `prompt/refiner.py`, `tests/test_system_one_dual_and_repo_extractor.py`)**: subcomando `dataset extract-repo`, flags `--training-mode` e `decide --allow-causal-lm`, exportação em `__all__`, mapeamento no `PromptRefiner`, [ADR-042](docs/adr/ADR-042-system-one-dual-onnx-nli-and-real-repo-dataset.md) e [PR-CORP-050](docs/pull_requests/PR-CORP-050.md) (**484/484 PASS**, `53/53` wired).
+
+### Onda Concluída ✅ — `IMP-0048` / `ADR-041` (EnvironmentDoctor, Auto-Remediação em Escopo Seguro & Política Resolution-First) — **IMPLEMENTADO**:
 - **Motor `EnvironmentDoctor` (`quality/doctor.py`, `telemetry/fallback.py`, `models.py`)**: loop fechado `Probe -> Remediate (SAFE_LOCAL) -> Re-Verify -> Circuit Breaker` (cache por workspace/interpretador), 4 novos DTOs congelados (`RemediationScope`, `DoctorCheckStatus`, `DoctorCheckResult`, `EnvironmentDoctorReport`), `AnticipationPlan.doctor_summary` e `register_windows_dll_directories()` (registrando `sys.prefix`, `Scripts`, `Library/bin` e `sys.base_prefix` sob `RLock`).
 - **Desbloqueio Real do `onnxruntime` no Windows Sandbox (`pyproject.toml`, `system_one/nli_engine.py`)**: extra `[onnx]` atualizado com `msvc-runtime>=14.40; sys_platform == 'win32'`; `onnxruntime 1.32.0` agora carrega nativamente na `.venv` sem privilégios de Admin nem mutação de `System32`; `ONNXNLIDecisionEngine` suporta `position_ids` / `past_key_values.*` e detecta cabeças `CausalLM` não calibradas (`config.json` / `>1000` logits) com fallback explícito.
 - **Auto-Wiring & Resolution-First (`anticipator.py`, `hooks_runner.py`, `cli/commands/quality.py`, `mcp/server.py`, `.agents/rules/`)**: subcomando `corporate-engineer doctor [--fix] [--no-cache]`, 9ª tool MCP read-only `env_doctor` (`mutating=False`), exportação em `__all__`, mapeamento em `ContextAwarePromptRefiner`, tag `ENV:...` em `PreInvocation` e diretriz `Proactive Resolution-First` em `corp-pipeline-orchestrator.md`.
@@ -106,7 +112,8 @@
 4. `[x]` ~~Implementar `IMP-0046` / `ADR-039` (Unificação das Fases Completas no Pipeline Principal & FSM)~~ — **VERIFIED** (mergeado em `origin/main` `63868d6` / `PR #45`).
 5. `[x]` ~~Implementar `IMP-0047` / `ADR-040` (ONNX padrão no Sistema 1, wrapper `launch_mcp.mjs` e zero fallbacks silenciosos)~~ — **VERIFIED** (mergeado em `origin/main` `421b563` / `PR #46`).
 6. `[x]` ~~Implementar `IMP-0048` / `ADR-041` (`EnvironmentDoctor`, auto-reparo `SAFE_LOCAL` com `msvc-runtime` na `.venv` e regra `Resolution-First`)~~ — **IMPLEMENTADO** (`477/477 PASS`).
-7. `[ ]` Merge do [PR-CORP-049](docs/pull_requests/PR-CORP-049.md) (`IMP-0048`) na `main` e definição da próxima onda via `/plan` ou `/grill-me`.
+7. `[x]` ~~Implementar `IMP-0049` / `ADR-042` (Onda 1 do Sistema 1: Dual `NLI + CausalLM`, `RepoDatasetExtractor` anti-leakage e registro de `IMP-0050`/`IMP-0051`)~~ — **IMPLEMENTADO** (`484/484 PASS`).
+8. `[ ]` Merge de [PR-CORP-049](docs/pull_requests/PR-CORP-049.md) / [PR-CORP-050](docs/pull_requests/PR-CORP-050.md) na `main` e execução da Onda 2 (`IMP-0050`) quando aprovada.
 
 ---
 
@@ -116,6 +123,7 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2026-12-01T22:27:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0049`) | Implementação Full Auto-Wired da `IMP-0049` / `ADR-042` na branch `feat/IMP-0049-system-one-dual-nli-and-repo-dataset`: `RepoDatasetExtractor` (`system_one/repo_extractor.py`) com sanitização `CanonicalSecretScanner` e split agrupado anti-leakage, `SystemOneTrainer` Dual (`nli` Cross-Encoder padrão + `causal_lm`), `ONNXNLIDecisionEngine` com `id2label` de `config.json` e scoring opcional de tokens-alvo (`allow_causal_lm_scoring=False` por padrão), CLI `dataset extract-repo`/`--training-mode`/`decide --allow-causal-lm`, registro de `IMP-0050` e `IMP-0051` no backlog; Pre-Flight **484/484 PASS** (`115.54s`), Ruff `0` erros (`212` arquivos), Mypy `0` erros (`118` arquivos), `0` secrets, `audit --wiring` `53/53 PASS`. |
 | `2026-12-01T21:27:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0048`) | Implementação Full Auto-Wired da `IMP-0048` / `ADR-041` na branch `feat/IMP-0048-environment-doctor-auto-remediation`: `EnvironmentDoctor` (`quality/doctor.py`), 4 DTOs `_FrozenDTO`, `register_windows_dll_directories()` + `msvc-runtime` no extra `[onnx]` (desbloqueando `import onnxruntime 1.32.0` nativamente na `.venv`), suporte CausalLM + guarda de cabeça não calibrada em `nli_engine.py`, CLI `doctor [--fix]`, tool MCP read-only `env_doctor`, `ProactiveAnticipator.doctor_summary` e diretriz `Resolution-First` em `corp-pipeline-orchestrator.md`; Pre-Flight **477/477 PASS** (`95.60s`), Ruff `0` erros (`208` arquivos), Mypy `0` erros (`116` arquivos), `0` secrets, `audit --wiring` `52/52 PASS`. |
 | `2026-12-01T20:40:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0047` + Merge `origin/main`) | Merge limpo de `origin/main` (`63868d6`, incorporando `PR #45` / `IMP-0046`) em `feat/IMP-0047-onnx-default-mcp-wrapper-fallback-logs`; promovido `IMP-0046` para `VERIFIED`, preservado `PR-CORP-047.md` da `main` e criado `PR-CORP-048.md` para `IMP-0047`. |
 | `2026-12-01T20:08:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0047` + Pós-Merge `PR #44`) | Promoção de `IMP-0045` para `VERIFIED` após merge do `PR #44` (`078c369`) e implementação Full Auto-Wired da `IMP-0047` / `ADR-040` na branch `feat/IMP-0047-onnx-default-mcp-wrapper-fallback-logs`: `telemetry/fallback.py` (`FallbackEvent` + JSON em `stderr`), `ONNXNLIDecisionEngine` padrão em `SystemOneRouter()` e `decide --engine auto`, `AnticipationPlan.fallback_warnings`, `launch_mcp.mjs` + prioridade `.venv` em `hooks.json`; Pre-Flight **463/463 PASS** (`97.04s`), Ruff `0` erros (`201` arquivos), Mypy `0` erros (`113` arquivos), `0` secrets, `audit --wiring` `51/51 PASS`. |

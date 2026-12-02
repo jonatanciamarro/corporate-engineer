@@ -74,6 +74,9 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 | `IMP-0046` | Unificação das Fases Completas no Pipeline Principal & FSM (`Red Team 1.5`, `Transcendência 1.6`, `Re-Verificação 1.7 / Chaos Matrix`) (ADR-039) | `ORCHESTRATION` / `ARCHITECTURE` | Média (M) | `VERIFIED` | `2026-11-29` |
 | `IMP-0047` | ONNX Runtime Padrão no Sistema 1, Launcher Cross-Platform MCP (`launch_mcp.mjs`) & Telemetria Zero Fallbacks Silenciosos (ADR-040) | `RELIABILITY` / `ARCHITECTURE` | Média-Alta (M-L) | `VERIFIED` | `2026-11-29` |
 | `IMP-0048` | `EnvironmentDoctor`, Auto-Remediação em Escopo Seguro (`msvc-runtime` / DLLs) & Política `Resolution-First` (ADR-041) | `RELIABILITY` / `AUTOMATION` | Média (M) | `IMPLEMENTED` | `2026-12-01` |
+| `IMP-0049` | Sistema 1 Dual (`Cross-Encoder NLI` + `CausalLM` Target-Token Scoring) & Extrator de Dataset Real Anti-Leakage (ADR-042) | `EFFICIENCY` / `ARCHITECTURE` | Média (M) | `IMPLEMENTED` | `2026-12-01` |
+| `IMP-0050` | Sistema 1 Onda 2 — Triagem Semântica de Falhas, Poda AST/MCP, Juiz Red Team NLI & Guarda `PreToolUse` | `QUALITY` / `SECURITY` | Média-Alta (M-L) | `SAVED_NOT_APPROVED` | `2026-12-01` |
+| `IMP-0051` | Sistema 1 Onda 3 — Roteamento de Skills (`DAILY`/`LIBRARY`), Filtro de Mutantes Equivalentes & Active Learning | `TRANSCENDENCE` / `EFFICIENCY` | Média (M) | `SAVED_NOT_APPROVED` | `2026-12-01` |
 
 ---
 
@@ -851,3 +854,35 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Solução**: `EnvironmentDoctor` (`quality/doctor.py`) com loop `Probe -> Remediate (SAFE_LOCAL) -> Re-Verify -> Circuit Breaker`, `register_windows_dll_directories()` + `msvc-runtime` no extra `[onnx]` (`onnxruntime 1.32.0` carregando nativamente na `.venv`), guarda `CausalLM` em `nli_engine.py`, CLI `doctor [--fix]`, tool MCP read-only `env_doctor`, `ProactiveAnticipator.doctor_summary` e diretriz `Resolution-First` em `corp-pipeline-orchestrator.md`.
 - **Componentes**: `pyproject.toml`, `models.py`, `telemetry/fallback.py`, `quality/{doctor.py,__init__.py}`, `__init__.py`, `system_one/nli_engine.py`, `orchestrator/{anticipator.py,hooks_runner.py}`, `prompt/refiner.py`, `cli/{commands/quality.py,parser.py,main.py}`, `mcp/server.py`, `.agents/rules/corp-pipeline-orchestrator.md`, `docs/adr/ADR-041-environment-doctor-and-resolution-first-auto-remediation.md`, `tests/test_doctor.py`.
 - **Pre-Flight**: `477/477 PASS` (`95.60s`), Ruff `0` erros (`208` arquivos), Mypy `0` erros (`116` arquivos), Secret Scan `0`, `audit --wiring` PASS (`52/52`).
+
+---
+
+### 🔹 IMP-0049: Sistema 1 Dual (`Cross-Encoder NLI` + `CausalLM` Target-Token Scoring) & Extrator de Dataset Real Anti-Leakage (ADR-042)
+- **Categoria**: `EFFICIENCY` | `ARCHITECTURE` | `QUALITY`
+- **Status**: `IMPLEMENTED` (Ref: `ADR-042`, branch `feat/IMP-0049-system-one-dual-nli-and-repo-dataset`)
+- **Data**: `2026-12-01`
+- **Problema**: `SystemOneTrainer` gerava apenas receita `CausalLM` (`Qwen2.5-0.5B-Instruct`, `vocab_size=151936`) bloqueada pela guarda NLI em `ONNXNLIDecisionEngine` (`len(logits) > 1000`), e `SystemOneDatasetGenerator` dependia de ~46 templates sintéticos sem extração real do repositório nem split anti-leakage.
+- **Solução**: Arquitetura Dual em `SystemOneTrainer` (`training_mode="nli"` padrão via `AutoModelForSequenceClassification` + `ORTModelForSequenceClassification` Int8 e modo `"causal_lm"` opcional), leitura de `id2label` de `config.json` e scoring calibrado de tokens-alvo (`allow_causal_lm_scoring=False` por padrão) em `ONNXNLIDecisionEngine`, e novo `RepoDatasetExtractor` colhendo `git log`, ADRs e backlog com sanitização `CanonicalSecretScanner`, deduplicação SHA-256, split agrupado por `source_group` e síntese de pares NLI.
+- **Componentes**: `models.py`, `system_one/{repo_extractor,nli_engine,trainer,__init__}.py`, `__init__.py`, `cli/commands/system_one.py`, `prompt/refiner.py`, `docs/adr/ADR-042-system-one-dual-onnx-nli-and-real-repo-dataset.md`, `tests/test_system_one_dual_and_repo_extractor.py`.
+
+---
+
+### 🔹 IMP-0050: Sistema 1 Onda 2 — Triagem Semântica de Falhas, Poda AST/MCP, Juiz Red Team NLI & Guarda `PreToolUse`
+- **Categoria**: `QUALITY` | `SECURITY` | `EFFICIENCY`
+- **Status**: `SAVED_NOT_APPROVED`
+- **Data**: `2026-12-01`
+- **Problema**: `triage_failure`, `prune_context` (`system_one/router.py`), `prune_tools_for_prompt` (`mcp/hub.py`), estimativa de risco em `ProactiveAnticipator`/`ContextAwarePromptRefiner`, filtro de negações em `AdversarialLoopCoordinator` e guarda comportamental de shell em `tool_security_guard.py` ainda dependem de heurísticas léxicas/regex.
+- **Solução Proposta**: Expandir o dataset real com tracebacks (`pytest`/`mypy`/`ruff`), pares ferramenta/símbolo AST, eixos Red Team com negações e comandos shell seguros vs. destrutivos, migrando essas 4 frentes para inferência calibrada via Sistema 1 ONNX.
+- **Componentes Afetados**: `system_one/{router,dataset}.py`, `mcp/hub.py`, `orchestrator/{anticipator,adversarial}.py`, `prompt/refiner.py`, `quality/tool_security_guard.py`.
+- **Complexidade**: Média-Alta (M-L).
+
+---
+
+### 🔹 IMP-0051: Sistema 1 Onda 3 — Roteamento de Skills (`DAILY`/`LIBRARY`), Filtro de Mutantes Equivalentes & Active Learning
+- **Categoria**: `TRANSCENDENCE` | `EFFICIENCY` | `QUALITY`
+- **Status**: `SAVED_NOT_APPROVED`
+- **Data**: `2026-12-01`
+- **Problema**: Seleção de skills em `.agents/skills/` vs `.agents/skills-library/`, ranqueamento de pontos de mutação úteis em `MutationTestingEngine`, pontuação semântica da Banca Simulada (`StaffMentorEngine`) e coleta de amostras com baixa confiança (`confidence < 0.65`) ainda não usam aprendizado incremental do Sistema 1.
+- **Solução Proposta**: Adicionar dataset e scoring Sistema 1 para roteamento top-k de skills, descarte de mutantes equivalentes, rubrica do `StaffMentorEngine` e loop de *active learning* via telemetria de baixa confiança.
+- **Componentes Afetados**: `quality/mutation.py`, `orchestrator/staff_mentor.py`, `eval/scorecard.py`, `telemetry/`, `system_one/`.
+- **Complexidade**: Média (M).

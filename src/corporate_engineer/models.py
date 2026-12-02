@@ -263,6 +263,24 @@ class DatasetExportConfig(_FrozenDTO):
     train_test_split: float = 0.8
 
 
+class RepoDatasetSourceStats(_FrozenDTO):
+    git_commits_scanned: int = 0
+    adrs_scanned: int = 0
+    backlog_items_scanned: int = 0
+    secrets_redacted_or_dropped: int = 0
+    duplicates_removed: int = 0
+
+
+class RepoExtractionReport(_FrozenDTO):
+    total_samples: int = 0
+    split_counts: dict[str, int] = Field(default_factory=dict)
+    task_distribution: dict[str, int] = Field(default_factory=dict)
+    source_stats: RepoDatasetSourceStats = Field(default_factory=RepoDatasetSourceStats)
+    export_paths: dict[str, str] = Field(default_factory=dict)
+    hash_sha256: str = ""
+    warnings: list[str] = Field(default_factory=list)
+
+
 class FailureActionDecision(_FrozenDTO):
     action: str  # retry | rollback | dispatch_agent
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)

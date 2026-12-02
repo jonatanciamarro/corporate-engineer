@@ -6,30 +6,174 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
+
+DEFAULT_NLI_MODEL_ID = "cross-encoder/nli-deberta-v3-small"
+DEFAULT_CAUSAL_MODEL_ID = "Qwen/Qwen2.5-0.5B-Instruct"
+
+
+def _resolve_training_mode(
+    model_id: str | None,
+    training_mode: Literal["auto", "nli", "causal_lm"],
+) -> tuple[str, Literal["nli", "causal_lm"]]:
+    if training_mode == "nli":
+        return model_id or DEFAULT_NLI_MODEL_ID, "nli"
+    if training_mode == "causal_lm":
+        return model_id or DEFAULT_CAUSAL_MODEL_ID, "causal_lm"
+    if model_id is None:
+        return DEFAULT_NLI_MODEL_ID, "nli"
+    lowered = model_id.lower()
+    if any(tok in lowered for tok in ("qwen", "causal", "llama", "mistral", "gemma")):
+        return model_id, "causal_lm"
+    return model_id, "nli"
 
 
 class SystemOneTrainer:
-    """Harness de treinamento com LoRA/PEFT para SLMs compactos sem custo de infraestrutura."""
+    """Harness de treinamento Dual (Cross-Encoder NLI ou LoRA CausalLM) com exportação ONNX Int8."""
 
-    def __init__(self, model_id: str = "Qwen/Qwen2.5-0.5B-Instruct") -> None:
-        self.model_id = model_id
-        self._last_dataset_path = "data/system_one_dataset.jsonl"
-        self._last_output_dir = "models/system_one_lora"
+    def __init__(
+        self,
+        model_id: str | None = None,
+        training_mode: Literal["auto", "nli", "causal_lm"] = "auto",
+    ) -> None:
+        resolved_model, resolved_mode = _resolve_training_mode(model_id, training_mode)
+        self.model_id: str = resolved_model
+        self.training_mode: Literal["nli", "causal_lm"] = resolved_mode
+        self._last_dataset_path = (
+            "data/repo_splits/train_nli_pairs.jsonl"
+            if resolved_mode == "nli"
+            else "data/system_one_dataset.jsonl"
+        )
+        self._last_output_dir = (
+            "models/system_one_nli" if resolved_mode == "nli" else "models/system_one_lora"
+        )
+
+    def _generate_nli_colab_recipe(self, dataset_path: str, output_dir: str) -> str:
+        return f'''# ==============================================================================
+# Google Colab 1-Click Recipe: Cross-Encoder NLI Fine-Tuning (IMP-0049 / ADR-042)
+# Hardware: Google Colab Free Tier (Nvidia T4 16GB) or Local CPU
+# Model Target: {self.model_id}
+# Dataset: {dataset_path}
+# ==============================================================================
+
+# !pip install -q transformers datasets accelerate onnx onnxruntime optimum[onnxruntime]
+
+import json
+import shutil
+from pathlib import Path
+
+from datasets import Dataset
+from optimum.onnxruntime import ORTModelForSequenceClassification, ORTQuantizer
+from optimum.onnxruntime.configuration import AutoQuantizationConfig
+from transformers import (
+    AutoModelForSequenceClassification,
+    AutoTokenizer,
+    Trainer,
+    TrainingArguments,
+)
+
+MODEL_ID = "{self.model_id}"
+DATASET_PATH = "{dataset_path}"
+OUTPUT_DIR = "{output_dir}"
+
+samples = []
+if Path(DATASET_PATH).exists():
+    with open(DATASET_PATH, "r", encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                samples.append(json.loads(line))
+else:
+    samples = [
+        {{"premise": "Escreva teste pytest", "hypothesis": "A classificação correta é: tdd-guide", "label": 1}},
+        {{"premise": "Escreva teste pytest", "hypothesis": "A classificação correta é: docs", "label": 0}},
+    ]
+
+tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
+model = AutoModelForSequenceClassification.from_pretrained(MODEL_ID)
+
+def _resolve_nli_label_ids(cfg):
+    id2label = getattr(cfg, "id2label", None) or {{}}
+    entail_id, contra_id = 1, 0
+    for idx, name in id2label.items():
+        low = str(name).lower()
+        if "entail" in low:
+            entail_id = int(idx)
+        elif "contradict" in low:
+            contra_id = int(idx)
+    return entail_id, contra_id
+
+ENTAIL_ID, CONTRA_ID = _resolve_nli_label_ids(model.config)
+
+raw_ds = Dataset.from_list([
+    {{
+        "premise": s.get("premise", s.get("input", "")),
+        "hypothesis": s.get("hypothesis", s.get("output", "")),
+        "labels": ENTAIL_ID if int(s.get("label", 1)) == 1 else CONTRA_ID,
+    }}
+    for s in samples
+])
+
+def tokenize_fn(batch):
+    return tokenizer(batch["premise"], batch["hypothesis"], truncation=True, padding="max_length", max_length=256)
+
+tokenized_ds = raw_ds.map(tokenize_fn, batched=True)
+training_args = TrainingArguments(
+    output_dir=OUTPUT_DIR,
+    num_train_epochs=3,
+    per_device_train_batch_size=16,
+    learning_rate=2e-5,
+    logging_steps=10,
+    save_strategy="epoch",
+    report_to="none",
+)
+
+trainer = Trainer(model=model, args=training_args, train_dataset=tokenized_ds, tokenizer=tokenizer)
+trainer.train()
+merged_dir = Path(OUTPUT_DIR) / "merged"
+merged_dir.mkdir(parents=True, exist_ok=True)
+trainer.save_model(str(merged_dir))
+tokenizer.save_pretrained(str(merged_dir))
+
+onnx_export_dir = Path("models/onnx_nli_export")
+onnx_export_dir.mkdir(parents=True, exist_ok=True)
+ort_model = ORTModelForSequenceClassification.from_pretrained(str(merged_dir), export=True)
+ort_model.save_pretrained(str(onnx_export_dir))
+tokenizer.save_pretrained(str(onnx_export_dir))
+
+quantized_dir = Path("models/onnx_nli_int8")
+quantized_dir.mkdir(parents=True, exist_ok=True)
+quantizer = ORTQuantizer.from_pretrained(ort_model)
+qconfig = AutoQuantizationConfig.avx512_vnni(is_static=False, per_channel=False)
+quantizer.quantize(save_dir=str(quantized_dir), quantization_config=qconfig)
+
+onnx_model_path = Path("models/model_int8.onnx")
+onnx_model_path.parent.mkdir(parents=True, exist_ok=True)
+quantized_files = list(quantized_dir.glob("*quantized*.onnx")) or list(quantized_dir.glob("*.onnx"))
+if not quantized_files:
+    raise FileNotFoundError(f"Nenhum artefato ONNX quantizado gerado em {{quantized_dir}}.")
+shutil.copy2(quantized_files[0], onnx_model_path)
+model.config.save_pretrained(str(onnx_model_path.parent))
+tokenizer.save_pretrained(str(onnx_model_path.parent))
+print(f"[✓] Modelo NLI Int8 exportado para {{onnx_model_path}} (pronto para ONNXNLIDecisionEngine)!")
+'''
 
     def generate_colab_recipe(
         self,
-        dataset_path: str = "data/system_one_dataset.jsonl",
-        output_dir: str = "models/system_one_lora",
+        dataset_path: str | None = None,
+        output_dir: str | None = None,
     ) -> str:
         """Gera o script Python autônomo executável em 1-clique no Google Colab (GPU T4 gratuita)."""
-        self._last_dataset_path = dataset_path
-        self._last_output_dir = output_dir
+        ds = dataset_path or self._last_dataset_path
+        out = output_dir or self._last_output_dir
+        self._last_dataset_path = ds
+        self._last_output_dir = out
+        if self.training_mode == "nli":
+            return self._generate_nli_colab_recipe(dataset_path=ds, output_dir=out)
         return f'''# ==============================================================================
 # Google Colab 1-Click Recipe: Free SLM Fine-Tuning for System 1 (Corporate Engineer)
 # Hardware: Google Colab Free Tier (Nvidia T4 16GB) or Local CPU/Consumer GPU
 # Model Target: {self.model_id}
-# Dataset: {dataset_path}
+# Dataset: {ds}
 # ==============================================================================
 
 # 1. Instalação das dependências gratuitas no Google Colab
@@ -47,8 +191,8 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, TrainingArguments
 from trl import SFTTrainer
 
 MODEL_ID = "{self.model_id}"
-DATASET_PATH = "{dataset_path}"
-OUTPUT_DIR = "{output_dir}"
+DATASET_PATH = "{ds}"
+OUTPUT_DIR = "{out}"
 
 print(f"[*] Iniciando Fine-Tuning de System 1 com base no modelo {{MODEL_ID}}...")
 
@@ -150,13 +294,78 @@ print("[✓] Pronto para inferência local sub-5ms no corporate-engineer decide!
     def generate_notebook(
         self,
         output_path: str | Path = "notebooks/train_system_one_colab.ipynb",
-        dataset_path: str = "data/system_one_dataset.jsonl",
+        dataset_path: str | None = None,
     ) -> Path:
         """Gera um Jupyter Notebook interativo (.ipynb) pronto para execução no Google Colab."""
         path = Path(output_path)
         path.parent.mkdir(parents=True, exist_ok=True)
+        resolved_ds = dataset_path or self._last_dataset_path
+        cells: list[dict[str, Any]]
 
-        cells = [
+        if self.training_mode == "nli":
+            nli_script = self._generate_nli_colab_recipe(
+                dataset_path=resolved_ds,
+                output_dir=self._last_output_dir,
+            )
+            cells = [
+                {
+                    "cell_type": "markdown",
+                    "metadata": {},
+                    "source": [
+                        "# Treinamento NLI Cross-Encoder do Sistema 1 (ONNX Int8)\n",
+                        "\n",
+                        "[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/jonatanciamarro/corporate-engineer/blob/main/notebooks/train_system_one_colab.ipynb)\n",
+                        "\n",
+                        f"Fine-tuning do Cross-Encoder **`{self.model_id}`** (`AutoModelForSequenceClassification`) com exportação para `ORTModelForSequenceClassification` e quantização Int8 (`models/model_int8.onnx`).\n",
+                    ],
+                },
+                {
+                    "cell_type": "code",
+                    "execution_count": None,
+                    "metadata": {},
+                    "outputs": [],
+                    "source": [
+                        "!pip install -q transformers datasets accelerate onnx onnxruntime optimum[onnxruntime]\n",
+                    ],
+                },
+                {
+                    "cell_type": "code",
+                    "execution_count": None,
+                    "metadata": {},
+                    "outputs": [],
+                    "source": [line + "\n" for line in nli_script.splitlines()],
+                },
+            ]
+        else:
+            cells = self._build_causal_notebook_cells()
+
+        notebook_data = {
+            "cells": cells,
+            "metadata": {
+                "accelerator": "GPU",
+                "colab": {
+                    "name": "train_system_one_colab.ipynb",
+                    "provenance": [],
+                    "toc_visible": True,
+                },
+                "kernelspec": {
+                    "display_name": "Python 3",
+                    "name": "python3",
+                },
+                "language_info": {
+                    "name": "python",
+                },
+            },
+            "nbformat": 4,
+            "nbformat_minor": 5,
+        }
+
+        path.write_text(json.dumps(notebook_data, indent=2, ensure_ascii=False), encoding="utf-8")
+        return path
+
+    def _build_causal_notebook_cells(self) -> list[dict[str, Any]]:
+        """Build notebook cells for CausalLM QLoRA/LoRA Colab training."""
+        return [
             {
                 "cell_type": "markdown",
                 "metadata": {},
@@ -343,30 +552,6 @@ print("[✓] Pronto para inferência local sub-5ms no corporate-engineer decide!
                 ],
             },
         ]
-
-        notebook_data = {
-            "cells": cells,
-            "metadata": {
-                "accelerator": "GPU",
-                "colab": {
-                    "name": "train_system_one_colab.ipynb",
-                    "provenance": [],
-                    "toc_visible": True,
-                },
-                "kernelspec": {
-                    "display_name": "Python 3",
-                    "name": "python3",
-                },
-                "language_info": {
-                    "name": "python",
-                },
-            },
-            "nbformat": 4,
-            "nbformat_minor": 5,
-        }
-
-        path.write_text(json.dumps(notebook_data, indent=2, ensure_ascii=False), encoding="utf-8")
-        return path
 
     def save_recipe(
         self,

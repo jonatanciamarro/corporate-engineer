@@ -80,10 +80,16 @@ class ContextAwarePromptRefiner:
                 "benchmark",
                 "slm",
                 "qwen",
+                "extract-repo",
+                "repo_extractor",
+                "training-mode",
+                "nli-head",
+                "anti-leakage",
             ],
             "modules": [
                 "src/corporate_engineer/system_one/router.py",
                 "src/corporate_engineer/system_one/benchmark.py",
+                "src/corporate_engineer/system_one/repo_extractor.py",
             ],
         },
         "quality": {

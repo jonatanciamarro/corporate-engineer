@@ -31,6 +31,10 @@ _DEFAULT_MODEL_CANDIDATES: tuple[Path, ...] = (
 )
 
 
+class _CausalLMVocabError(ValueError):
+    """Raised when an ONNX model exposes an uncalibrated CausalLM vocab head."""
+
+
 def _resolve_default_model_path(model_path: str | Path | None) -> Path:
     """Resolve explicit model_path or auto-discover default ONNX model artifacts."""
     if model_path is not None:
@@ -115,13 +119,17 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
         fallback_to_heuristic: bool = True,
         session: Any | None = None,
         tokenizer: Any | None = None,
+        allow_causal_lm_scoring: bool = False,
     ) -> None:
         self.model_path = _resolve_default_model_path(model_path)
         self.fallback_to_heuristic = fallback_to_heuristic
+        self.allow_causal_lm_scoring = allow_causal_lm_scoring
         self._heuristic = HeuristicDecisionEngine()
         self._lock = threading.RLock()
         self._session: Any | None = session
         self._tokenizer: Any | None = tokenizer
+        self._id2label: dict[int, str] | None = None
+        self._id2label_loaded: bool = False
         self._import_error: str | None = None
         self._onnx_available = self._check_availability()
 
@@ -303,6 +311,101 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
                 feed[name] = _to_tensor(available_arrays["input_ids"])
         return feed
 
+    def _load_id2label(self) -> dict[int, str]:
+        """Thread-safely load id2label map from sibling config.json when present."""
+        with self._lock:
+            if self._id2label_loaded and self._id2label is not None:
+                return self._id2label
+            mapping: dict[int, str] = {}
+            config_path = self.model_path.parent / "config.json"
+            if config_path.exists():
+                try:
+                    raw = json.loads(config_path.read_text(encoding="utf-8"))
+                    raw_map = raw.get("id2label")
+                    if isinstance(raw_map, dict):
+                        for k, v in raw_map.items():
+                            try:
+                                mapping[int(k)] = str(v).lower()
+                            except (TypeError, ValueError):
+                                continue
+                except (OSError, ValueError, TypeError):
+                    mapping = {}
+            self._id2label = mapping
+            self._id2label_loaded = True
+            return mapping
+
+    def _resolve_nli_indices(self, num_logits: int) -> tuple[int, int]:
+        """Resolve (entailment_idx, contradiction_idx) using config.json id2label or NLI defaults."""
+        id2label = self._load_id2label()
+        if id2label:
+            entail_idx: int | None = None
+            contra_idx: int | None = None
+            for idx, label in id2label.items():
+                if 0 <= idx < num_logits:
+                    if any(tok in label for tok in ("entail", "positive", "true", "label_1")):
+                        entail_idx = idx
+                    elif any(
+                        tok in label for tok in ("contradict", "negative", "false", "label_0")
+                    ):
+                        contra_idx = idx
+            if entail_idx is not None:
+                if contra_idx is None:
+                    contra_idx = 0 if entail_idx != 0 else max(0, num_logits - 1)
+                return entail_idx, contra_idx
+        return num_logits - 1, 0
+
+    def _encode_candidate_token_id(self, tokenizer: Any, candidate: str) -> int | None:
+        """Resolve a representative token ID for a CausalLM candidate label."""
+        for variant in (candidate, f" {candidate}", candidate.lower()):
+            try:
+                encoded = tokenizer.encode(variant)
+            except TypeError:
+                encoded = tokenizer.encode(variant)
+            ids = (
+                [int(x) for x in encoded.get("input_ids", [])]
+                if isinstance(encoded, dict)
+                else [int(x) for x in getattr(encoded, "ids", [])]
+            )
+            if ids:
+                return ids[0]
+        return None
+
+    def _is_causal_lm_output(self, logits: list[float]) -> bool:
+        return len(logits) > 1000
+
+    def _score_causal_candidates(
+        self,
+        session: Any,
+        tokenizer: Any,
+        prompt: str,
+        candidates: list[str],
+    ) -> dict[str, float]:
+        """Score CausalLM next-token logits strictly over candidate token IDs."""
+        input_ids, attention_mask, token_type_ids = self._encode_pair(tokenizer, prompt, "Answer:")
+        feed = self._build_feed_dict(session, input_ids, attention_mask, token_type_ids)
+        outputs = session.run(None, feed)
+        vocab_logits = _unwrap_logits(outputs[0])
+        if len(vocab_logits) <= 1000:
+            raise ValueError("Expected CausalLM vocab logits (>1000) for causal scoring.")
+
+        candidate_logits: list[float] = []
+        valid_candidates: list[str] = []
+        for cand in candidates:
+            tok_id = self._encode_candidate_token_id(tokenizer, cand)
+            if tok_id is not None and 0 <= tok_id < len(vocab_logits):
+                valid_candidates.append(cand)
+                candidate_logits.append(vocab_logits[tok_id])
+
+        if not valid_candidates:
+            uniform = round(1.0 / max(len(candidates), 1), 4)
+            return {c: uniform for c in candidates}
+
+        probs = _softmax(candidate_logits)
+        result = {c: round(p, 4) for c, p in zip(valid_candidates, probs, strict=True)}
+        for c in candidates:
+            result.setdefault(c, 0.0)
+        return result
+
     def _score_pair(
         self,
         session: Any,
@@ -318,15 +421,16 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
         logits = _unwrap_logits(outputs[0])
         if not logits:
             return 0.0, 0.5
-        if len(logits) > 1000:
-            raise ValueError(
+        if self._is_causal_lm_output(logits):
+            raise _CausalLMVocabError(
                 f"ONNX model '{self.model_path}' outputs an uncalibrated CausalLM vocab head "
                 f"(logits={len(logits)}), not an NLI classification head (<=16 logits)"
             )
         if len(logits) == 1:
             return logits[0], _sigmoid(logits[0])
+        entail_idx, contra_idx = self._resolve_nli_indices(len(logits))
         probs = _softmax(logits)
-        return logits[-1] - logits[0], probs[-1]
+        return logits[entail_idx] - logits[contra_idx], probs[entail_idx]
 
     def _decide_choice_detailed(
         self,
@@ -369,6 +473,32 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
                 True,
                 None,
             )
+        except _CausalLMVocabError as exc:
+            if self.allow_causal_lm_scoring:
+                probabilities = self._score_causal_candidates(
+                    session, tokenizer, premise, list(choice_dict.keys())
+                )
+                best_choice = max(probabilities.items(), key=lambda item: item[1])
+                return (
+                    ChoiceDecision(
+                        choice=best_choice[0],
+                        confidence=float(best_choice[1]),
+                        probabilities=probabilities,
+                        rationale=f"ONNX CausalLM target-token scoring for '{best_choice[0]}'",
+                        engine_name="onnx-causal-lm",
+                        fallback_reason=None,
+                    ),
+                    True,
+                    None,
+                )
+            if self.fallback_to_heuristic:
+                reason = f"ONNX NLI inference error ({type(exc).__name__}): {exc}"
+                self._emit_fallback(reason)
+                dec = self._heuristic.decide_choice(state, choices, instructions).model_copy(
+                    update={"engine_name": "heuristic-fallback", "fallback_reason": reason}
+                )
+                return dec, False, reason
+            raise
         except Exception as exc:
             if self.fallback_to_heuristic:
                 reason = f"ONNX NLI inference error ({type(exc).__name__}): {exc}"
@@ -419,6 +549,31 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
                 True,
                 None,
             )
+        except _CausalLMVocabError as exc:
+            if self.allow_causal_lm_scoring:
+                probs = self._score_causal_candidates(
+                    session, tokenizer, f"{premise}\nHypothesis: {hypothesis}", ["True", "False"]
+                )
+                prob = round(max(0.0, min(1.0, probs.get("True", 0.5))), 4)
+                return (
+                    NoulDecision(
+                        decision=prob >= 0.5,
+                        probability=prob,
+                        rationale=f"ONNX CausalLM target-token inference (prob={prob:.2f})",
+                        engine_name="onnx-causal-lm",
+                        fallback_reason=None,
+                    ),
+                    True,
+                    None,
+                )
+            if self.fallback_to_heuristic:
+                reason = f"ONNX NLI inference error ({type(exc).__name__}): {exc}"
+                self._emit_fallback(reason)
+                dec = self._heuristic.decide_noul(state, hypothesis, instructions).model_copy(
+                    update={"engine_name": "heuristic-fallback", "fallback_reason": reason}
+                )
+                return dec, False, reason
+            raise
         except Exception as exc:
             if self.fallback_to_heuristic:
                 reason = f"ONNX NLI inference error ({type(exc).__name__}): {exc}"
@@ -477,6 +632,34 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
                 True,
                 None,
             )
+        except _CausalLMVocabError as exc:
+            if self.allow_causal_lm_scoring:
+                level_strs = [str(lv) for lv in rubric_list]
+                prob_map = self._score_causal_candidates(session, tokenizer, premise, level_strs)
+                best_idx = max(
+                    range(len(level_strs)), key=lambda i: prob_map.get(level_strs[i], 0.0)
+                )
+                level_name = level_strs[best_idx]
+                return (
+                    ScoreDecision(
+                        score=best_idx,
+                        level=level_name,
+                        confidence=round(prob_map.get(level_name, 0.0), 4),
+                        rationale=f"ONNX CausalLM rubric scoring assigned '{level_name}'",
+                        engine_name="onnx-causal-lm",
+                        fallback_reason=None,
+                    ),
+                    True,
+                    None,
+                )
+            if self.fallback_to_heuristic:
+                reason = f"ONNX NLI inference error ({type(exc).__name__}): {exc}"
+                self._emit_fallback(reason)
+                dec = self._heuristic.decide_score(state, rubric, instructions).model_copy(
+                    update={"engine_name": "heuristic-fallback", "fallback_reason": reason}
+                )
+                return dec, False, reason
+            raise
         except Exception as exc:
             if self.fallback_to_heuristic:
                 reason = f"ONNX NLI inference error ({type(exc).__name__}): {exc}"
@@ -602,7 +785,19 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
 
         duration_ms = round((time.perf_counter() - start_time) * 1000, 2)
         is_real_onnx = any_onnx and not any_fallback
-        engine_name = "onnx-nli" if is_real_onnx else "heuristic-fallback"
+        used_engines = (
+            {d.engine_name for d in choices.values()}
+            | {d.engine_name for d in nouls.values()}
+            | {d.engine_name for d in scores.values()}
+        )
+        if is_real_onnx:
+            engine_name = (
+                "onnx-causal-lm"
+                if ("onnx-causal-lm" in used_engines and "onnx-nli" not in used_engines)
+                else "onnx-nli"
+            )
+        else:
+            engine_name = "heuristic-fallback"
         fallback_reason: str | None = (
             None
             if is_real_onnx

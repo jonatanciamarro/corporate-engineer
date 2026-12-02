@@ -28,6 +28,7 @@ from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
 from corporate_engineer.quality.wiring_auditor import CapabilityWiringAuditor
 from corporate_engineer.rag.cached_ast_indexer import CachedASTCodebaseIndexer
 from corporate_engineer.rag.impact import BlastRadiusAnalyzer
+from corporate_engineer.system_one.repo_extractor import RepoDatasetExtractor
 from corporate_engineer.telemetry.fallback import emit_fallback_event
 
 __version__ = "0.1.0"
@@ -46,6 +47,7 @@ __all__ = [
     "EnvironmentDoctor",
     "ProactiveAnticipator",
     "QualityGateRunner",
+    "RepoDatasetExtractor",
     "StaffMentorEngine",
     "SurgicalTestRunner",
     "__version__",

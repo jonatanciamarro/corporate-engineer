@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 
 def register_decide_parser(subparsers: Any) -> argparse.ArgumentParser:
@@ -41,6 +41,12 @@ def register_decide_parser(subparsers: Any) -> argparse.ArgumentParser:
         help="Decision engine backend (default: auto)",
     )
     decide_parser.add_argument(
+        "--allow-causal-lm",
+        action="store_true",
+        default=False,
+        help="Enable CausalLM target-token log-prob scoring when loading CausalLM ONNX weights",
+    )
+    decide_parser.add_argument(
         "--format",
         choices=["text", "json"],
         default="text",
@@ -58,16 +64,16 @@ def register_dataset_parser(subparsers: Any) -> argparse.ArgumentParser:
     )
     dataset_parser.add_argument(
         "action",
-        choices=["generate", "recipe"],
+        choices=["generate", "extract-repo", "recipe"],
         default="generate",
         nargs="?",
-        help="Action: generate synthetic dataset or generate Colab training recipe (default: generate)",
+        help="Action: generate synthetic dataset, extract-repo real dataset, or generate Colab recipe (default: generate)",
     )
     dataset_parser.add_argument(
         "--output",
         "-o",
         default=None,
-        help="Target output file path (default: data/system_one_dataset.jsonl or scripts/train_colab_recipe.py)",
+        help="Target output file/directory path (default depends on action)",
     )
     dataset_parser.add_argument(
         "--samples",
@@ -76,9 +82,21 @@ def register_dataset_parser(subparsers: Any) -> argparse.ArgumentParser:
         help="Samples per category for synthetic generation (default: 10)",
     )
     dataset_parser.add_argument(
+        "--max-commits",
+        type=int,
+        default=200,
+        help="Maximum git commits to scan during extract-repo (default: 200)",
+    )
+    dataset_parser.add_argument(
         "--model",
-        default="Qwen/Qwen2.5-0.5B-Instruct",
-        help="Target SLM base model for Colab training recipe (default: Qwen/Qwen2.5-0.5B-Instruct)",
+        default=None,
+        help="Target SLM base model for Colab training recipe (default depends on --training-mode)",
+    )
+    dataset_parser.add_argument(
+        "--training-mode",
+        choices=["auto", "nli", "causal_lm"],
+        default="auto",
+        help="Colab recipe mode: auto, nli (SequenceClassification), or causal_lm (default: auto)",
     )
     dataset_parser.add_argument(
         "--format",
@@ -149,7 +167,10 @@ def handle_decide(args: argparse.Namespace) -> int:
     if args.engine == "outlines":
         engine = OutlinesDecisionEngine(fallback_to_heuristic=True)
     elif args.engine in ("nli", "onnx", "auto"):
-        engine = ONNXNLIDecisionEngine(fallback_to_heuristic=True)
+        engine = ONNXNLIDecisionEngine(
+            fallback_to_heuristic=True,
+            allow_causal_lm_scoring=bool(getattr(args, "allow_causal_lm", False)),
+        )
     else:
         engine = HeuristicDecisionEngine()
 
@@ -274,18 +295,45 @@ def handle_decide(args: argparse.Namespace) -> int:
 
 def handle_dataset(args: argparse.Namespace) -> int:
     from corporate_engineer.system_one.dataset import SystemOneDatasetGenerator
+    from corporate_engineer.system_one.repo_extractor import RepoDatasetExtractor
     from corporate_engineer.system_one.trainer import SystemOneTrainer
 
+    if args.action == "extract-repo":
+        extractor = RepoDatasetExtractor(workspace_root=Path.cwd())
+        out_dir = args.output or "data/repo_splits"
+        repo_report = extractor.export_repo_dataset(
+            output_dir=out_dir,
+            max_commits=int(getattr(args, "max_commits", 200)),
+        )
+        if args.format == "json":
+            print(repo_report.model_dump_json(indent=2))
+        else:
+            print(
+                f"\n{'=' * 60}\n"
+                f"📦 SYSTEM-ONE REPO DATASET EXTRAÍDO (IMP-0049 / ADR-042)\n"
+                f"{'=' * 60}\n"
+                f"📊 Total de Amostras : {repo_report.total_samples}\n"
+                f"🔀 Splits            : {repo_report.split_counts}\n"
+                f"🛡️  Secrets Descart.  : {repo_report.source_stats.secrets_redacted_or_dropped}\n"
+                f"🔒 Checksum SHA-256  : {repo_report.hash_sha256[:16]}...\n"
+                f"{'=' * 60}\n"
+            )
+        return 0
+
     if args.action == "recipe":
-        trainer = SystemOneTrainer(model_id=args.model)
+        raw_mode = str(getattr(args, "training_mode", "auto"))
+        training_mode: Literal["auto", "nli", "causal_lm"] = (
+            "nli" if raw_mode == "nli" else ("causal_lm" if raw_mode == "causal_lm" else "auto")
+        )
+        trainer = SystemOneTrainer(model_id=args.model, training_mode=training_mode)
         out_path = Path(args.output or "scripts/train_system_one_colab.py").resolve()
         trainer.save_recipe(out_path)
         print(
             f"\n{'=' * 60}\n"
-            f"🚀 SYSTEM-ONE COLAB 1-CLICK RECIPE GERADA (IMP-0014)\n"
+            f"🚀 SYSTEM-ONE COLAB 1-CLICK RECIPE GERADA (IMP-0014 / IMP-0049)\n"
             f"{'=' * 60}\n"
             f"📄 Arquivo Salvo : {out_path}\n"
-            f"🤖 Modelo Alvo   : {args.model}\n"
+            f"🤖 Modelo Alvo   : {trainer.model_id} (modo: {trainer.training_mode})\n"
             f"💡 Instruções    : Abra no Google Colab (GPU T4 grátis), faça upload do dataset JSONL e execute!\n"
             f"{'=' * 60}\n"
         )

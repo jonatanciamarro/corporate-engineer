@@ -326,7 +326,12 @@ def handle_dataset(args: argparse.Namespace) -> int:
             "nli" if raw_mode == "nli" else ("causal_lm" if raw_mode == "causal_lm" else "auto")
         )
         trainer = SystemOneTrainer(model_id=args.model, training_mode=training_mode)
-        out_path = Path(args.output or "scripts/train_system_one_colab.py").resolve()
+        default_recipe_path = (
+            "scripts/train_system_one_nli_colab.py"
+            if trainer.training_mode == "nli"
+            else "scripts/train_system_one_colab.py"
+        )
+        out_path = Path(args.output or default_recipe_path).resolve()
         trainer.save_recipe(out_path)
         print(
             f"\n{'=' * 60}\n"

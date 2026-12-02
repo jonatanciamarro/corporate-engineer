@@ -337,13 +337,12 @@ def test_refiner_and_cli_auto_wiring_for_repo_extractor(
             "recipe",
             "--training-mode",
             "nli",
-            "--output",
-            "scripts/train_nli_test.py",
         ]
     )
     assert rc_recipe == 0
+    assert (tmp_path / "scripts" / "train_system_one_nli_colab.py").exists()
     assert "ORTModelForSequenceClassification" in (
-        tmp_path / "scripts" / "train_nli_test.py"
+        tmp_path / "scripts" / "train_system_one_nli_colab.py"
     ).read_text(encoding="utf-8")
 
     rc_decide = cli_main(

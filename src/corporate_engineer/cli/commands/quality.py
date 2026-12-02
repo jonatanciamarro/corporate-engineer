@@ -134,6 +134,41 @@ def register_clean_parser(subparsers: Any) -> argparse.ArgumentParser:
     return clean_parser
 
 
+def register_doctor_parser(subparsers: Any) -> argparse.ArgumentParser:
+    """Register parser for `doctor` command."""
+    doctor_parser = subparsers.add_parser(
+        "doctor",
+        help="Run EnvironmentDoctor diagnostics and safe-scope auto-remediation (IMP-0048)",
+    )
+    doctor_parser.add_argument(
+        "--workspace",
+        default=".",
+        help="Workspace root path (default: .)",
+    )
+    doctor_parser.add_argument(
+        "--fix",
+        action="store_true",
+        help="Auto-remediate SAFE_LOCAL environment gaps (e.g. msvc-runtime in .venv) and re-verify",
+    )
+    doctor_parser.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="Bypass in-process EnvironmentDoctor cache and force fresh probes",
+    )
+    doctor_parser.add_argument(
+        "--format",
+        choices=["text", "json", "markdown"],
+        default="text",
+        help="Output format: text, json, or markdown (default: text)",
+    )
+    doctor_parser.add_argument(
+        "--output",
+        default=None,
+        help="Optional file path to write doctor report",
+    )
+    return doctor_parser
+
+
 def handle_audit(args: argparse.Namespace) -> int:
     target = Path(args.path).resolve()
     runner = QualityGateRunner(project_root=target)
@@ -364,3 +399,50 @@ def handle_clean(args: argparse.Namespace) -> int:
 
     print(output_str)
     return 0
+
+
+def handle_doctor(args: argparse.Namespace) -> int:
+    """Execute EnvironmentDoctor probes and optional SAFE_LOCAL auto-remediation."""
+    from corporate_engineer.quality.doctor import EnvironmentDoctor
+
+    doctor = EnvironmentDoctor(workspace_root=Path(args.workspace).resolve())
+    report = doctor.run(fix=bool(args.fix), use_cache=not bool(args.no_cache))
+
+    if args.format == "json":
+        output_str = report.model_dump_json(indent=2)
+    elif args.format == "markdown":
+        output_str = doctor.format_markdown(report)
+    else:
+        lines = [
+            f"\n{'=' * 60}",
+            f"🩺  ENVIRONMENT DOCTOR ({report.overall_status}) — IMP-0048",
+            f"{'=' * 60}",
+            f"📁 Workspace  : {report.workspace_root}",
+            f"🔧 Auto-Fixed : {report.auto_fixed_count}",
+            f"⏱️  Duration   : {report.duration_ms:.2f} ms",
+            f"{'-' * 60}",
+        ]
+        for check in report.checks:
+            lines.append(
+                f"   • [{check.status.value}] {check.name} ({check.scope.value}): {check.detail}"
+            )
+        if report.pending_safe_fixes:
+            lines.append("💡 Pending SAFE_LOCAL fixes:")
+            lines.extend(f"   - {item}" for item in report.pending_safe_fixes)
+        if report.pending_system_mutations:
+            lines.append("⚠️ Pending SYSTEM_MUTATION actions:")
+            lines.extend(f"   - {item}" for item in report.pending_system_mutations)
+        lines.append(f"{'=' * 60}\n")
+        output_str = "\n".join(lines)
+
+    out_file = getattr(args, "output", None)
+    if out_file:
+        out_p = Path(out_file).resolve()
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(output_str, encoding="utf-8")
+        if args.format != "json":
+            print(f"✅ Relatório EnvironmentDoctor salvo em: {out_p}")
+    else:
+        print(output_str)
+
+    return 1 if report.overall_status == "DEGRADED" else 0

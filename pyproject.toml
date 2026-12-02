@@ -28,6 +28,7 @@ onnx = [
     "onnxruntime>=1.18.0",
     "tokenizers>=0.19.0",
     "numpy>=1.26.0",
+    "msvc-runtime>=14.40; sys_platform == 'win32'",
 ]
 
 [dependency-groups]
@@ -40,6 +41,7 @@ onnx = [
     "onnxruntime>=1.18.0",
     "tokenizers>=0.19.0",
     "numpy>=1.26.0",
+    "msvc-runtime>=14.40; sys_platform == 'win32'",
 ]
 dev = [
     "pytest>=8.0.0",

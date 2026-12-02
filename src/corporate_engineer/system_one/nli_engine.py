@@ -5,6 +5,7 @@ Calculates continuous calibrated probabilities via Natural Language Inference wi
 
 from __future__ import annotations
 
+import json
 import math
 import threading
 from pathlib import Path
@@ -18,7 +19,10 @@ from corporate_engineer.models import (
 )
 from corporate_engineer.system_one.base import SystemOneEngine
 from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
-from corporate_engineer.telemetry.fallback import emit_fallback_event
+from corporate_engineer.telemetry.fallback import (
+    emit_fallback_event,
+    register_windows_dll_directories,
+)
 
 _DEFAULT_MODEL_CANDIDATES: tuple[Path, ...] = (
     Path("models/model_int8.onnx"),
@@ -37,11 +41,32 @@ def _resolve_default_model_path(model_path: str | Path | None) -> Path:
     return _DEFAULT_MODEL_CANDIDATES[0]
 
 
+def _detect_causallm_config_mismatch(model_path: Path) -> str | None:
+    """Detect uncalibrated CausalLM vocab heads via adjacent config.json before loading weights."""
+    config_path = model_path.parent / "config.json"
+    if not config_path.is_file():
+        return None
+    try:
+        data = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    archs = [str(a) for a in (data.get("architectures") or [])]
+    vocab_size = int(data.get("vocab_size") or 0)
+    if archs and all("CausalLM" in a for a in archs) and vocab_size > 1000:
+        return (
+            f"ONNX model '{model_path}' declares CausalLM vocab architecture "
+            f"({archs[0]}, vocab_size={vocab_size}), not a calibrated NLI classification head"
+        )
+    return None
+
+
 def _infer_onnx_action_required(reason: str) -> str:
     """Derive actionable remediation guidance from an ONNX fallback reason."""
     lowered = reason.lower()
     if "tokenizer.json" in lowered:
         return "Generate or place tokenizer.json in the ONNX model directory"
+    if "causallm" in lowered:
+        return "Export fine-tuned NLI/classification ONNX weights to models/model_int8.onnx"
     if "onnxruntime" in lowered:
         return "Install onnxruntime and required C++/system runtime dependencies in .venv"
     if "not found" in lowered or "missing" in lowered:
@@ -103,6 +128,7 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
     def _check_availability(self) -> bool:
         if self._session is not None and self._tokenizer is not None:
             return True
+        register_windows_dll_directories()
         try:
             import onnxruntime  # type: ignore[import-untyped,unused-ignore] # noqa: F401
 
@@ -158,6 +184,12 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
                         "ou biblioteca onnxruntime indisponível."
                     )
                 return None, reason
+
+            mismatch = _detect_causallm_config_mismatch(self.model_path)
+            if mismatch is not None:
+                if not self.fallback_to_heuristic:
+                    raise ValueError(mismatch)
+                return None, mismatch
 
             try:
                 if self._session is None:
@@ -220,9 +252,13 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
             "input_ids": [input_ids],
             "attention_mask": [attention_mask],
             "token_type_ids": [token_type_ids],
+            "position_ids": [list(range(len(input_ids)))],
         }
+        np_mod: Any = None
         try:
             import numpy as np  # type: ignore[import-not-found,unused-ignore]
+
+            np_mod = np
 
             def _to_tensor(seq: list[list[int]]) -> Any:
                 return np.asarray(seq, dtype=np.int64)
@@ -231,29 +267,38 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
             def _to_tensor(seq: list[list[int]]) -> Any:
                 return seq
 
-        input_names: list[str] = []
+        raw_inputs: list[Any] = []
         if hasattr(session, "get_inputs"):
             try:
-                input_names = [
-                    str(inp.name) for inp in session.get_inputs() if hasattr(inp, "name")
-                ]
+                raw_inputs = [inp for inp in session.get_inputs() if hasattr(inp, "name")]
             except (AttributeError, RuntimeError, TypeError, ValueError):
-                input_names = []
+                raw_inputs = []
 
-        if not input_names:
+        if not raw_inputs:
             return {
                 "input_ids": _to_tensor(available_arrays["input_ids"]),
                 "attention_mask": _to_tensor(available_arrays["attention_mask"]),
             }
 
         feed: dict[str, Any] = {}
-        for name in input_names:
+        for inp in raw_inputs:
+            name = str(inp.name)
             if name in available_arrays:
                 feed[name] = _to_tensor(available_arrays[name])
+            elif name.startswith("past_key_values."):
+                shape = list(getattr(inp, "shape", []) or [])
+                num_heads = int(shape[1]) if len(shape) >= 4 and isinstance(shape[1], int) else 2
+                head_dim = int(shape[3]) if len(shape) >= 4 and isinstance(shape[3], int) else 64
+                if np_mod is not None:
+                    feed[name] = np_mod.zeros((1, num_heads, 0, head_dim), dtype=np_mod.float32)
+                else:
+                    feed[name] = [[[[0.0] * head_dim][:0]] * num_heads]
             elif "mask" in name:
                 feed[name] = _to_tensor(available_arrays["attention_mask"])
             elif "type" in name:
                 feed[name] = _to_tensor(available_arrays["token_type_ids"])
+            elif "pos" in name:
+                feed[name] = _to_tensor(available_arrays["position_ids"])
             else:
                 feed[name] = _to_tensor(available_arrays["input_ids"])
         return feed
@@ -273,6 +318,11 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
         logits = _unwrap_logits(outputs[0])
         if not logits:
             return 0.0, 0.5
+        if len(logits) > 1000:
+            raise ValueError(
+                f"ONNX model '{self.model_path}' outputs an uncalibrated CausalLM vocab head "
+                f"(logits={len(logits)}), not an NLI classification head (<=16 logits)"
+            )
         if len(logits) == 1:
             return logits[0], _sigmoid(logits[0])
         probs = _softmax(logits)

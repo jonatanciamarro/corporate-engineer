@@ -97,10 +97,18 @@ class ContextAwarePromptRefiner:
                 "mutation",
                 "quality",
                 "audit",
+                "doctor",
+                "msvc",
+                "vcruntime",
+                "remediat",
+                "auto-fix",
+                "dll",
+                "ambiente",
             ],
             "modules": [
                 "src/corporate_engineer/quality/gate.py",
                 "src/corporate_engineer/quality/storage_cleaner.py",
+                "src/corporate_engineer/quality/doctor.py",
             ],
         },
         "cli": {

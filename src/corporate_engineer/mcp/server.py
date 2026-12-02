@@ -20,6 +20,7 @@ from corporate_engineer.eval.scorecard import SemanticCodeEvaluator
 from corporate_engineer.models import MCPServerCapabilitiesReport, MCPServerToolSpec
 from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine, format_report_payload
+from corporate_engineer.quality.doctor import EnvironmentDoctor
 from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
 from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
 from corporate_engineer.quality.wiring_auditor import CapabilityWiringAuditor
@@ -160,6 +161,20 @@ _TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
         },
     ),
     MCPServerToolSpec(
+        name="env_doctor",
+        description=(
+            "Run read-only EnvironmentDoctor probe diagnostics across .venv, ONNX runtime/MSVC "
+            "DLLs, model artifacts, MCP wrapper, and hooks priority."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "use_cache": {"type": "boolean", "default": True},
+            },
+        },
+    ),
+    MCPServerToolSpec(
         name="fix_auto",
         description=(
             "Apply conservative AST self-healing transformations (requires allow_mutations=True)."
@@ -254,6 +269,7 @@ class CorporateEngineerMCPServer:
             "ast_symbols": self._tool_ast_symbols,
             "dialectic": self._tool_dialectic,
             "staff_brief": self._tool_staff_brief,
+            "env_doctor": self._tool_env_doctor,
             "fix_auto": self._tool_fix_auto,
         }
         return {spec.name: (spec, handlers[spec.name]) for spec in _TOOL_SPECS}
@@ -670,6 +686,13 @@ class CorporateEngineerMCPServer:
             feedback = engine.evaluate_quiz_answer(report.quiz_challenge, quiz_answer)
 
         return format_report_payload(report, quiz_feedback=feedback)
+
+    def _tool_env_doctor(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Run read-only EnvironmentDoctor probe diagnostics without mutating host/venv."""
+        use_cache = bool(args.get("use_cache", True))
+        doctor = EnvironmentDoctor(workspace_root=self.workspace_root)
+        report = doctor.run(fix=False, use_cache=use_cache)
+        return report.model_dump()
 
     def _tool_fix_auto(self, args: dict[str, Any]) -> dict[str, Any]:
         """Apply conservative AST fixes when allow_mutations=True."""

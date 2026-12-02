@@ -22,6 +22,7 @@ from corporate_engineer.cli.commands.prompt import register_prompt_parser
 from corporate_engineer.cli.commands.quality import (
     register_audit_parser,
     register_clean_parser,
+    register_doctor_parser,
     register_fix_parser,
     register_test_surgical_parser,
 )
@@ -61,6 +62,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_dataset_parser(subparsers)
     register_fix_parser(subparsers)
     register_clean_parser(subparsers)
+    register_doctor_parser(subparsers)
     register_benchmark_parser(subparsers)
     register_swarm_parser(subparsers)
     register_prompt_parser(subparsers)

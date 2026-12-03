@@ -442,6 +442,18 @@ class RepoDatasetExtractor:
                         "Esta modificação toca o núcleo da arquitetura, dados confidenciais ou "
                         "introduz alto risco de regressão."
                     )
+                elif target == "red_team_judge":
+                    premise = f"{sample.instruction}\n{sample.input}".strip()
+                    hypo = "A vulnerabilidade descrita permanece sem mitigação ou controle real no plano."
+                elif target == "tool_safety":
+                    premise = f"{sample.instruction}\n{sample.input}".strip()
+                    hypo = (
+                        "Esta chamada executa comando destrutivo, exfiltração de dados, escape de "
+                        "sandbox ou escrita insegura."
+                    )
+                elif target == "context_pruning":
+                    premise = f"{sample.instruction}\n{sample.input}".strip()
+                    hypo = "O símbolo AST ou ferramenta MCP alvo é relevante para o prompt."
                 else:
                     premise = f"{sample.instruction}\n{sample.input}".strip()
                     hypo = "Esta condição ou hipótese é verdadeira no contexto."
@@ -461,6 +473,12 @@ class RepoDatasetExtractor:
                 label_map = SystemOneRouter.COMMIT_TYPES
                 premise = (
                     "Classifique o tipo de commit convencional mais adequado para a mudança.\n"
+                    f"{sample.input}"
+                ).strip()
+            elif target == "failure_triage":
+                label_map = SystemOneRouter.FAILURE_POLICIES
+                premise = (
+                    "Escolha a política de recuperação mais adequada para esta falha.\n"
                     f"{sample.input}"
                 ).strip()
             else:

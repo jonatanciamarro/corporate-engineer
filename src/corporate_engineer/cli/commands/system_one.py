@@ -25,9 +25,19 @@ def register_decide_parser(subparsers: Any) -> argparse.ArgumentParser:
     )
     decide_parser.add_argument(
         "--mode",
-        choices=["route", "risk", "triage", "commit", "skip"],
+        choices=[
+            "route",
+            "risk",
+            "triage",
+            "commit",
+            "skip",
+            "failure",
+            "tool-safety",
+            "red-team-judge",
+            "prune-context",
+        ],
         default="route",
-        help="Decision mode: route agent, assess risk, full triage, commit type, or skip node (default: route)",
+        help="Decision mode (default: route)",
     )
     decide_parser.add_argument(
         "--diff",
@@ -260,6 +270,62 @@ def handle_decide(args: argparse.Namespace) -> int:
                 f"💡 Rationale     : {noul.rationale}\n"
                 f"{'=' * 60}\n"
             )
+
+    elif args.mode == "failure":
+        failure_dec = router.triage_failure(
+            node_name="cli_node",
+            error_message=prompt or diff_content,
+            traceback_snippet=diff_content,
+        )
+        output_str = (
+            failure_dec.model_dump_json(indent=2)
+            if args.format == "json"
+            else (
+                f"\n⚖️  Failure Action : {failure_dec.action} "
+                f"(agent={failure_dec.target_agent or 'none'}, engine={failure_dec.engine_name})\n"
+            )
+        )
+
+    elif args.mode == "tool-safety":
+        safety_dec = router.classify_tool_safety(
+            tool_name="run_command",
+            payload_text=diff_content or prompt,
+        )
+        output_str = (
+            safety_dec.model_dump_json(indent=2)
+            if args.format == "json"
+            else (
+                f"\n🛡️  Tool Unsafe    : {safety_dec.decision} "
+                f"({safety_dec.probability:.2%}, engine={safety_dec.engine_name})\n"
+            )
+        )
+
+    elif args.mode == "red-team-judge":
+        judge_dec = router.judge_red_team_finding(
+            plan_text=diff_content or prompt,
+            category="GENERAL",
+            title=prompt[:80] or "Red Team Finding",
+        )
+        output_str = (
+            judge_dec.model_dump_json(indent=2)
+            if args.format == "json"
+            else (
+                f"\n⚔️  Unmitigated    : {judge_dec.decision} "
+                f"({judge_dec.probability:.2%}, engine={judge_dec.engine_name})\n"
+            )
+        )
+
+    elif args.mode == "prune-context":
+        raw_symbols = [s.strip() for s in (diff_content or prompt).split(",") if s.strip()]
+        prune_rep = router.prune_context(prompt=prompt, symbols=raw_symbols)
+        output_str = (
+            prune_rep.model_dump_json(indent=2)
+            if args.format == "json"
+            else (
+                f"\n✂️  Retained       : {prune_rep.retained_symbols} "
+                f"(savings={prune_rep.savings_percentage:.1f}%, engine={prune_rep.engine_name})\n"
+            )
+        )
 
     else:  # triage
         report = router.triage_quality_gate(prompt=prompt, diff=diff_content)

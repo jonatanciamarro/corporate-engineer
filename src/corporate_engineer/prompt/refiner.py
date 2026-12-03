@@ -85,6 +85,11 @@ class ContextAwarePromptRefiner:
                 "training-mode",
                 "nli-head",
                 "anti-leakage",
+                "failure",
+                "tool-safety",
+                "red-team-judge",
+                "prune-context",
+                "semantic_rerank",
             ],
             "modules": [
                 "src/corporate_engineer/system_one/router.py",
@@ -209,7 +214,7 @@ class ContextAwarePromptRefiner:
         return False, None
 
     def detect_domain(self, prompt: str) -> str:
-        """Detect primary engineering domain from prompt keywords."""
+        """Detect primary engineering domain using Fast-Guard keywords + selective System-One NLI."""
         lowered = prompt.lower()
         domain_scores: dict[str, int] = {}
 
@@ -220,6 +225,23 @@ class ContextAwarePromptRefiner:
         best_domain = max(domain_scores, key=domain_scores.get)  # type: ignore[arg-type]
         if domain_scores[best_domain] > 0:
             return best_domain
+
+        if self.router is not None and hasattr(self.router, "engine"):
+            domain_choices = {
+                dom: f"Domínio '{dom}' relacionado a {', '.join(meta['keywords'][:5])}"
+                for dom, meta in self.DOMAIN_KEYWORDS.items()
+            }
+            try:
+                decision = self.router.engine.decide_choice(
+                    state=prompt,
+                    choices=domain_choices,
+                    instructions="Selecione o domínio de engenharia mais adequado para o prompt.",
+                )
+                if decision.choice in self.DOMAIN_KEYWORDS and decision.confidence >= 0.25:
+                    return str(decision.choice)
+            except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
+                logger.debug("Semantic domain detection fell back to 'general': %s", exc)
+
         return "general"
 
     def find_ast_symbols(self, prompt: str) -> list[str]:

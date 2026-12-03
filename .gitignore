@@ -63,6 +63,7 @@ models/*.safetensors
 models/*.onnx
 models/*.onnx_data
 models/*.zip
+models/tokenizer.json
 models/system_one_lora/
 
 

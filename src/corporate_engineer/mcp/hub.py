@@ -5,6 +5,7 @@ MCP Enterprise Hub & Tool Multiplexer (.mcp.json multi-server pools) (IMP-0011).
 from __future__ import annotations
 
 import json
+import logging
 import re
 import threading
 from collections.abc import Callable
@@ -19,16 +20,23 @@ from corporate_engineer.models import (
     MCPServerDefinition,
 )
 
+logger = logging.getLogger(__name__)
+
 
 class MCPEnterpriseHub:
     """Hub corporativo unificado para orquestação de múltiplos servidores MCP."""
 
-    def __init__(self, config_path: str | Path | None = None) -> None:
+    def __init__(
+        self,
+        config_path: str | Path | None = None,
+        router: Any | None = None,
+    ) -> None:
         self._lock: threading.RLock = threading.RLock()
         self.servers: dict[str, MCPServerDefinition] = {}
         self.circuit_breakers: dict[str, CircuitBreaker] = {}
         self.handlers: dict[str, Callable[[str, dict[str, Any]], Any]] = {}
         self.tools: dict[str, MCPNamespacedTool] = {}
+        self._router: Any | None = router
 
         if config_path:
             self.load_config(config_path)
@@ -114,8 +122,9 @@ class MCPEnterpriseHub:
         self,
         prompt: str,
         max_tools: int = 5,
+        use_semantic_rerank: bool = True,
     ) -> list[MCPNamespacedTool]:
-        """Utiliza o Sistema 1 para selecionar as ferramentas mais prováveis, poupando context window."""
+        """Utiliza Fast-Guard léxico + Sistema 1 seletivo para ranquear ferramentas MCP."""
         with self._lock:
             tools_snapshot = list(self.tools.values())
 
@@ -135,6 +144,34 @@ class MCPEnterpriseHub:
             score = len(matches) * 2.0 + server_bonus
 
             scored_tools.append((score, tool))
+
+        top_score = max(s for s, _ in scored_tools)
+        if (
+            use_semantic_rerank
+            and self._router is not None
+            and len(tools_snapshot) > 1
+            and top_score == 0.0
+        ):
+            candidates = [t for _, t in scored_tools[:12]]
+            choices = {
+                t.namespaced_name: f"{t.server_name}.{t.tool_name}: {t.description or t.tool_name}"
+                for t in candidates
+            }
+            try:
+                decision = self._router.engine.decide_choice(
+                    state=prompt,
+                    choices=choices,
+                    instructions="Selecione a ferramenta MCP mais útil para atender ao pedido.",
+                )
+                scored_tools = [
+                    (
+                        base_score + decision.probabilities.get(tool.namespaced_name, 0.0) * 10.0,
+                        tool,
+                    )
+                    for base_score, tool in scored_tools
+                ]
+            except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
+                logger.debug("Semantic MCP tool pruning fell back to lexical scoring: %s", exc)
 
         # Ordena por score decrescente
         scored_tools.sort(key=lambda x: x[0], reverse=True)

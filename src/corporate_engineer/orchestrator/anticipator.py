@@ -6,7 +6,10 @@ anchored in codebase AST, System-One fast routing, and corporate quality gates.
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 from corporate_engineer.models import (
     AdversarialVerdict,
@@ -45,8 +48,11 @@ class ProactiveAnticipator:
 
     def __init__(self, workspace_path: Path | str | None = None) -> None:
         self.workspace_path = Path(workspace_path) if workspace_path else Path.cwd()
-        self.refiner = ContextAwarePromptRefiner(workspace_path=self.workspace_path)
         self.router = SystemOneRouter()
+        self.refiner = ContextAwarePromptRefiner(
+            workspace_path=self.workspace_path,
+            router=self.router,
+        )
         self.adversarial = AdversarialLoopCoordinator()
         self.staff_mentor = StaffMentorEngine(workspace_root=self.workspace_path)
         self.doctor = EnvironmentDoctor(workspace_root=self.workspace_path)
@@ -105,6 +111,13 @@ class ProactiveAnticipator:
             or any(k in prompt_lower for k in _MEDIUM_RISK_KEYWORDS)
         ):
             risk_level = "MEDIUM"
+        else:
+            try:
+                risk_dec = self.router.assess_risk(prompt)
+                if risk_dec.decision and risk_dec.probability >= 0.70:
+                    risk_level = "MEDIUM"
+            except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
+                logger.debug("Selective System-One risk check fell back to LOW: %s", exc)
 
         # 4. Síntese dos Passos
         target_impl_files = spec.affected_modules

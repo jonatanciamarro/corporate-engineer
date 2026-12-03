@@ -103,11 +103,38 @@ except ImportError:
 
 _scanner = CanonicalSecretScanner(patterns=SECRET_PATTERNS, safe_placeholders=SAFE_PLACEHOLDERS)
 
+_DANGEROUS_COMMAND_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "Destructive Filesystem Wipe",
+        re.compile(
+            r"(?i)(?:\brm\s+-[rf]{1,2}[^\n]*\s+/(?:\s|$|--no-preserve-root)"
+            r"|\bremove-item\b[^\n]*-recurse[^\n]*-force[^\n]*[a-z]:\\"
+            r"|\bformat\s+[a-z]:)"
+        ),
+    ),
+    (
+        "Remote Pipe Shell Execution",
+        re.compile(r"(?i)(?:curl|wget)[^\n|]+\|\s*(?:sh|bash|zsh|pwsh|powershell)"),
+    ),
+    (
+        "PowerShell Encoded/Remote Exec",
+        re.compile(
+            r"(?i)(?:\biex\s*\(|invoke-expression\b[^\n]*(?:irm|iwr|invoke-webrequest|downloadstring)"
+            r"|-encodedcommand\b)"
+        ),
+    ),
+)
 
-def evaluate_tool_security(payload: dict[str, Any]) -> dict[str, Any]:
+
+def evaluate_tool_security(
+    payload: dict[str, Any],
+    router: Any | None = None,
+    enable_semantic_guard: bool = False,
+) -> dict[str, Any]:
     """
     Avalia a segurança de uma chamada de ferramenta no evento PreToolUse.
-    Retorna {"decision": "allow"} ou {"decision": "deny", "reason": "..."}.
+    Camada 1 (Hard Block): CanonicalSecretScanner + padrões destrutivos determinísticos.
+    Camada 2 (Seletiva): Sistema 1 para comandos/payloads suspeitos sem match literal.
     """
     tool_call = payload.get("toolCall", {})
     tool_name = tool_call.get("name", "")
@@ -127,6 +154,7 @@ def evaluate_tool_security(payload: dict[str, Any]) -> dict[str, Any]:
     if not full_text:
         return {"decision": "allow"}
 
+    # Camada 1A (Hard Block incondicional): segredos/credenciais
     findings = _scanner.scan_text(full_text)
     if findings:
         first = findings[0]
@@ -140,5 +168,31 @@ def evaluate_tool_security(payload: dict[str, Any]) -> dict[str, Any]:
                 "Nunca persista credenciais ou tokens em código fonte!"
             ),
         }
+
+    # Camada 1B (Hard Block incondicional): comandos destrutivos / remote-pipe execution
+    for rule_name, pattern in _DANGEROUS_COMMAND_PATTERNS:
+        if pattern.search(full_text):
+            return {
+                "decision": "deny",
+                "reason": (
+                    f"Destructive Command Guard: Bloqueado padrão crítico ({rule_name}) "
+                    f"na ferramenta `{tool_name}`."
+                ),
+            }
+
+    # Camada 2 (Complementar Seletiva): avaliação semântica via Sistema 1
+    if enable_semantic_guard and router is not None:
+        try:
+            verdict = router.classify_tool_safety(tool_name=str(tool_name), payload_text=full_text)
+            if verdict.decision and verdict.probability >= 0.70:
+                return {
+                    "decision": "deny",
+                    "reason": (
+                        f"Semantic Tool Guard ({verdict.engine_name}, prob={verdict.probability:.2f}): "
+                        f"Bloqueada operação potencialmente insegura em `{tool_name}`."
+                    ),
+                }
+        except (RuntimeError, ValueError, TypeError, OSError, AttributeError):
+            return {"decision": "allow"}
 
     return {"decision": "allow"}

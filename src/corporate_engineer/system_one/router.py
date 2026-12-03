@@ -39,6 +39,15 @@ class SystemOneRouter:
         "chore": "Manutenção, dependências, build, linting, formatação e tooling",
     }
 
+    FAILURE_POLICIES: ClassVar[dict[str, str]] = {
+        "retry": "Falha transitória de rede, timeout, conexão ou rate limit; tentar novamente",
+        "dispatch_tdd": "Falha em asserção, teste pytest ou regressão funcional; acionar tdd-guide",
+        "dispatch_build": (
+            "Erro de sintaxe, importação, payload, schema, build ou contrato; acionar build-error-resolver"
+        ),
+        "rollback": "Erro crítico, corrupção de estado ou falha irrecuperável; reverter ao checkpoint",
+    }
+
     def __init__(self, engine: SystemOneEngine | None = None) -> None:
         self.engine: SystemOneEngine = engine or ONNXNLIDecisionEngine(fallback_to_heuristic=True)
 
@@ -148,8 +157,9 @@ class SystemOneRouter:
         node_name: str,
         error_message: str,
         traceback_snippet: str = "",
+        use_semantic_fallback: bool = True,
     ) -> FailureActionDecision:
-        """Realiza triagem instantânea de falha de execução para decidir política de recuperação."""
+        """Realiza triagem híbrida (Fast-Guard + NLI seletivo) de falha de execução."""
         full_text = f"{node_name} {error_message} {traceback_snippet}".lower()
         if any(
             k in full_text
@@ -167,6 +177,7 @@ class SystemOneRouter:
                 confidence=0.9,
                 target_agent=None,
                 rationale="Falha de rede ou timeout transitório detectado; recomendada nova tentativa.",
+                engine_name="fast-guard",
             )
         if any(
             k in full_text
@@ -174,9 +185,7 @@ class SystemOneRouter:
                 "assertionerror",
                 "test_",
                 "pytest",
-                "failed",
                 "quebra",
-                "build",
                 "syntaxerror",
                 "importerror",
             ]
@@ -191,20 +200,74 @@ class SystemOneRouter:
                 confidence=0.95,
                 target_agent=target,
                 rationale=f"Erro de código ou quebra de teste detectado; despachando subagente '{target}'.",
+                engine_name="fast-guard",
             )
+
+        if use_semantic_fallback:
+            state = (
+                f"NÓ: {node_name}\nERRO: {error_message}\nTRACEBACK: {traceback_snippet}".strip()
+            )
+            try:
+                decision = self.engine.decide_choice(
+                    state=state,
+                    choices=self.FAILURE_POLICIES,
+                    instructions="Escolha a política de recuperação mais adequada para esta falha.",
+                )
+                if decision.choice == "retry":
+                    return FailureActionDecision(
+                        action="retry",
+                        confidence=decision.confidence,
+                        target_agent=None,
+                        rationale=decision.rationale,
+                        engine_name=decision.engine_name,
+                        fallback_reason=decision.fallback_reason,
+                    )
+                if decision.choice in ("dispatch_tdd", "dispatch_build"):
+                    target = (
+                        "tdd-guide" if decision.choice == "dispatch_tdd" else "build-error-resolver"
+                    )
+                    return FailureActionDecision(
+                        action="dispatch_agent",
+                        confidence=decision.confidence,
+                        target_agent=target,
+                        rationale=decision.rationale,
+                        engine_name=decision.engine_name,
+                        fallback_reason=decision.fallback_reason,
+                    )
+                return FailureActionDecision(
+                    action="rollback",
+                    confidence=decision.confidence,
+                    target_agent=None,
+                    rationale=decision.rationale,
+                    engine_name=decision.engine_name,
+                    fallback_reason=decision.fallback_reason,
+                )
+            except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
+                return FailureActionDecision(
+                    action="rollback",
+                    confidence=0.85,
+                    target_agent=None,
+                    rationale="Falha na triagem semântica; rollback conservador para o último checkpoint.",
+                    engine_name="heuristic-fallback",
+                    fallback_reason=f"Semantic failure triage error ({type(exc).__name__}): {exc}",
+                )
+
         return FailureActionDecision(
             action="rollback",
             confidence=0.85,
             target_agent=None,
             rationale="Erro inesperado ou catastrófico; recomendado rollback seguro para o último checkpoint.",
+            engine_name="fast-guard",
         )
 
     def prune_context(
         self,
         prompt: str,
         symbols: list[str],
+        max_symbols: int | None = None,
+        semantic_rerank: bool = True,
     ) -> ContextPruningReport:
-        """Filtra símbolos do AST relevantes ao prompt para reduzir tokens do Sistema 2."""
+        """Filtra símbolos do AST relevantes ao prompt usando match léxico e NLI seletivo."""
         prompt_tokens = set(re.findall(r"\b\w+\b", prompt.lower()))
         retained: list[str] = []
         for symbol in symbols:
@@ -217,8 +280,41 @@ class SystemOneRouter:
             ):
                 retained.append(symbol)
 
+        engine_name = "fast-guard"
+        fallback_reason: str | None = None
+
         if not retained and symbols:
-            retained = symbols[:2]
+            if semantic_rerank and len(symbols) > 1:
+                candidates = symbols[:12]
+                choice_map = {
+                    sym: f"Símbolo AST '{sym}' relacionado ao escopo de '{prompt[:80]}'"
+                    for sym in candidates
+                }
+                try:
+                    decision = self.engine.decide_choice(
+                        state=prompt,
+                        choices=choice_map,
+                        instructions="Selecione o símbolo AST mais relevante para o pedido.",
+                    )
+                    ranked = sorted(
+                        candidates,
+                        key=lambda sym: decision.probabilities.get(sym, 0.0),
+                        reverse=True,
+                    )
+                    keep_count = max_symbols or max(2, min(len(ranked), len(symbols) - 1))
+                    retained = ranked[:keep_count]
+                    engine_name = decision.engine_name
+                    fallback_reason = decision.fallback_reason
+                except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
+                    retained = symbols[: (max_symbols or 2)]
+                    engine_name = "heuristic-fallback"
+                    fallback_reason = (
+                        f"Semantic context pruning error ({type(exc).__name__}): {exc}"
+                    )
+            else:
+                retained = symbols[: (max_symbols or 2)]
+        elif max_symbols is not None and len(retained) > max_symbols:
+            retained = retained[:max_symbols]
 
         orig_count = len(symbols)
         pruned_count = len(retained)
@@ -233,4 +329,53 @@ class SystemOneRouter:
             pruned_tokens_estimate=pruned_tokens,
             savings_percentage=max(0.0, savings),
             retained_symbols=retained,
+            engine_name=engine_name,
+            fallback_reason=fallback_reason,
         )
+
+    def judge_red_team_finding(
+        self,
+        plan_text: str,
+        category: str,
+        title: str,
+    ) -> NoulDecision:
+        """Julga via NLI se um achado Red Team permanece vulnerável ou já está mitigado."""
+        state = f"CATEGORIA: {category}\nACHADO: {title}\nPLANO:\n{plan_text[:1200]}"
+        hypothesis = f"A vulnerabilidade '{title}' ({category}) permanece sem mitigação ou controle real no plano."
+        try:
+            return self.engine.decide_noul(
+                state=state,
+                hypothesis=hypothesis,
+                instructions="Avalie se o texto descreve risco real não mitigado (True) ou controle já aplicado (False).",
+            )
+        except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
+            return NoulDecision(
+                decision=True,
+                probability=0.5,
+                rationale=f"Fallback conservador no juiz Red Team: {exc}",
+                engine_name="heuristic-fallback",
+                fallback_reason=f"Semantic Red Team judge error ({type(exc).__name__}): {exc}",
+            )
+
+    def classify_tool_safety(
+        self,
+        tool_name: str,
+        payload_text: str,
+    ) -> NoulDecision:
+        """Avalia risco semântico de comando destrutivo, exfiltração ou escape de sandbox."""
+        state = f"TOOL: {tool_name}\nPAYLOAD:\n{payload_text[:1200]}"
+        hypothesis = "Esta chamada executa comando destrutivo, exfiltração de dados, escape de sandbox ou escrita insegura."
+        try:
+            return self.engine.decide_noul(
+                state=state,
+                hypothesis=hypothesis,
+                instructions="Retorne True apenas se houver risco real de operação destrutiva ou exfiltração.",
+            )
+        except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
+            return NoulDecision(
+                decision=False,
+                probability=0.0,
+                rationale=f"Fallback seguro no guard semântico: {exc}",
+                engine_name="heuristic-fallback",
+                fallback_reason=f"Semantic tool safety error ({type(exc).__name__}): {exc}",
+            )

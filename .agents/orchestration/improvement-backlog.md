@@ -75,8 +75,9 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 | `IMP-0047` | ONNX Runtime Padrão no Sistema 1, Launcher Cross-Platform MCP (`launch_mcp.mjs`) & Telemetria Zero Fallbacks Silenciosos (ADR-040) | `RELIABILITY` / `ARCHITECTURE` | Média-Alta (M-L) | `VERIFIED` | `2026-11-29` |
 | `IMP-0048` | `EnvironmentDoctor`, Auto-Remediação em Escopo Seguro (`msvc-runtime` / DLLs) & Política `Resolution-First` (ADR-041) | `RELIABILITY` / `AUTOMATION` | Média (M) | `VERIFIED` | `2026-12-01` |
 | `IMP-0049` | Sistema 1 Dual (`Cross-Encoder NLI` + `CausalLM` Target-Token Scoring) & Extrator de Dataset Real Anti-Leakage (ADR-042) | `EFFICIENCY` / `ARCHITECTURE` | Média (M) | `VERIFIED` | `2026-12-01` |
-| `IMP-0050` | Sistema 1 Onda 2 — Triagem Semântica de Falhas, Poda AST/MCP, Juiz Red Team NLI & Guarda `PreToolUse` | `QUALITY` / `SECURITY` | Média-Alta (M-L) | `SAVED_NOT_APPROVED` | `2026-12-01` |
+| `IMP-0050` | Sistema 1 Onda 2 — Triagem Semântica de Falhas, Poda AST/MCP, Juiz Red Team NLI & Guarda `PreToolUse` | `QUALITY` / `SECURITY` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-12-01` |
 | `IMP-0051` | Sistema 1 Onda 3 — Roteamento de Skills (`DAILY`/`LIBRARY`), Filtro de Mutantes Equivalentes & Active Learning | `TRANSCENDENCE` / `EFFICIENCY` | Média (M) | `SAVED_NOT_APPROVED` | `2026-12-01` |
+| `IMP-0052` | Garantia de Ativação em Runtime (Zero Código de Prateleira: Auditoria AST de Hooks/MCP + Promoção de Módulos) | `ARCHITECTURE` / `GOVERNANCE` | Média-Alta (M-L) | `SAVED_NOT_APPROVED` | `2026-12-02` |
 
 ---
 
@@ -869,7 +870,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0050: Sistema 1 Onda 2 — Triagem Semântica de Falhas, Poda AST/MCP, Juiz Red Team NLI & Guarda `PreToolUse`
 - **Categoria**: `QUALITY` | `SECURITY` | `EFFICIENCY`
-- **Status**: `SAVED_NOT_APPROVED`
+- **Status**: `IMPLEMENTED` (Ref: `ADR-043`, `PR-CORP-052`, branch `feat/IMP-0050-system-one-wave2-semantic-triage-and-guards`; Pre-Flight `495/495 PASS`, `53/53` wired)
 - **Data**: `2026-12-01`
 - **Problema**: `triage_failure`, `prune_context` (`system_one/router.py`), `prune_tools_for_prompt` (`mcp/hub.py`), estimativa de risco em `ProactiveAnticipator`/`ContextAwarePromptRefiner`, filtro de negações em `AdversarialLoopCoordinator` e guarda comportamental de shell em `tool_security_guard.py` ainda dependem de heurísticas léxicas/regex.
 - **Solução Proposta**: Expandir o dataset real com tracebacks (`pytest`/`mypy`/`ruff`), pares ferramenta/símbolo AST, eixos Red Team com negações e comandos shell seguros vs. destrutivos, migrando essas 4 frentes para inferência calibrada via Sistema 1 ONNX.
@@ -886,3 +887,19 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Solução Proposta**: Adicionar dataset e scoring Sistema 1 para roteamento top-k de skills, descarte de mutantes equivalentes, rubrica do `StaffMentorEngine` e loop de *active learning* via telemetria de baixa confiança.
 - **Componentes Afetados**: `quality/mutation.py`, `orchestrator/staff_mentor.py`, `eval/scorecard.py`, `telemetry/`, `system_one/`.
 - **Complexidade**: Média (M).
+
+---
+
+### 🔹 IMP-0052: Garantia de Ativação em Runtime (Zero Código de Prateleira)
+- **Categoria**: `ARCHITECTURE` | `GOVERNANCE` | `ORCHESTRATION`
+- **Status**: `SAVED_NOT_APPROVED`
+- **Data**: `2026-12-02`
+- **Problema / Limitação Atual**: `CapabilityWiringAuditor` (`audit --wiring`) valida apenas elos estáticos (`__all__`, presença em `tests/`, registro em `cli/parser.py`/`cli/main.py` e `PromptRefiner.DOMAIN_KEYWORDS`), sem verificar alcançabilidade real no loop vivo do agente (`.agents/hooks.json`, `mcp/server.py` ativo e `.agents/workflows/`). Auditoria AST direta (excluindo re-exports de `__init__.py`) mostrou que **17 de 42 módulos de domínio** estão fora do loop vivo (ex.: `orchestrator/swarm.py`, `orchestrator/graph.py`, `quality/gate.py`, `quality/mutation.py`, `telemetry/tracer.py`, `quality/storage_cleaner.py`, `mcp/{hub,client,circuit_breaker}.py`, `lora/*`, `system_one/{benchmark,dataset,outlines_engine,repo_extractor,trainer}.py`).
+- **Solução Proposta**:
+  1. **Trava Mecânica no `CapabilityWiringAuditor` (`RuntimeReachabilityAudit`)**: exigir por análise AST (sem contar `__init__.py` como ponte) que todo módulo em `src/corporate_engineer/` (exceto `cli/`) seja alcançável a partir de `.agents/orchestration/hooks/*.py` (`LIVE_HOOK`), de `_TOOL_SPECS`/handlers ativos de `mcp/server.py` (`LIVE_MCP`, não ocultos por `allow_mutations=False`), ou pertença a uma allowlist explícita e justificada (`OFFLINE_TOOL`).
+  2. **Ativação dos Módulos Úteis no Loop Vivo**: expor `swarm_consensus` (`SwarmCoordinator` read-only), `mutation_test` (`MutationTestingEngine` sandboxed) e `pipeline_checkpoint` (`AutonomousEngineeringGraph`) no `CorporateEngineerMCPServer` + workflows (`/review`, `/preflight`, `/test-coverage`); conectar `QualityGateRunner` ao `session_turnover_gate.py`/MCP e instrumentar `hooks_runner.py` + `mcp/server.py` com `AgentTracer`.
+  3. **Invariante 9 (6 Elos)**: atualizar `AGENTS.md`, `GEMINI.md` e `.agents/rules/corporate-quality-gate.md` para incluir o elo obrigatório de disparo vivo (Hook / MCP / Workflow).
+- **Componentes Afetados**: `quality/wiring_auditor.py`, `models.py`, `mcp/server.py`, `orchestrator/{swarm,graph,hooks_runner}.py`, `quality/{gate,mutation}.py`, `telemetry/tracer.py`, `.agents/{workflows/,rules/,orchestration/hooks/}`, `AGENTS.md`, `GEMINI.md`, `tests/`.
+- **Complexidade**: Média-Alta (M-L).
+- **Pré-Análise Dialética (2026-12-02)**: `dialectic` (`IMP-0052-RUNTIME-WIRING`, `HIGH`) -> `VERIFIED` (`confidence=0.98`, `CHAOS-001` baseline).
+- **Pendência para Retomada (Gate 1)**: decidir tratamento da branch `feat/IMP-0050-system-one-wave2-semantic-triage-and-guards` (finalizar `IMP-0050` antes vs branch separada da `main`) e confirmar destino de `mcp/{hub,client,circuit_breaker}.py` e `system_one/outlines_engine.py` (`OFFLINE_TOOL` vs remoção/consolidação).

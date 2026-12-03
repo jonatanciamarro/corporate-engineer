@@ -286,6 +286,8 @@ class FailureActionDecision(_FrozenDTO):
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     target_agent: str | None = None
     rationale: str | None = None
+    engine_name: str = "heuristic"
+    fallback_reason: str | None = None
 
 
 class ContextPruningReport(_FrozenDTO):
@@ -295,6 +297,8 @@ class ContextPruningReport(_FrozenDTO):
     pruned_tokens_estimate: int = 0
     savings_percentage: float = 0.0
     retained_symbols: list[str] = Field(default_factory=list)
+    engine_name: str = "heuristic"
+    fallback_reason: str | None = None
 
 
 class MCPServerDefinition(_FrozenDTO):

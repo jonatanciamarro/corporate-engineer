@@ -344,14 +344,39 @@ def _validate_hardening(
 class AdversarialRedTeam:
     """Phase 1.5 and Phase 1.7: Attacks plans and re-verifies transcended architectures."""
 
+    # Defaults at class level keep subclasses that bypass __init__() (test doubles,
+    # injected collaborators) working without the Wave 2 semantic-judge attributes.
+    router: Any | None = None
+    enable_semantic_judge: bool = False
+
+    def __init__(
+        self,
+        router: Any | None = None,
+        enable_semantic_judge: bool = False,
+    ) -> None:
+        self.router = router
+        self.enable_semantic_judge = enable_semantic_judge
+
     def attack(
         self, plan_id: str, plan_text: str, context: dict[str, Any] | None = None
     ) -> RedTeamAttackReport:
         """Execute Phase 1.5 adversarial attack across 5 threat axes."""
         vulnerabilities: list[RedTeamVulnerability] = []
         combined_text = plan_text.lower() + (f" {str(context).lower()}" if context else "")
+        semantic_active = self.enable_semantic_judge and self.router is not None
         for rule in _THREAT_RULES:
             if any(re.search(p, combined_text) for p in rule["patterns"]):
+                if semantic_active and self.router is not None:
+                    try:
+                        judge = self.router.judge_red_team_finding(
+                            plan_text=plan_text,
+                            category=rule["category"].value,
+                            title=rule["title"],
+                        )
+                        if not judge.decision:
+                            continue
+                    except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
+                        logger.debug("Semantic Red Team judge fallback: %s", exc)
                 vulnerabilities.append(
                     RedTeamVulnerability(
                         id=f"VULN-{len(vulnerabilities) + 1:03d}",
@@ -365,8 +390,9 @@ class AdversarialRedTeam:
                 )
         highest = _compute_highest_severity(vulnerabilities)
         is_blocked = _is_blocking_severity(highest)
+        mode_tag = "hybrid-fast-guard+nli" if semantic_active else "heuristic-pattern-matcher"
         narrative = (
-            f"[analysis_mode=heuristic-pattern-matcher] O Red Team identificou "
+            f"[analysis_mode={mode_tag}] O Red Team identificou "
             f"{len(vulnerabilities)} vulnerabilidades conceituais no plano {plan_id}. "
             f"Severidade máxima: {highest.value}. "
             f"Bloqueio de avanço para implementação: {'SIM' if is_blocked else 'NÃO'}."

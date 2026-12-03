@@ -11,7 +11,7 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `feat/IMP-0050-system-one-wave2-semantic-triage-and-guards` | 🟢 Derivada de `origin/main` (`a4b3b84`, pós-merge `PR #49`); Onda 2 (`IMP-0050` / `ADR-043`) **concluída** e documentada em [PR-CORP-052](docs/pull_requests/PR-CORP-052.md), aguardando push/PR |
+| **Branch Ativa** | `feat/IMP-0050-system-one-wave2-semantic-triage-and-guards` | 🟢 Publicada em `origin` (commit `c2e7ae5`, upstream rastreado); Onda 2 (`IMP-0050` / `ADR-043`) concluída e documentada em [PR-CORP-052](docs/pull_requests/PR-CORP-052.md); PR a abrir pelo link de comparação `main...feat/IMP-0050-...` |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Base 3.11.9 restaurada em `%LOCALAPPDATA%\Programs\Python\Python311` (pacote NuGet `python/3.11.9`) + `uv 0.13.0`; `.venv` reaproveitado (deps reinstaladas via `uv pip install -e ".[dev,onnx]"`), `onnxruntime 1.32.0` carregando nativamente via `msvc-runtime` + `os.add_dll_directory` |
 | **Armazenamento Total** | 🟢 **84.8 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.15.0`) |
 | **Testes (Pytest + Hypothesis)** | 🟢 **495/495 PASS** | `213.46s` via `.venv\Scripts\python.exe -m pytest -q` (`IMP-0048` + `IMP-0049` + Onda 2 `IMP-0050`) |
@@ -121,7 +121,7 @@
 5. `[x]` ~~Implementar `IMP-0047` / `ADR-040` (ONNX padrão no Sistema 1, wrapper `launch_mcp.mjs` e zero fallbacks silenciosos)~~ — **VERIFIED** (mergeado em `origin/main` `421b563` / `PR #46`).
 6. `[x]` ~~Implementar `IMP-0048` / `ADR-041` (`EnvironmentDoctor`, auto-reparo `SAFE_LOCAL` com `msvc-runtime` na `.venv` e regra `Resolution-First`)~~ — **VERIFIED** (`PR #47` / `71eed4c`).
 7. `[x]` ~~Implementar `IMP-0049` / `ADR-042` (Onda 1 do Sistema 1: Dual `NLI + CausalLM`, `RepoDatasetExtractor` anti-leakage e follow-up de alinhamento `70%` holdout)~~ — **VERIFIED** (`PR #48` `a168335` + [PR-CORP-051](docs/pull_requests/PR-CORP-051.md)).
-8. `[ ]` Push e abertura de PR da **Onda 2 (`IMP-0050`)** — [PR-CORP-052](docs/pull_requests/PR-CORP-052.md) na branch `feat/IMP-0050-system-one-wave2-semantic-triage-and-guards` (Gate 2 aprovado, Pre-Flight `495/495`); após merge, promover `IMP-0050` para `VERIFIED` junto com `PR-CORP-051`.
+8. `[ ]` Abrir o PR da **Onda 2 (`IMP-0050`)** — [PR-CORP-052](docs/pull_requests/PR-CORP-052.md) — a partir da branch já publicada `feat/IMP-0050-system-one-wave2-semantic-triage-and-guards` (commit `c2e7ae5`, Gate 2 aprovado, Pre-Flight `495/495`); após merge, promover `IMP-0050` para `VERIFIED` junto com `PR-CORP-051`.
 9. `[ ]` Retomar **Gate 1 da `IMP-0052`** (`SAVED_NOT_APPROVED` em [improvement-backlog.md](.agents/orchestration/improvement-backlog.md)): aprovar escopo de `RuntimeReachabilityAudit` (zero código de prateleira) e decidir ativação vs `OFFLINE_TOOL`/remoção dos `17` módulos hoje fora do loop vivo (`Hooks`/`MCP`).
 
 ---

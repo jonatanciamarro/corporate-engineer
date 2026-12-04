@@ -274,15 +274,56 @@ class AtomicFileSandbox:
 
 
 class ASTMutationEngine:
-    """Executes mutation testing against Python codebases and evaluates test suite quality."""
+    """Executes mutation testing against Python codebases and evaluates test suite quality.
+
+    IMP-0051 / ADR-045: with an optional ``router`` injected, mutation points judged
+    semantically equivalent (probability >= ``equivalence_threshold``) are skipped before
+    execution and audited via ``MutationReport.skipped_equivalent``.
+    """
 
     def __init__(
         self,
         workspace_root: Path | str = ".",
         use_temp_sandbox: bool = False,
+        router: Any | None = None,
+        equivalence_threshold: float = 0.85,
     ) -> None:
         self.workspace_root = Path(workspace_root).resolve()
         self.use_temp_sandbox = use_temp_sandbox
+        self.router = router
+        self.equivalence_threshold = equivalence_threshold
+
+    def _filter_equivalent_points(
+        self, points: list[MutationPoint], original_code: str
+    ) -> tuple[list[MutationPoint], int]:
+        """Drop points the System-One router flags as semantically equivalent (conservative)."""
+        if self.router is None or not points:
+            return points, 0
+        lines = original_code.splitlines()
+        kept: list[MutationPoint] = []
+        skipped = 0
+        for point in points:
+            line_text = (
+                lines[point.line_number - 1].strip() if 0 < point.line_number <= len(lines) else ""
+            )
+            hypothesis = (
+                f"A mutação '{point.original_op}' -> '{point.mutated_op}' na linha "
+                f"{point.line_number} ('{line_text}') é semanticamente equivalente "
+                "(código morto ou redundante) e não altera o comportamento observável."
+            )
+            try:
+                verdict = self.router.engine.decide_noul(
+                    state=f"LINHA {point.line_number}: {line_text}",
+                    hypothesis=hypothesis,
+                    instructions="Responda se a mutação é semanticamente equivalente.",
+                )
+                if verdict.decision and verdict.probability >= self.equivalence_threshold:
+                    skipped += 1
+                    continue
+            except (RuntimeError, ValueError, TypeError, OSError, AttributeError):
+                pass  # conservative fallback: execute the point
+            kept.append(point)
+        return kept, skipped
 
     def run_mutation_testing(
         self,
@@ -301,10 +342,18 @@ class ASTMutationEngine:
                 total_mutants=0, killed=0, survived=0, errors=1, mutation_score=0.0, mutants=[]
             )
         original_code = target_path.read_text(encoding="utf-8")
-        points = scan_mutation_points(original_code)[:max_mutants]
+        points, skipped_equivalent = self._filter_equivalent_points(
+            scan_mutation_points(original_code)[:max_mutants], original_code
+        )
         if not points:
             return MutationReport(
-                total_mutants=0, killed=0, survived=0, errors=0, mutation_score=100.0, mutants=[]
+                total_mutants=0,
+                killed=0,
+                survived=0,
+                errors=0,
+                mutation_score=100.0,
+                mutants=[],
+                skipped_equivalent=skipped_equivalent,
             )
 
         if effective_temp_sandbox:
@@ -316,6 +365,7 @@ class ASTMutationEngine:
                     test_file=test_file,
                     timeout_seconds=timeout_seconds,
                     sandbox_dir=Path(tmp_dir).resolve(),
+                    skipped_equivalent=skipped_equivalent,
                 )
 
         return self._run_in_environment(
@@ -325,6 +375,7 @@ class ASTMutationEngine:
             test_file=test_file,
             timeout_seconds=timeout_seconds,
             sandbox_dir=None,
+            skipped_equivalent=skipped_equivalent,
         )
 
     def _run_in_environment(
@@ -335,6 +386,7 @@ class ASTMutationEngine:
         test_file: Path | str | None,
         timeout_seconds: float,
         sandbox_dir: Path | None,
+        skipped_equivalent: int = 0,
     ) -> MutationReport:
         ignore_fn = shutil.ignore_patterns(
             "__pycache__",
@@ -487,6 +539,7 @@ class ASTMutationEngine:
             errors=error_count,
             mutation_score=round(score, 2),
             mutants=mutants,
+            skipped_equivalent=skipped_equivalent,
         )
 
 

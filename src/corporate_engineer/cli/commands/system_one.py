@@ -35,6 +35,7 @@ def register_decide_parser(subparsers: Any) -> argparse.ArgumentParser:
             "tool-safety",
             "red-team-judge",
             "prune-context",
+            "skill-route",
         ],
         default="route",
         help="Decision mode (default: route)",
@@ -74,10 +75,10 @@ def register_dataset_parser(subparsers: Any) -> argparse.ArgumentParser:
     )
     dataset_parser.add_argument(
         "action",
-        choices=["generate", "extract-repo", "recipe"],
+        choices=["generate", "extract-repo", "recipe", "active-learning"],
         default="generate",
         nargs="?",
-        help="Action: generate synthetic dataset, extract-repo real dataset, or generate Colab recipe (default: generate)",
+        help="Action: generate synthetic dataset, extract-repo real dataset, generate Colab recipe, or summarize active learning (default: generate)",
     )
     dataset_parser.add_argument(
         "--output",
@@ -327,6 +328,24 @@ def handle_decide(args: argparse.Namespace) -> int:
             )
         )
 
+    elif args.mode == "skill-route":
+        from corporate_engineer.system_one.skill_router import SystemOneSkillRouter
+
+        skill_router = SystemOneSkillRouter(workspace_root=Path.cwd(), engine=engine)
+        route_report = skill_router.route_top_k(prompt or "general engineering task", k=3)
+        output_str = (
+            route_report.model_dump_json(indent=2)
+            if args.format == "json"
+            else (
+                f"\n🧭 Skills (top {len(route_report.candidates)}/{route_report.total_indexed} "
+                f"indexadas, engine={route_report.engine_name}):\n"
+                + "".join(
+                    f"  - {c.name} [{c.bucket}] score={c.score:.1f}\n"
+                    for c in route_report.candidates
+                )
+            )
+        )
+
     else:  # triage
         report = router.triage_quality_gate(prompt=prompt, diff=diff_content)
         if args.format == "json":
@@ -363,6 +382,29 @@ def handle_dataset(args: argparse.Namespace) -> int:
     from corporate_engineer.system_one.dataset import SystemOneDatasetGenerator
     from corporate_engineer.system_one.repo_extractor import RepoDatasetExtractor
     from corporate_engineer.system_one.trainer import SystemOneTrainer
+
+    if args.action == "active-learning":
+        from corporate_engineer.system_one.active_learning import summarize_active_learning
+
+        al_report = summarize_active_learning(
+            Path.cwd() / "data" / "active_learning" / "low_confidence.jsonl"
+        )
+        if args.format == "json":
+            print(al_report.model_dump_json(indent=2))
+        else:
+            print(
+                f"\n{'=' * 60}\n"
+                f"🎓 ACTIVE LEARNING — AMOSTRAS DE BAIXA CONFIANÇA (IMP-0051 / ADR-045)\n"
+                f"{'=' * 60}\n"
+                f"📊 Total de Amostras  : {al_report.total_samples}\n"
+                f"📉 Abaixo do Floor    : {al_report.below_floor_count} "
+                f"(threshold={al_report.threshold:.2f})\n"
+                f"🧠 Por Engine         : {al_report.by_engine}\n"
+                f"🏷️  Por Tipo          : {al_report.by_decision_type}\n"
+                f"📄 Arquivo            : {al_report.output_path}\n"
+                f"{'=' * 60}\n"
+            )
+        return 0
 
     if args.action == "extract-repo":
         extractor = RepoDatasetExtractor(workspace_root=Path.cwd())

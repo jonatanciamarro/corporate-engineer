@@ -2,6 +2,7 @@
 High-level SystemOneRouter for capability intelligence, agent routing, and quality gate triage.
 """
 
+import logging
 import re
 from typing import Any, ClassVar
 
@@ -14,6 +15,8 @@ from corporate_engineer.models import (
 )
 from corporate_engineer.system_one.base import SystemOneEngine
 from corporate_engineer.system_one.nli_engine import ONNXNLIDecisionEngine
+
+logger = logging.getLogger(__name__)
 
 
 class SystemOneRouter:
@@ -48,24 +51,72 @@ class SystemOneRouter:
         "rollback": "Erro crítico, corrupção de estado ou falha irrecuperável; reverter ao checkpoint",
     }
 
-    def __init__(self, engine: SystemOneEngine | None = None) -> None:
+    def __init__(
+        self,
+        engine: SystemOneEngine | None = None,
+        learning_recorder: Any | None = None,
+    ) -> None:
         self.engine: SystemOneEngine = engine or ONNXNLIDecisionEngine(fallback_to_heuristic=True)
+        # IMP-0051 / ADR-045: optional active-learning capture of low-confidence decisions.
+        self.learning_recorder = learning_recorder
+
+    def _record_learning(
+        self,
+        decision_type: str,
+        target: str,
+        confidence: float,
+        engine_name: str = "",
+        state: str = "",
+        fallback_reason: str | None = None,
+    ) -> None:
+        """Best-effort capture of sub-floor decisions; never breaks the decision path."""
+        if self.learning_recorder is None:
+            return
+        try:
+            self.learning_recorder.record(
+                decision_type=decision_type,
+                target=target,
+                confidence=confidence,
+                engine_name=engine_name,
+                state=state,
+                fallback_reason=fallback_reason,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("Active learning recording failed for %s: %s", target, exc)
 
     def route_agent(self, prompt: str) -> ChoiceDecision:
         """Roteia o prompt do usuário para o subagente especialista ideal."""
-        return self.engine.decide_choice(
+        decision = self.engine.decide_choice(
             state=prompt,
             choices=self.CANONICAL_AGENTS,
             instructions="Selecione o subagente especialista mais indicado para atender a esta solicitação.",
         )
+        self._record_learning(
+            "choice",
+            "route_agent",
+            decision.confidence,
+            decision.engine_name,
+            prompt,
+            decision.fallback_reason,
+        )
+        return decision
 
     def assess_risk(self, code_diff_or_prompt: str) -> NoulDecision:
         """Avalia se a alteração de código ou prompt introduz alto risco estrutural ou de segurança."""
-        return self.engine.decide_noul(
+        decision = self.engine.decide_noul(
             state=code_diff_or_prompt,
             hypothesis="Esta modificação toca o núcleo da arquitetura, dados confidenciais ou introduz alto risco de regressão.",
             instructions="Avalie o risco estrutural, impacto de segurança e estabilidade da mudança.",
         )
+        self._record_learning(
+            "noul",
+            "assess_risk",
+            decision.probability,
+            decision.engine_name,
+            code_diff_or_prompt,
+            decision.fallback_reason,
+        )
+        return decision
 
     def triage_quality_gate(
         self,

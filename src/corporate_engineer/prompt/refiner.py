@@ -41,6 +41,21 @@ class ContextAwarePromptRefiner:
                 "src/corporate_engineer/mcp/server.py",
             ],
         },
+        "skills": {
+            "keywords": [
+                "skill",
+                "skills",
+                "skill-route",
+                "roteamento de skills",
+                "active learning",
+                "learning recorder",
+                "mutantes equivalentes",
+            ],
+            "modules": [
+                "src/corporate_engineer/system_one/skill_router.py",
+                "src/corporate_engineer/system_one/active_learning.py",
+            ],
+        },
         "orchestrator": {
             "keywords": [
                 "dag",

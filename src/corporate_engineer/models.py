@@ -100,6 +100,62 @@ class MutationReport(_FrozenDTO):
     errors: int
     mutation_score: float
     mutants: list[Mutant] = Field(default_factory=list)
+    skipped_equivalent: int = Field(
+        default=0, description="IMP-0051: mutation points skipped as semantically equivalent"
+    )
+
+
+# ==============================================================================
+# IMP-0051 / ADR-045: Skill Routing & Active Learning DTO Models
+# ==============================================================================
+
+DEFAULT_ACTIVE_LEARNING_FLOOR: float = 0.65
+
+
+class SkillRouteCandidate(_FrozenDTO):
+    """Single skill candidate ranked by the System-One skill router."""
+
+    name: str = Field(description="Skill name from SKILL.md frontmatter")
+    bucket: str = Field(description="DAILY (.agents/skills) or LIBRARY (.agents/skills-library)")
+    description: str = Field(default="", description="Skill description from frontmatter")
+    path: str = Field(default="", description="Workspace-relative path to the skill folder")
+    score: float = Field(default=0.0, description="Lexical or semantic ranking score")
+    engine_name: str = Field(default="lexical", description="Engine that produced the score")
+
+
+class SkillRouteReport(_FrozenDTO):
+    """Top-k skill routing result for a prompt (IMP-0051)."""
+
+    prompt: str = Field(default="", description="Prompt used for routing")
+    candidates: list[SkillRouteCandidate] = Field(default_factory=list)
+    total_indexed: int = Field(default=0, description="Total skills indexed across buckets")
+    engine_name: str = Field(default="lexical", description="Engine used for final ranking")
+    fallback_reason: str | None = None
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
+class ActiveLearningSample(_FrozenDTO):
+    """Low-confidence decision captured for future System-One retraining (IMP-0051)."""
+
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    decision_type: str = Field(default="choice", description="choice | noul | score")
+    target: str = Field(default="", description="Router method or decision target")
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    engine_name: str = Field(default="", description="Engine that produced the decision")
+    state_preview: str = Field(default="", description="Truncated, secret-masked decision state")
+    fallback_reason: str | None = None
+
+
+class ActiveLearningReport(_FrozenDTO):
+    """Aggregated summary of persisted low-confidence samples (IMP-0051)."""
+
+    total_samples: int = Field(default=0)
+    by_engine: dict[str, int] = Field(default_factory=dict)
+    by_decision_type: dict[str, int] = Field(default_factory=dict)
+    below_floor_count: int = Field(default=0)
+    threshold: float = Field(default=DEFAULT_ACTIVE_LEARNING_FLOOR)
+    output_path: str = Field(default="", description="Path of the summarized JSONL file")
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class EvaluationAxisScore(_FrozenDTO):

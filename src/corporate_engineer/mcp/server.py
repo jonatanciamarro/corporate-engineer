@@ -11,25 +11,47 @@ import contextlib
 import json
 import os
 import sys
+import tempfile
 from collections.abc import Callable
+from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TextIO
 
 from corporate_engineer.eval.fixer import ASTSelfHealingFixer
 from corporate_engineer.eval.scorecard import SemanticCodeEvaluator
-from corporate_engineer.models import MCPServerCapabilitiesReport, MCPServerToolSpec
+from corporate_engineer.mcp.hub import MCPEnterpriseHub
+from corporate_engineer.models import (
+    MCPNamespacedTool,
+    MCPServerCapabilitiesReport,
+    MCPServerToolSpec,
+)
 from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
+from corporate_engineer.orchestrator.graph import (
+    PIPELINE_PHASES,
+    PIPELINE_TRANSITIONS,
+    AutonomousEngineeringGraph,
+)
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine, format_report_payload
+from corporate_engineer.orchestrator.swarm import SwarmCoordinator
 from corporate_engineer.quality.doctor import EnvironmentDoctor
+from corporate_engineer.quality.gate import QualityGateRunner
+from corporate_engineer.quality.mutation import scan_mutation_points
 from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
 from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
 from corporate_engineer.quality.wiring_auditor import CapabilityWiringAuditor
 from corporate_engineer.rag.cached_ast_indexer import CachedASTCodebaseIndexer
 from corporate_engineer.rag.impact import BlastRadiusAnalyzer
+from corporate_engineer.system_one.dataset import SystemOneDatasetGenerator
+from corporate_engineer.system_one.repo_extractor import RepoDatasetExtractor
+from corporate_engineer.telemetry.tracer import AgentTracer
 
 MCP_SERVER_NAME = "corporate-engineer-mcp"
 MCP_SERVER_VERSION = "0.1.0"
 MCP_PROTOCOL_VERSION = "2024-11-05"
+
+# IMP-0052 / ADR-044: tool executions emit traceable spans (RLock-protected tracer).
+_SERVER_TRACER = AgentTracer(service_name="corp-pipeline-mcp")
 
 _EXCLUDED_AST_DIRS: frozenset[str] = frozenset(
     {
@@ -188,6 +210,91 @@ _TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
             },
         },
     ),
+    MCPServerToolSpec(
+        name="pipeline_checkpoint",
+        description=(
+            "Expose the autonomous pipeline FSM lifecycle (phases, transitions, Mermaid) "
+            "read-only without instantiating the graph."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {"include_mermaid": {"type": "boolean", "default": True}},
+        },
+    ),
+    MCPServerToolSpec(
+        name="swarm_consensus",
+        description=(
+            "Run a deterministic multi-role review consensus (read-only analysis, "
+            "no workspace mutation)."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "target_description": {"type": "string"},
+                "reviewer_roles": {"type": "array", "items": {"type": "string"}},
+                "max_workers": {"type": "integer", "default": 3},
+            },
+            "required": ["target_description"],
+        },
+    ),
+    MCPServerToolSpec(
+        name="quality_gate",
+        description=(
+            "Run the fast quality gate (secret scan + wiring/reachability audit) "
+            "read-only on the workspace."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "include_secret_scan": {"type": "boolean", "default": True},
+                "include_wiring": {"type": "boolean", "default": True},
+            },
+        },
+    ),
+    MCPServerToolSpec(
+        name="mutation_plan",
+        description=("List AST mutation points for a workspace Python file without modifying it."),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {"target_path": {"type": "string"}},
+            "required": ["target_path"],
+        },
+    ),
+    MCPServerToolSpec(
+        name="hub_prune_tools",
+        description=(
+            "Rank and prune the MCP tool catalog for a prompt via the enterprise hub "
+            "lexical fast-guard."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "prompt": {"type": "string"},
+                "max_tools": {"type": "integer", "default": 5},
+            },
+            "required": ["prompt"],
+        },
+    ),
+    MCPServerToolSpec(
+        name="dataset_extract",
+        description=(
+            "Generate the synthetic System-One training dataset (Wave 2 optional) into "
+            "the system temp directory, never inside the workspace."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "count": {"type": "integer", "default": 8},
+                "include_wave2": {"type": "boolean", "default": True},
+            },
+        },
+    ),
 )
 
 ToolHandler = Callable[[dict[str, Any]], dict[str, Any]]
@@ -271,6 +378,12 @@ class CorporateEngineerMCPServer:
             "staff_brief": self._tool_staff_brief,
             "env_doctor": self._tool_env_doctor,
             "fix_auto": self._tool_fix_auto,
+            "pipeline_checkpoint": self._tool_pipeline_checkpoint,
+            "swarm_consensus": self._tool_swarm_consensus,
+            "quality_gate": self._tool_quality_gate,
+            "mutation_plan": self._tool_mutation_plan,
+            "hub_prune_tools": self._tool_hub_prune_tools,
+            "dataset_extract": self._tool_dataset_extract,
         }
         return {spec.name: (spec, handlers[spec.name]) for spec in _TOOL_SPECS}
 
@@ -431,7 +544,10 @@ class CorporateEngineerMCPServer:
     ) -> dict[str, Any]:
         """Execute a tool handler with stdout redirected to stderr for stdio frame safety."""
         try:
-            with contextlib.redirect_stdout(sys.stderr):
+            with (
+                contextlib.redirect_stdout(sys.stderr),
+                _SERVER_TRACER.span(f"mcp.tool.{tool_name}"),
+            ):
                 payload = handler(arguments)
         except (PermissionError, ValueError, FileNotFoundError, OSError) as exc:
             return _tool_text_response(req_id, {"error": str(exc)}, is_error=True)
@@ -709,3 +825,144 @@ class CorporateEngineerMCPServer:
             else fixer.fix_workspace(safe_target, dry_run=dry_run)
         )
         return report.model_dump()
+
+    # ------------------------------------------------------------------
+    # IMP-0052 / ADR-044: runtime activation of shelf-candidate capabilities.
+    # All handlers are read-only and deterministic (no LLM, no workspace writes).
+    # ------------------------------------------------------------------
+
+    def _tool_pipeline_checkpoint(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Expose the pipeline FSM lifecycle (phases, transitions, Mermaid) read-only."""
+        include_mermaid = bool(args.get("include_mermaid", True))
+        payload: dict[str, Any] = {
+            "phases": list(PIPELINE_PHASES),
+            "transitions": [dict(item) for item in PIPELINE_TRANSITIONS],
+        }
+        if include_mermaid:
+            payload["mermaid"] = AutonomousEngineeringGraph.fsm_to_mermaid()
+        return payload
+
+    def _tool_swarm_consensus(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Run deterministic multi-role review consensus without mutating state."""
+        raw_description = args.get("target_description")
+        if not isinstance(raw_description, str) or not raw_description.strip():
+            raise ValueError("swarm_consensus requires a non-empty 'target_description' string.")
+        raw_roles = args.get("reviewer_roles")
+        roles: list[str] | None = None
+        if isinstance(raw_roles, list) and raw_roles:
+            roles = [str(role).strip() for role in raw_roles if str(role).strip()] or None
+        try:
+            max_workers = int(args.get("max_workers", 3))
+        except (TypeError, ValueError):
+            max_workers = 3
+
+        coordinator = SwarmCoordinator(workspace_path=self.workspace_root)
+        report = coordinator.run_consensus(
+            target_description=raw_description.strip(),
+            reviewer_roles=roles,
+            max_workers=max(1, min(max_workers, 8)),
+        )
+        payload = report.model_dump()
+        if not str(payload.get("aggregated_consensus", "")).strip():
+            payload["aggregated_consensus"] = " | ".join(
+                f"{item['role']}:{item['status']}" for item in payload.get("results", [])
+            )
+        return payload
+
+    def _tool_quality_gate(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Run the fast quality gate (secret scan + wiring/reachability) read-only."""
+        runner = QualityGateRunner(project_root=self.workspace_root)
+        payload: dict[str, Any] = {"passed": True}
+        if bool(args.get("include_secret_scan", True)):
+            secret_res = runner.run_secret_scan()
+            payload["secret_scan"] = secret_res
+            payload["passed"] = payload["passed"] and bool(secret_res.get("passed", False))
+        if bool(args.get("include_wiring", True)):
+            wiring_res = runner.run_wiring_audit(strict_reachability=False)
+            payload["wiring"] = wiring_res
+            payload["passed"] = payload["passed"] and bool(wiring_res.get("passed", False))
+        return payload
+
+    def _tool_mutation_plan(self, args: dict[str, Any]) -> dict[str, Any]:
+        """List AST mutation points for a workspace file without modifying it."""
+        raw_target = args.get("target_path")
+        if not isinstance(raw_target, str) or not raw_target.strip():
+            raise ValueError("mutation_plan requires a 'target_path' relative to the workspace.")
+        safe_target = self._resolve_safe_path(raw_target.strip())
+        if not safe_target.is_file():
+            raise FileNotFoundError(f"Target path is not a file inside the workspace: {raw_target}")
+
+        source = safe_target.read_text(encoding="utf-8", errors="ignore")
+        points = scan_mutation_points(source)
+        rel_posix = self._to_rel_posix(safe_target)
+        return {
+            "target_path": rel_posix,
+            "total_points": len(points),
+            "files": [
+                {
+                    "file": rel_posix,
+                    "points": [asdict(point) for point in points],
+                }
+            ],
+        }
+
+    def _tool_hub_prune_tools(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Rank and prune the server's own tool catalog through the enterprise hub."""
+        raw_prompt = args.get("prompt")
+        if not isinstance(raw_prompt, str) or not raw_prompt.strip():
+            raise ValueError("hub_prune_tools requires a non-empty 'prompt' string.")
+        try:
+            max_tools = int(args.get("max_tools", 5))
+        except (TypeError, ValueError):
+            max_tools = 5
+        max_tools = max(1, min(max_tools, 20))
+
+        hub = MCPEnterpriseHub()
+        for spec, _handler in self._tool_catalog.values():
+            hub.register_tool(
+                MCPNamespacedTool(
+                    server_name=self.server_name,
+                    tool_name=spec.name,
+                    namespaced_name=f"{self.server_name}.{spec.name}",
+                    description=spec.description,
+                    input_schema=spec.input_schema,
+                )
+            )
+        pruned = hub.prune_tools_for_prompt(
+            prompt=raw_prompt.strip(),
+            max_tools=max_tools,
+            use_semantic_rerank=False,
+        )
+        return {
+            "prompt": raw_prompt.strip(),
+            "max_tools": max_tools,
+            "total_candidates": len(hub.list_tools()),
+            "tools": [tool.tool_name for tool in pruned],
+        }
+
+    def _tool_dataset_extract(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Generate the synthetic System-One dataset into the system temp directory."""
+        try:
+            count = int(args.get("count", 8))
+        except (TypeError, ValueError):
+            count = 8
+        count = max(1, min(count, 64))
+        include_wave2 = bool(args.get("include_wave2", True))
+
+        generator = SystemOneDatasetGenerator()
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+        output_path = Path(tempfile.gettempdir()) / f"corporate_engineer_dataset_{stamp}.jsonl"
+        report = generator.export_dataset(
+            output_path=output_path,
+            agent_samples=count,
+            risk_samples=count,
+            commit_samples=count,
+            skip_samples=count,
+            include_wave2=include_wave2,
+        )
+        payload = report.model_dump()
+        if include_wave2:
+            payload["nli_pairs"] = RepoDatasetExtractor.to_nli_pairs(
+                generator.generate_failure_triage_samples(max(count, 2))
+            )
+        return payload

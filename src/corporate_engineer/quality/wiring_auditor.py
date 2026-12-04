@@ -7,10 +7,13 @@ Verifies that no orphaned or disconnected modules exist without exports, tests, 
 from __future__ import annotations
 
 import ast
+import json
+import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from corporate_engineer.models import WiringAuditReport
+from corporate_engineer.models import RuntimeReachabilityReport, WiringAuditReport
 
 
 @dataclass(frozen=True)
@@ -389,4 +392,230 @@ class CapabilityWiringAuditor:
             orphan_symbols=orphan_symbols,
             passed=passed,
             remediation_actions=remediation_actions,
+        )
+
+
+DEFAULT_OFFLINE_TOOL_ALLOWLIST: tuple[str, ...] = (
+    "corporate_engineer.lora.exporter",
+    "corporate_engineer.lora.generator",
+    "corporate_engineer.lora.validator",
+    "corporate_engineer.mcp.circuit_breaker",
+    "corporate_engineer.mcp.client",
+    "corporate_engineer.quality.storage_cleaner",
+    "corporate_engineer.system_one.benchmark",
+    "corporate_engineer.system_one.outlines_engine",
+    "corporate_engineer.system_one.trainer",
+)
+
+
+class RuntimeReachabilityAudit:
+    """IMP-0052 / ADR-044: prove every domain module is reachable from the live agent loop.
+
+    Reachability is computed over AST import edges of leaf modules only: ``__init__.py``
+    re-exports are never treated as a bridge. Roots are the hook scripts actually
+    dispatched by ``.agents/hooks.json`` plus the MCP server module.
+    """
+
+    MCP_SERVER_MODULE = "corporate_engineer.mcp.server"
+    CLI_MAIN_MODULE = "corporate_engineer.cli.main"
+    CLI_SURFACE_PREFIX = "corporate_engineer.cli."
+
+    def __init__(
+        self,
+        workspace_root: str | Path = ".",
+        offline_allowlist: Iterable[str] | None = None,
+    ) -> None:
+        self.workspace_root = Path(workspace_root).resolve()
+        self.src_dir = self.workspace_root / "src" / "corporate_engineer"
+        self.hooks_config_path = self.workspace_root / ".agents" / "hooks.json"
+        self.hooks_dir = self.workspace_root / ".agents" / "orchestration" / "hooks"
+        self.offline_allowlist = tuple(
+            sorted(
+                set(
+                    DEFAULT_OFFLINE_TOOL_ALLOWLIST
+                    if offline_allowlist is None
+                    else offline_allowlist
+                )
+            )
+        )
+
+    # ------------------------------------------------------------------ AST layer
+
+    def _module_name(self, path: Path) -> str:
+        """Derive the dotted module name for a source file inside src/corporate_engineer."""
+        rel = path.relative_to(self.src_dir).with_suffix("")
+        return ".".join(["corporate_engineer", *rel.parts])
+
+    def _module_paths(self) -> dict[str, Path]:
+        """Collect leaf modules (``__init__``/``__main__`` excluded) mapped by dotted name."""
+        if not self.src_dir.exists():
+            return {}
+        nodes: dict[str, Path] = {}
+        for path in sorted(self.src_dir.rglob("*.py")):
+            if path.name in ("__init__.py", "__main__.py") or "__pycache__" in path.parts:
+                continue
+            nodes[self._module_name(path)] = path
+        return nodes
+
+    @staticmethod
+    def _parse_imports(path: Path, module_name: str) -> set[str]:
+        """Extract absolute import targets (module and trailing symbols) from a source file."""
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
+        except (OSError, SyntaxError):
+            return set()
+
+        found: set[str] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                found.update(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                if node.level:
+                    parts = module_name.split(".")
+                    keep = len(parts) - node.level
+                    if keep < 1:
+                        continue
+                    base = parts[:keep]
+                    if node.module:
+                        base = [*base, *node.module.split(".")]
+                    target = ".".join(base)
+                else:
+                    target = node.module or ""
+                if not target:
+                    continue
+                found.add(target)
+                found.update(f"{target}.{alias.name}" for alias in node.names)
+        return found
+
+    @staticmethod
+    def _resolve(name: str, known: set[str]) -> set[str]:
+        """Resolve an import target to the deepest known module prefix."""
+        parts = name.split(".")
+        for end in range(len(parts), 0, -1):
+            candidate = ".".join(parts[:end])
+            if candidate in known:
+                return {candidate}
+        return set()
+
+    def _build_edges(self, modules: dict[str, Path]) -> dict[str, set[str]]:
+        """Build the module import graph without traversing package ``__init__`` files."""
+        known = set(modules)
+        edges: dict[str, set[str]] = {}
+        for module_name, path in modules.items():
+            edges[module_name] = set()
+            for target in self._parse_imports(path, module_name):
+                edges[module_name] |= self._resolve(target, known)
+        return edges
+
+    @staticmethod
+    def _closure(edges: dict[str, set[str]], roots: Iterable[str]) -> set[str]:
+        """Compute the transitive closure of module imports from the given roots."""
+        seen: set[str] = set()
+        stack = [root for root in roots if root in edges]
+        while stack:
+            current = stack.pop()
+            if current in seen:
+                continue
+            seen.add(current)
+            stack.extend(edges.get(current, set()) - seen)
+        return seen
+
+    # ------------------------------------------------------------------ roots
+
+    def _dispatched_hook_names(self) -> list[str]:
+        """Read the authoritative hook dispatch names from ``.agents/hooks.json``."""
+        if not self.hooks_config_path.is_file():
+            return []
+        try:
+            payload = json.loads(self.hooks_config_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return []
+
+        names: set[str] = set()
+        for entry in payload.values():
+            if not isinstance(entry, dict):
+                continue
+            for event in entry.values():
+                if not isinstance(event, list):
+                    continue
+                for group in event:
+                    if not isinstance(group, dict):
+                        continue
+                    commands: list[str] = []
+                    if isinstance(group.get("command"), str):
+                        commands.append(group["command"])
+                    for hook in group.get("hooks", []):
+                        if isinstance(hook, dict) and isinstance(hook.get("command"), str):
+                            commands.append(hook["command"])
+                    for command in commands:
+                        names.update(re.findall(r"run_hook\.py\s+([a-zA-Z0-9_]+)", command))
+        return sorted(names)
+
+    def _hook_roots(self, known: set[str]) -> set[str]:
+        """Resolve the modules imported by hook scripts actually dispatched at runtime."""
+        roots: set[str] = set()
+        for name in self._dispatched_hook_names():
+            script = self.hooks_dir / f"{name}.py"
+            if not script.is_file():
+                continue
+            for target in self._parse_imports(script, f"_hook_.{name}"):
+                roots |= self._resolve(target, known)
+        return roots
+
+    # ------------------------------------------------------------------ audit
+
+    def run(self) -> RuntimeReachabilityReport:
+        """Classify every leaf domain module and fail when shelf code is detected."""
+        modules = self._module_paths()
+        if not modules:
+            return RuntimeReachabilityReport(
+                total_modules=0,
+                passed=True,
+                remediation_actions=["src/corporate_engineer not found in workspace."],
+            )
+
+        edges = self._build_edges(modules)
+        known = set(modules)
+
+        hook_live = self._closure(edges, self._hook_roots(known))
+        mcp_live = self._closure(edges, {self.MCP_SERVER_MODULE}) - hook_live
+        live = hook_live | mcp_live
+
+        allowlisted = set(self.offline_allowlist) & known
+        stale_allowlist = sorted(set(self.offline_allowlist) - known)
+
+        cli_live = self._closure(edges, {self.CLI_MAIN_MODULE})
+        domain = {m for m in known if not m.startswith(self.CLI_SURFACE_PREFIX)}
+
+        cli_only = sorted((domain & cli_live) - live - allowlisted)
+        orphan = sorted(domain - live - allowlisted - set(cli_only))
+
+        actions: list[str] = []
+        for module_name in orphan:
+            actions.append(
+                f"Wire '{module_name}' into a lifecycle hook or MCP tool handler, "
+                "or declare it in DEFAULT_OFFLINE_TOOL_ALLOWLIST with justification."
+            )
+        for module_name in cli_only:
+            actions.append(
+                f"Expose '{module_name}' in the live loop (hook/MCP tool) or allowlist it "
+                "as OFFLINE_TOOL."
+            )
+        for module_name in stale_allowlist:
+            actions.append(
+                f"Remove stale allowlist entry '{module_name}': module no longer exists."
+            )
+
+        passed = not orphan and not cli_only and not stale_allowlist
+
+        return RuntimeReachabilityReport(
+            total_modules=len(domain),
+            live_hook_modules=sorted(hook_live & domain),
+            live_mcp_modules=sorted(mcp_live & domain),
+            offline_tool_modules=sorted(allowlisted - live),
+            cli_only_modules=cli_only,
+            orphan_modules=orphan,
+            stale_allowlist_modules=stale_allowlist,
+            passed=passed,
+            remediation_actions=actions,
         )

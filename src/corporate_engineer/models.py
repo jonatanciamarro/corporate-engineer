@@ -753,6 +753,35 @@ class WiringAuditReport(_FrozenDTO):
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
+class RuntimeReachabilityReport(_FrozenDTO):
+    """IMP-0052 / ADR-044: proof that every domain module is reachable from the live loop."""
+
+    total_modules: int = Field(default=0, description="Total leaf domain modules audited")
+    live_hook_modules: list[str] = Field(
+        default_factory=list, description="Modules reachable from dispatched lifecycle hooks"
+    )
+    live_mcp_modules: list[str] = Field(
+        default_factory=list, description="Modules reachable from active MCP tool handlers"
+    )
+    offline_tool_modules: list[str] = Field(
+        default_factory=list, description="Allowlisted modules executed manually/offline"
+    )
+    cli_only_modules: list[str] = Field(
+        default_factory=list, description="Modules reachable only through the CLI surface"
+    )
+    orphan_modules: list[str] = Field(
+        default_factory=list, description="Modules unreachable from any entry point"
+    )
+    stale_allowlist_modules: list[str] = Field(
+        default_factory=list, description="Allowlist entries pointing at missing modules"
+    )
+    passed: bool = Field(default=True, description="Whether zero shelf code was detected")
+    remediation_actions: list[str] = Field(
+        default_factory=list, description="Actionable remediation steps"
+    )
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
 # ==============================================================================
 # IMP-0042: Native Stdio MCP Server DTO Models (ADR-036)
 # ==============================================================================

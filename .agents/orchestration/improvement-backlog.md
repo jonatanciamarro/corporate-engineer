@@ -77,7 +77,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 | `IMP-0049` | Sistema 1 Dual (`Cross-Encoder NLI` + `CausalLM` Target-Token Scoring) & Extrator de Dataset Real Anti-Leakage (ADR-042) | `EFFICIENCY` / `ARCHITECTURE` | Média (M) | `VERIFIED` | `2026-12-01` |
 | `IMP-0050` | Sistema 1 Onda 2 — Triagem Semântica de Falhas, Poda AST/MCP, Juiz Red Team NLI & Guarda `PreToolUse` | `QUALITY` / `SECURITY` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-12-01` |
 | `IMP-0051` | Sistema 1 Onda 3 — Roteamento de Skills (`DAILY`/`LIBRARY`), Filtro de Mutantes Equivalentes & Active Learning | `TRANSCENDENCE` / `EFFICIENCY` | Média (M) | `SAVED_NOT_APPROVED` | `2026-12-01` |
-| `IMP-0052` | Garantia de Ativação em Runtime (Zero Código de Prateleira: Auditoria AST de Hooks/MCP + Promoção de Módulos) | `ARCHITECTURE` / `GOVERNANCE` | Média-Alta (M-L) | `SAVED_NOT_APPROVED` | `2026-12-02` |
+| `IMP-0052` | Garantia de Ativação em Runtime (Zero Código de Prateleira: Auditoria AST de Hooks/MCP + Promoção de Módulos) | `ARCHITECTURE` / `GOVERNANCE` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-12-02` |
 
 ---
 
@@ -892,7 +892,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0052: Garantia de Ativação em Runtime (Zero Código de Prateleira)
 - **Categoria**: `ARCHITECTURE` | `GOVERNANCE` | `ORCHESTRATION`
-- **Status**: `SAVED_NOT_APPROVED`
+- **Status**: `IMPLEMENTED` (Ref: `ADR-044`, `PR-CORP-053`, branch `feat/IMP-0052-runtime-reachability-audit`; `RuntimeReachabilityAudit` + 6 tools MCP ativas + gate no hook Stop + Invariante 9 dos 6 elos)
 - **Data**: `2026-12-02`
 - **Problema / Limitação Atual**: `CapabilityWiringAuditor` (`audit --wiring`) valida apenas elos estáticos (`__all__`, presença em `tests/`, registro em `cli/parser.py`/`cli/main.py` e `PromptRefiner.DOMAIN_KEYWORDS`), sem verificar alcançabilidade real no loop vivo do agente (`.agents/hooks.json`, `mcp/server.py` ativo e `.agents/workflows/`). Auditoria AST direta (excluindo re-exports de `__init__.py`) mostrou que **17 de 42 módulos de domínio** estão fora do loop vivo (ex.: `orchestrator/swarm.py`, `orchestrator/graph.py`, `quality/gate.py`, `quality/mutation.py`, `telemetry/tracer.py`, `quality/storage_cleaner.py`, `mcp/{hub,client,circuit_breaker}.py`, `lora/*`, `system_one/{benchmark,dataset,outlines_engine,repo_extractor,trainer}.py`).
 - **Solução Proposta**:
@@ -902,4 +902,4 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Componentes Afetados**: `quality/wiring_auditor.py`, `models.py`, `mcp/server.py`, `orchestrator/{swarm,graph,hooks_runner}.py`, `quality/{gate,mutation}.py`, `telemetry/tracer.py`, `.agents/{workflows/,rules/,orchestration/hooks/}`, `AGENTS.md`, `GEMINI.md`, `tests/`.
 - **Complexidade**: Média-Alta (M-L).
 - **Pré-Análise Dialética (2026-12-02)**: `dialectic` (`IMP-0052-RUNTIME-WIRING`, `HIGH`) -> `VERIFIED` (`confidence=0.98`, `CHAOS-001` baseline).
-- **Pendência para Retomada (Gate 1)**: decidir tratamento da branch `feat/IMP-0050-system-one-wave2-semantic-triage-and-guards` (finalizar `IMP-0050` antes vs branch separada da `main`) e confirmar destino de `mcp/{hub,client,circuit_breaker}.py` e `system_one/outlines_engine.py` (`OFFLINE_TOOL` vs remoção/consolidação).
+- **Pendência para Retomada (Gate 1)**: ✅ Resolvida em `2026-12-03` — `IMP-0050` mergeado (`PR #50`, `d5f4804`) e destino dos módulos definido: 6 promovidos ao loop vivo (`orchestrator/{graph,swarm}`, `quality/{gate,mutation}`, `telemetry/tracer`, `mcp/hub` + `system_one/{dataset,repo_extractor}` via tools `pipeline_checkpoint`, `swarm_consensus`, `quality_gate`, `mutation_plan`, `hub_prune_tools`, `dataset_extract`) e 8-9 em `DEFAULT_OFFLINE_TOOL_ALLOWLIST` (`lora/*`, `system_one/{trainer,benchmark,outlines_engine}`, `mcp/client`, `quality/storage_cleaner`; `mcp/circuit_breaker` tornou-se vivo via hub).

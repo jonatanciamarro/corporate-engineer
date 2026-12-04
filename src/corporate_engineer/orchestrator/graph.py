@@ -26,6 +26,29 @@ from corporate_engineer.models import (
 )
 from corporate_engineer.telemetry.tracer import AgentTracer
 
+PIPELINE_PHASES: tuple[str, ...] = (
+    "PLANNING",
+    "RED_TEAM",
+    "TRANSCENDENCE",
+    "REVERIFY",
+    "TDD",
+    "IMPLEMENT",
+    "AUDIT",
+    "DELIVER",
+)
+
+PIPELINE_TRANSITIONS: tuple[dict[str, str], ...] = (
+    {"from": "PLANNING", "to": "RED_TEAM", "trigger": "step_plan(include_adversarial=True)"},
+    {"from": "RED_TEAM", "to": "TRANSCENDENCE", "trigger": "step_red_team"},
+    {"from": "TRANSCENDENCE", "to": "REVERIFY", "trigger": "step_transcend"},
+    {"from": "REVERIFY", "to": "TDD", "trigger": "step_reverify(VERIFIED/BYPASSED)"},
+    {"from": "REVERIFY", "to": "TRANSCENDENCE", "trigger": "step_reverify(HARDEN_REQUIRED)"},
+    {"from": "TDD", "to": "IMPLEMENT", "trigger": "step_tdd"},
+    {"from": "IMPLEMENT", "to": "AUDIT", "trigger": "step_implement"},
+    {"from": "AUDIT", "to": "DELIVER", "trigger": "step_audit(passed=True)"},
+    {"from": "AUDIT", "to": "IMPLEMENT", "trigger": "step_audit(passed=False)"},
+)
+
 
 class AutonomousEngineeringGraph:
     def __init__(self, task: TaskInput) -> None:

@@ -201,7 +201,7 @@ def handle_audit(args: argparse.Namespace) -> int:
 
     wiring_res: dict[str, Any] | None = None
     if getattr(args, "wiring", False) or args.strict:
-        wiring_res = runner.run_wiring_audit()
+        wiring_res = runner.run_wiring_audit(strict_reachability=args.strict)
         if not wiring_res["passed"]:
             strict_passed = False
 

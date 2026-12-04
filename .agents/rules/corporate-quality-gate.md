@@ -19,4 +19,4 @@ This project adheres to the **Corporate Software Engineer Framework** and **ECC 
 3. **Architecture Decisions**: Major structural changes require an ADR in `docs/adr/ADR-<NUM>-<slug>.md`.
 4. **Pre-Flight Gate**: Never commit or submit changes before running `ruff check .`, `mypy .`, `pytest`, `secret_scanner.py`, and `audit --wiring`.
 5. **Conventional Commits**: Commits must follow `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, or `chore:`.
-6. **Continuous Capability Auto-Wiring**: Every module in `src/` must be exported, tested, and wired into the system architecture (zero orphan code).
+6. **Continuous Capability Auto-Wiring**: Every module in `src/` must be exported, tested, and wired into the system architecture (zero orphan code), **including live dispatch** — reachable from a lifecycle hook (`.agents/hooks.json`), an active MCP tool (`CorporateEngineerMCPServer`), or a workflow; modules reachable only via the CLI must be declared in `DEFAULT_OFFLINE_TOOL_ALLOWLIST` with justification. Enforced by `RuntimeReachabilityAudit` (`audit --wiring --strict`, IMP-0052 / ADR-044).

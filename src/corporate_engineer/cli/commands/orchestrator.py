@@ -11,29 +11,15 @@ from pathlib import Path
 from typing import Any
 
 from corporate_engineer.models import TaskInput
-from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph
+from corporate_engineer.orchestrator.graph import (
+    PIPELINE_PHASES,
+    PIPELINE_TRANSITIONS,
+    AutonomousEngineeringGraph,
+)
 
-DAG_PHASES = [
-    "PLANNING",
-    "RED_TEAM",
-    "TRANSCENDENCE",
-    "REVERIFY",
-    "TDD",
-    "IMPLEMENT",
-    "AUDIT",
-    "DELIVER",
-]
-DAG_TRANSITIONS = [
-    {"from": "PLANNING", "to": "RED_TEAM", "trigger": "step_plan(include_adversarial=True)"},
-    {"from": "RED_TEAM", "to": "TRANSCENDENCE", "trigger": "step_red_team"},
-    {"from": "TRANSCENDENCE", "to": "REVERIFY", "trigger": "step_transcend"},
-    {"from": "REVERIFY", "to": "TDD", "trigger": "step_reverify(VERIFIED/BYPASSED)"},
-    {"from": "REVERIFY", "to": "TRANSCENDENCE", "trigger": "step_reverify(HARDEN_REQUIRED)"},
-    {"from": "TDD", "to": "IMPLEMENT", "trigger": "step_tdd"},
-    {"from": "IMPLEMENT", "to": "AUDIT", "trigger": "step_implement"},
-    {"from": "AUDIT", "to": "DELIVER", "trigger": "step_audit(passed=True)"},
-    {"from": "AUDIT", "to": "IMPLEMENT", "trigger": "step_audit(passed=False)"},
-]
+# Single source of truth lives in orchestrator/graph.py (IMP-0052 / ADR-044).
+DAG_PHASES = list(PIPELINE_PHASES)
+DAG_TRANSITIONS = [dict(item) for item in PIPELINE_TRANSITIONS]
 
 
 def register_run_parser(subparsers: Any) -> argparse.ArgumentParser:

@@ -12,8 +12,12 @@ from typing import Any
 from corporate_engineer import git_utils
 from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
 from corporate_engineer.telemetry.fallback import emit_fallback_event
+from corporate_engineer.telemetry.tracer import AgentTracer
 
 _MAX_TURN1_HOOK_CHARS = 300
+
+# IMP-0052 / ADR-044: every live hook dispatch emits a traceable span (RLock-protected).
+_HOOK_TRACER = AgentTracer(service_name="corp-pipeline-hooks")
 
 
 def _parse_invocation_num(payload: dict[str, Any]) -> int:
@@ -57,8 +61,12 @@ def generate_pre_invocation_hook_output(
     header = f"[CORP-PIPELINE / PROACTIVE INTELLIGENCE]{branch_suffix}"
     if last_user_input:
         try:
-            anticipator = ProactiveAnticipator(workspace_path=root)
-            plan = anticipator.anticipate(last_user_input)
+            with _HOOK_TRACER.span(
+                "hooks_runner.pre_invocation",
+                attributes={"workspace": str(root), "turn": _parse_invocation_num(payload)},
+            ):
+                anticipator = ProactiveAnticipator(workspace_path=root)
+                plan = anticipator.anticipate(last_user_input)
             agents = ",".join(plan.recommended_agents[:2]) or "architect"
             action = " ".join(plan.step_immediate_1.action.split())
             rt_part = ""

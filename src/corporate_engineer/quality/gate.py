@@ -58,17 +58,24 @@ class QualityGateRunner:
         findings = self.secret_scanner.scan_directory(self.project_root)
         return {"passed": len(findings) == 0, "findings": findings}
 
-    def run_wiring_audit(self) -> dict[str, Any]:
-        """Execute capability auto-wiring audit to ensure no orphaned or unwired modules."""
-        from corporate_engineer.quality.wiring_auditor import CapabilityWiringAuditor
+    def run_wiring_audit(self, strict_reachability: bool = False) -> dict[str, Any]:
+        """Execute capability auto-wiring and runtime reachability audits (IMP-0052)."""
+        from corporate_engineer.quality.wiring_auditor import (
+            CapabilityWiringAuditor,
+            RuntimeReachabilityAudit,
+        )
 
         auditor = CapabilityWiringAuditor(workspace_root=self.project_root)
         report = auditor.audit()
+        reachability = RuntimeReachabilityAudit(workspace_root=self.project_root).run()
+        passed = report.passed and (reachability.passed or not strict_reachability)
         return {
-            "passed": report.passed,
+            "passed": passed,
             "report": report.model_dump(),
             "unwired_modules": report.unwired_modules,
             "missing_test_modules": report.missing_test_modules,
+            "runtime_reachability": reachability.model_dump(),
+            "strict_reachability": strict_reachability,
         }
 
     def run_tests(

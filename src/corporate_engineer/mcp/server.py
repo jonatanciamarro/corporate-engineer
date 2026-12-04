@@ -42,8 +42,10 @@ from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
 from corporate_engineer.quality.wiring_auditor import CapabilityWiringAuditor
 from corporate_engineer.rag.cached_ast_indexer import CachedASTCodebaseIndexer
 from corporate_engineer.rag.impact import BlastRadiusAnalyzer
+from corporate_engineer.system_one.active_learning import summarize_active_learning
 from corporate_engineer.system_one.dataset import SystemOneDatasetGenerator
 from corporate_engineer.system_one.repo_extractor import RepoDatasetExtractor
+from corporate_engineer.system_one.skill_router import SystemOneSkillRouter
 from corporate_engineer.telemetry.tracer import AgentTracer
 
 MCP_SERVER_NAME = "corporate-engineer-mcp"
@@ -295,6 +297,37 @@ _TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
             },
         },
     ),
+    MCPServerToolSpec(
+        name="skill_route",
+        description=(
+            "Route a prompt to the top-k most relevant skills across DAILY and LIBRARY "
+            "buckets (lexical fast-guard + selective System-One rerank)."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "prompt": {"type": "string"},
+                "k": {"type": "integer", "default": 3},
+                "include_library": {"type": "boolean", "default": True},
+            },
+            "required": ["prompt"],
+        },
+    ),
+    MCPServerToolSpec(
+        name="active_learning_report",
+        description=(
+            "Summarize persisted low-confidence System-One decisions collected for "
+            "active learning (read-only)."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "threshold": {"type": "number", "default": 0.65},
+            },
+        },
+    ),
 )
 
 ToolHandler = Callable[[dict[str, Any]], dict[str, Any]]
@@ -384,6 +417,8 @@ class CorporateEngineerMCPServer:
             "mutation_plan": self._tool_mutation_plan,
             "hub_prune_tools": self._tool_hub_prune_tools,
             "dataset_extract": self._tool_dataset_extract,
+            "skill_route": self._tool_skill_route,
+            "active_learning_report": self._tool_active_learning_report,
         }
         return {spec.name: (spec, handlers[spec.name]) for spec in _TOOL_SPECS}
 
@@ -966,3 +1001,59 @@ class CorporateEngineerMCPServer:
                 generator.generate_failure_triage_samples(max(count, 2))
             )
         return payload
+
+    def _tool_skill_route(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Route a prompt to the top-k relevant skills (read-only, hybrid fast-guard)."""
+        raw_prompt = args.get("prompt")
+        if not isinstance(raw_prompt, str) or not raw_prompt.strip():
+            raise ValueError("skill_route requires a non-empty 'prompt' string.")
+        try:
+            k = int(args.get("k", 3))
+        except (TypeError, ValueError):
+            k = 3
+        k = max(1, min(k, 10))
+        include_library = bool(args.get("include_library", True))
+
+        skill_router = SystemOneSkillRouter(workspace_root=self.workspace_root)
+        report = skill_router.route_top_k(
+            raw_prompt.strip(),
+            k=k,
+            include_library=include_library,
+        )
+        return report.model_dump()
+
+    def _tool_active_learning_report(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Summarize persisted low-confidence decisions (read-only)."""
+        try:
+            threshold = float(args.get("threshold", 0.65))
+        except (TypeError, ValueError):
+            threshold = 0.65
+        output_path = self.workspace_root / "data" / "active_learning" / "low_confidence.jsonl"
+        report = summarize_active_learning(output_path)
+        if threshold != report.threshold:
+            report = report.model_copy(update={"threshold": threshold})
+        return {
+            "report": report.model_dump(),
+            "recent": self._read_recent_active_learning_samples(output_path, limit=5),
+        }
+
+    @staticmethod
+    def _read_recent_active_learning_samples(path: Path, limit: int = 5) -> list[dict[str, Any]]:
+        """Read the last N valid JSONL samples (empty list when the file is absent)."""
+        if not path.is_file():
+            return []
+        recent: list[dict[str, Any]] = []
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            return []
+        for line in reversed(lines):
+            if len(recent) >= limit:
+                break
+            if not line.strip():
+                continue
+            try:
+                recent.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+        return list(reversed(recent))

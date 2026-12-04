@@ -324,8 +324,10 @@ _FALLBACK_PROFILE = _PROFILES[-1]
 class StaffMentorEngine:
     """Adaptive Senior/Staff Tech Lead evaluator, mentor, and interview defense engine."""
 
-    def __init__(self, workspace_root: str | Path = ".") -> None:
+    def __init__(self, workspace_root: str | Path = ".", router: Any | None = None) -> None:
         self.workspace_root = Path(workspace_root).resolve()
+        # IMP-0051 / ADR-045: optional System-One semantic rubric layer (never lowers grades).
+        self.router = router
 
     def build_brief(
         self,
@@ -444,10 +446,37 @@ class StaffMentorEngine:
                 "Faltaram sinais de calibragem Staff (trade-off, blast radius, rollback ou observabilidade)."
             )
 
+        # IMP-0051 / ADR-045: semantic entailment layer — can only raise the score and
+        # enrich feedback; a deterministic verdict is never downgraded by the model.
+        semantic_score = raw_score
+        if self.router is not None:
+            try:
+                verdict = self.router.engine.decide_noul(
+                    state=f"PERGUNTA: {question.prompt}\nRESPOSTA: {cleaned}",
+                    hypothesis=(
+                        "A resposta cobre adequadamente os critérios esperados: "
+                        f"{', '.join(question.expected_rubric)}."
+                    ),
+                    instructions="Avalie se a resposta cobre os critérios da rubrica.",
+                )
+                if verdict.decision and verdict.probability >= 0.7:
+                    semantic_score = min(10.0, raw_score + verdict.probability * 2.0)
+                    strengths.append(
+                        f"Camada semântica ({verdict.engine_name}) confirmou cobertura dos "
+                        f"critérios (p={verdict.probability:.2f})."
+                    )
+                elif not verdict.decision and verdict.probability >= 0.7:
+                    gaps.append(
+                        f"Camada semântica ({verdict.engine_name}) não encontrou cobertura "
+                        f"plena dos critérios (p={verdict.probability:.2f})."
+                    )
+            except (RuntimeError, ValueError, TypeError, OSError, AttributeError):
+                pass  # semantic layer is best-effort only
+
         return StaffQuizFeedback(
             question_id=question.question_id,
-            score_out_of_10=raw_score,
-            passed_staff_bar=raw_score >= 7.0,
+            score_out_of_10=round(semantic_score, 1),
+            passed_staff_bar=semantic_score >= 7.0,
             strengths=strengths,
             gaps_for_staff=gaps,
             polished_answer=polished,

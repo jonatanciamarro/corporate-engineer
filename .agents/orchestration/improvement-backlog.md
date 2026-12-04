@@ -75,9 +75,9 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 | `IMP-0047` | ONNX Runtime Padrão no Sistema 1, Launcher Cross-Platform MCP (`launch_mcp.mjs`) & Telemetria Zero Fallbacks Silenciosos (ADR-040) | `RELIABILITY` / `ARCHITECTURE` | Média-Alta (M-L) | `VERIFIED` | `2026-11-29` |
 | `IMP-0048` | `EnvironmentDoctor`, Auto-Remediação em Escopo Seguro (`msvc-runtime` / DLLs) & Política `Resolution-First` (ADR-041) | `RELIABILITY` / `AUTOMATION` | Média (M) | `VERIFIED` | `2026-12-01` |
 | `IMP-0049` | Sistema 1 Dual (`Cross-Encoder NLI` + `CausalLM` Target-Token Scoring) & Extrator de Dataset Real Anti-Leakage (ADR-042) | `EFFICIENCY` / `ARCHITECTURE` | Média (M) | `VERIFIED` | `2026-12-01` |
-| `IMP-0050` | Sistema 1 Onda 2 — Triagem Semântica de Falhas, Poda AST/MCP, Juiz Red Team NLI & Guarda `PreToolUse` | `QUALITY` / `SECURITY` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-12-01` |
-| `IMP-0051` | Sistema 1 Onda 3 — Roteamento de Skills (`DAILY`/`LIBRARY`), Filtro de Mutantes Equivalentes & Active Learning | `TRANSCENDENCE` / `EFFICIENCY` | Média (M) | `SAVED_NOT_APPROVED` | `2026-12-01` |
-| `IMP-0052` | Garantia de Ativação em Runtime (Zero Código de Prateleira: Auditoria AST de Hooks/MCP + Promoção de Módulos) | `ARCHITECTURE` / `GOVERNANCE` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-12-02` |
+| `IMP-0050` | Sistema 1 Onda 2 — Triagem Semântica de Falhas, Poda AST/MCP, Juiz Red Team NLI & Guarda `PreToolUse` | `QUALITY` / `SECURITY` | Média-Alta (M-L) | `VERIFIED` | `2026-12-01` |
+| `IMP-0051` | Sistema 1 Onda 3 — Roteamento de Skills (`DAILY`/`LIBRARY`), Filtro de Mutantes Equivalentes & Active Learning | `TRANSCENDENCE` / `EFFICIENCY` | Média (M) | `IMPLEMENTED` | `2026-12-01` |
+| `IMP-0052` | Garantia de Ativação em Runtime (Zero Código de Prateleira: Auditoria AST de Hooks/MCP + Promoção de Módulos) | `ARCHITECTURE` / `GOVERNANCE` | Média-Alta (M-L) | `VERIFIED` | `2026-12-02` |
 
 ---
 
@@ -881,7 +881,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0051: Sistema 1 Onda 3 — Roteamento de Skills (`DAILY`/`LIBRARY`), Filtro de Mutantes Equivalentes & Active Learning
 - **Categoria**: `TRANSCENDENCE` | `EFFICIENCY` | `QUALITY`
-- **Status**: `SAVED_NOT_APPROVED`
+- **Status**: `IMPLEMENTED` (Ref: `ADR-045`, `PR-CORP-054`, branch `feat/IMP-0051-s1-wave3-skill-routing-and-active-learning`; 4 frentes + tools `skill_route`/`active_learning_report` + modos CLI)
 - **Data**: `2026-12-01`
 - **Problema**: Seleção de skills em `.agents/skills/` vs `.agents/skills-library/`, ranqueamento de pontos de mutação úteis em `MutationTestingEngine`, pontuação semântica da Banca Simulada (`StaffMentorEngine`) e coleta de amostras com baixa confiança (`confidence < 0.65`) ainda não usam aprendizado incremental do Sistema 1.
 - **Solução Proposta**: Adicionar dataset e scoring Sistema 1 para roteamento top-k de skills, descarte de mutantes equivalentes, rubrica do `StaffMentorEngine` e loop de *active learning* via telemetria de baixa confiança.

@@ -365,12 +365,39 @@ class EngineEvalStats(_FrozenDTO):
     predicted: int = Field(default=0, description="Cases evaluated")
     correct: int = Field(default=0, description="Cases predicted correctly")
     calibration: list[CalibrationBin] = Field(default_factory=list)
+    true_positive: int = Field(default=0, description="Positive label predicted as positive")
+    false_positive: int = Field(default=0, description="Negative label predicted as positive")
+    true_negative: int = Field(default=0, description="Negative label predicted as negative")
+    false_negative: int = Field(default=0, description="Positive label predicted as negative")
+    roc_auc: float | None = Field(
+        default=None,
+        description=(
+            "AUC of declared confidence separating correct from incorrect predictions; "
+            "None when undefined (no positives/negatives or no probabilities). "
+            "Below 0.5 means confidence is anti-correlated with correctness."
+        ),
+    )
+    brier_score: float | None = Field(
+        default=None,
+        description="Mean squared error between declared confidence and correctness (None if empty)",
+    )
+    orientation_warning: str | None = Field(
+        default=None,
+        description="Populated when roc_auc < 0.5, i.e. the confidence signal looks inverted",
+    )
 
 
 class EvalReport(_FrozenDTO):
     """Reproducible holdout evaluation report over a frozen split (IMP-0054 / ADR-046)."""
 
     total_cases: int = Field(default=0, description="Cases loaded from the split")
+    excluded_non_applicable: int = Field(
+        default=0,
+        description=(
+            "Cases dropped before scoring because their metadata.target is not answerable "
+            "by the binary risk question (IMP-0056)"
+        ),
+    )
     engines: dict[str, EngineEvalStats] = Field(
         default_factory=dict, description="Per-engine statistics (incl. majority_baseline)"
     )

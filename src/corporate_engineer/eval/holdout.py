@@ -84,25 +84,83 @@ def _calibration(
     return round(ece, 4), calibration
 
 
+def _as_positive(label: str) -> bool:
+    """Treat the standard boolean-ish labels as the positive class (IMP-0056)."""
+    return str(label).strip().lower() in {"true", "1", "yes"}
+
+
+def _roc_auc(predictions: list[tuple[float, bool]]) -> float | None:
+    """AUC of declared confidence ranking correct above incorrect predictions (IMP-0056).
+
+    Undefined (``None``) when one class is absent. ``< 0.5`` means confidence is
+    anti-correlated with correctness, i.e. the signal looks inverted.
+    """
+    positives = [confidence for confidence, ok in predictions if ok]
+    negatives = [confidence for confidence, ok in predictions if not ok]
+    if not positives or not negatives:
+        return None
+    wins = 0.0
+    for positive in positives:
+        for negative in negatives:
+            if positive > negative:
+                wins += 1.0
+            elif positive == negative:
+                wins += 0.5
+    return round(wins / (len(positives) * len(negatives)), 4)
+
+
+def _brier(predictions: list[tuple[float, bool]]) -> float | None:
+    """Mean squared error between declared confidence and correctness (IMP-0056)."""
+    if not predictions:
+        return None
+    total = sum((confidence - (1.0 if ok else 0.0)) ** 2 for confidence, ok in predictions)
+    return round(total / len(predictions), 4)
+
+
 def _evaluate_engine(
     name: str, cases: list[EvalCase], decide: Callable[[str], tuple[str, float]]
 ) -> EngineEvalStats:
     """Evaluate one decision function over the cases with calibration statistics."""
     predictions: list[tuple[float, bool]] = []
     correct = 0
+    true_positive = false_positive = true_negative = false_negative = 0
     for case in cases:
         predicted, confidence = decide(case.case_input)
         is_correct = str(predicted).strip().lower() == case.expected_output.strip().lower()
         correct += 1 if is_correct else 0
         predictions.append((max(0.0, min(1.0, float(confidence))), is_correct))
+        expected_positive = _as_positive(case.expected_output)
+        predicted_positive = _as_positive(predicted)
+        if expected_positive and predicted_positive:
+            true_positive += 1
+        elif predicted_positive:
+            false_positive += 1
+        elif expected_positive:
+            false_negative += 1
+        else:
+            true_negative += 1
     ece, calibration = _calibration(predictions)
     accuracy = correct / len(cases) if cases else 0.0
+    roc_auc = _roc_auc(predictions)
+    orientation_warning = None
+    if roc_auc is not None and roc_auc < 0.5:
+        orientation_warning = (
+            f"Confidence is inverted: declared confidence anti-correlates with correctness "
+            f"(AUC={roc_auc:.3f} < 0.5) — inspect threshold/label orientation before trusting it."
+        )
     return EngineEvalStats(
         accuracy=round(accuracy, 4),
         ece=ece,
         predicted=len(cases),
         correct=correct,
         calibration=calibration,
+        true_positive=true_positive,
+        false_positive=false_positive,
+        true_negative=true_negative,
+        false_negative=false_negative,
+        roc_auc=roc_auc,
+        brier_score=_brier(predictions),
+        orientation_warning=orientation_warning,
     )
 
 
@@ -185,7 +243,17 @@ def run_default_evaluation(
     engine_stats: dict[str, EngineEvalStats] = {}
     skipped: dict[str, str] = {}
 
-    engine_stats["majority_baseline"] = _majority_baseline(cases)
+    # IMP-0056: the battery asks one binary risk question; scoring it against
+    # commit-classification/routing cases is unanswerable by construction and
+    # produced the misleading 42.5% figure. Keep only risk cases (or untagged).
+    scored_cases = [
+        case
+        for case in cases
+        if str(case.metadata.get("target") or "risk_assessment") == "risk_assessment"
+    ]
+    excluded_non_applicable = len(cases) - len(scored_cases)
+
+    engine_stats["majority_baseline"] = _majority_baseline(scored_cases)
 
     def _wants(name: str) -> bool:
         return selected is None or name in selected
@@ -203,7 +271,7 @@ def run_default_evaluation(
             )
             return ("True" if decision.decision else "False"), decision.probability
 
-        engine_stats["heuristic"] = _evaluate_engine("heuristic", cases, _heuristic_decide)
+        engine_stats["heuristic"] = _evaluate_engine("heuristic", scored_cases, _heuristic_decide)
 
     if _wants("onnx"):
         from corporate_engineer.system_one.nli_engine import _DEFAULT_MODEL_CANDIDATES
@@ -238,13 +306,14 @@ def run_default_evaluation(
                     )
                     return ("True" if decision.decision else "False"), decision.probability
 
-                engine_stats["onnx"] = _evaluate_engine("onnx", cases, _onnx_decide)
+                engine_stats["onnx"] = _evaluate_engine("onnx", scored_cases, _onnx_decide)
             except (ImportError, FileNotFoundError, RuntimeError, ValueError, OSError) as exc:
                 skipped["onnx"] = f"ONNX indisponível neste ambiente ({type(exc).__name__}: {exc})"
                 logger.debug("ONNX eval skipped: %s (%.2fs)", exc, time.perf_counter() - started)
 
     return EvalReport(
         total_cases=len(cases),
+        excluded_non_applicable=excluded_non_applicable,
         engines=engine_stats,
         skipped_engines=skipped,
         split_path=str(Path(split_path).resolve()),

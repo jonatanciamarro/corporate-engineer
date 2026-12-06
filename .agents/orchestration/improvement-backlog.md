@@ -940,3 +940,38 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Complexidade**: Média (M).
 - **Evidências (2026-12-06)**: TDD `RED → GREEN` (AUC/Brier/matriz, sinal invertido e caos concorrente 8 threads); ONNX honesto no holdout `85%` (17/20, AUC `0.969`, ECE `0.596`) vs maioria `60%` vs heurística `40%`; validação AUC `0.942` / `95.2%`.
 - **Pendência para Retomada**: calibração Platt/isotônica na validação (ECE `0.596`) e eventual ajuste de threshold requerem nova aprovação explícita antes de mudar a semântica viva.
+
+---
+
+### 🔹 IMP-0057: Comando Universal `/sysinit` & Wake-Up Real Multi-Harness
+- **Categoria**: `ORCHESTRATION` | `AUTOMATION` | `CAPABILITY`
+- **Status**: `SAVED_NOT_APPROVED`
+- **Data de Descoberta**: 2026-12-06
+- **Problema / Limitação Atual**: A inicialização do framework depende de hooks passivos específicos por harness (`.agents/hooks.json` para Antigravity, `.opencode/plugins/corp-pipeline/index.js` para OpenCode), que falham silenciosamente após reinícios do servidor ou são ignorados em outros harnesses (Claude Code, Codex, etc.). Além disso, `session_start.py` apenas extrai texto da tabela do `state.md` sem sondar se `.venv`, ONNX, hooks e servidor MCP estão realmente operacionais.
+- **Solução Proposta**: Criar o comando/workflow universal `/sysinit` (`.agents/workflows/sysinit.md` + subcomando CLI `sysinit` + tool MCP read-only `sysinit_probe`) que, com uma única invocação explícita no chat de qualquer harness, execute: (1) recuperação de `state.md`, branch e divergência com `origin/main`; (2) probe real do `EnvironmentDoctor` (`doctor --no-cache`); (3) verificação viva de handshake/tools do MCP e detecção de cache stale; (4) fast quality gate (`secret_scan` + `audit --wiring`); e (5) relatório honesto de prontidão (`READY` / `DEGRADED` / `NOT_WIRED_IN_HARNESS`).
+- **Componentes Afetados**: `.agents/workflows/sysinit.md`, `src/corporate_engineer/cli/commands/`, `src/corporate_engineer/mcp/server.py`, `src/corporate_engineer/quality/doctor.py`, `src/corporate_engineer/prompt/refiner.py`, `tests/`.
+- **Complexidade**: Média (M).
+
+---
+
+### 🔹 IMP-0058: Anti-Theater Reality Audit & Verificador Automático de Contrato Harness-Handler
+- **Categoria**: `QUALITY` | `RELIABILITY` | `GOVERNANCE`
+- **Status**: `SAVED_NOT_APPROVED`
+- **Data de Descoberta**: 2026-12-06
+- **Problema / Limitação Atual**: `RuntimeReachabilityAudit` (`IMP-0052`/`IMP-0055`) comprova apenas alcançabilidade AST (que um hook ou tool MCP importa/chama um módulo), mas **não garante entrega de efeito real no harness**. Auditoria direta identificou lacunas teatrais concretas:
+  1. **Mismatch de payload no OpenCode plugin vs handlers Python**: `.opencode/plugins/corp-pipeline/index.js` envia `{"tool": "write", "input": ...}` para `pre_tool_security_guard` e `post_tool_auto_healer`, enquanto `evaluate_tool_security()` (`tool_security_guard.py`) e `handle_post_tool_use()` (`tool_auto_healer.py`) lêem `payload["toolCall"]["name"]` e `args["Path"|"Content"|"CommandLine"]` — causando no-op silencioso (`allow` / `{}`) em produção apesar dos testes unitários passarem com payloads sintéticos.
+  2. **Fail-open e fallbacks silenciosos nos hooks**: `pre_tool_security_guard.py` retorna `allow` em caso de erro interno e `session_start.py` reporta métricas antigas do `state.md` sem validar o ambiente vivo.
+  3. **Execuções parcialmente cosméticas sem provedor LLM**: `StaffMentorEngine` usa perfis estáticos por keyword (`_PROFILES`), `AdversarialRedTeam` sem `judge_engine` usa regex, `SwarmCoordinator` sem `role_executor` faz apenas análise estática em 5 papéis (e `SKIPPED` nos demais), e `hooks_runner.py` trunca toda a inteligência do `PreInvocation` a `<= 300` chars.
+- **Solução Proposta**: Implementar um **Anti-Theater Reality Verifier** automático (executável via CLI `audit --reality` e integrado à suíte de testes/CI) que: (1) execute testes de contrato ponta a ponta usando os **formatos exatos de payload emitidos por cada harness** (Antigravity `toolCall/args` e OpenCode `tool/input`, validando bloqueio real de segredo em `PreToolUse` e auto-heal real em `PostToolUse`); (2) detecte e falhe quando hooks entrarem em fallback/no-op durante smoke probes; e (3) classifique explicitamente cada capacidade entre `REAL_ENFORCED`, `DETERMINISTIC_PROXY` e `COSMETIC_OR_NOOP`.
+- **Componentes Afetados**: `src/corporate_engineer/quality/tool_security_guard.py`, `src/corporate_engineer/quality/tool_auto_healer.py`, `.opencode/plugins/corp-pipeline/index.js`, `src/corporate_engineer/quality/wiring_auditor.py`, `src/corporate_engineer/cli/commands/quality.py`, `tests/`.
+- **Complexidade**: Média (M).
+
+---
+
+### 🔹 IMP-0059: Skill `o-que-voce-faria`, Subagente `frontier-staff-advisor` & Automação nos Gates 1 e 2 (ADR-049)
+- **Categoria**: `ORCHESTRATION` | `CAPABILITY` | `GOVERNANCE`
+- **Status**: `IMPLEMENTED` (Ref: `ADR-049`, `PR-CORP-056.md`, branch `feat/IMP-0059-frontier-advisor-gates`)
+- **Data de Descoberta**: 2026-12-06
+- **Solução Implementada**: Instalada skill `DAILY` `.agents/skills/o-que-voce-faria/` (`23 DAILY / 310 LIBRARY`), criado subagente `.agents/agents/frontier-staff-advisor.md`, implementado `FrontierStaffAdvisorEngine` (`orchestrator/frontier_advisor.py`) + DTOs `_FrozenDTO` em `models.py`, e acoplado automaticamente nos Gates 1 e 2 de `AutonomousEngineeringGraph`, `PreInvocation` (`ADV:`), `SwarmCoordinator`, MCP `frontier_advise`, CLI `gate-advise`, `ContextAwarePromptRefiner` e regras `corp-pipeline`.
+- **Evidências (2026-12-06)**: Pre-Flight `576/576 PASS`, Ruff `0` (`247`), Mypy `0` (`138`), `0` secrets, `audit --wiring` `59/59 PASS` + reachability `46` (`25 LIVE_HOOK + 13 LIVE_MCP + 8 OFFLINE_TOOL`).
+

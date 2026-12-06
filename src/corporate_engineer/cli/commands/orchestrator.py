@@ -40,6 +40,11 @@ def register_run_parser(subparsers: Any) -> argparse.ArgumentParser:
         help="Run strict test suite verification in audit gate",
     )
     run_parser.add_argument(
+        "--interactive-gates",
+        action="store_true",
+        help="Prompt human at Gate 1 and Gate 2 after Frontier Staff Advisor brief (IMP-0059)",
+    )
+    run_parser.add_argument(
         "--format",
         choices=["text", "json", "markdown"],
         default="text",
@@ -258,14 +263,22 @@ def handle_run(args: argparse.Namespace) -> int:
     graph = AutonomousEngineeringGraph(task=task)
     dry_run = getattr(args, "dry_run", False)
     strict_audit = getattr(args, "strict_audit", False)
+    interactive_gates = getattr(args, "interactive_gates", False)
     fmt = getattr(args, "format", "text")
     output_path = getattr(args, "output", None)
+
+    gate_handler = None
+    if interactive_gates:
+        from corporate_engineer.cli.commands.advisor import build_interactive_cli_gate_handler
+
+        gate_handler = build_interactive_cli_gate_handler()
 
     # Executa o ciclo de vida completo autônomo
     report = graph.run_pipeline(
         dry_run=dry_run,
         auto_deliver=True,
         strict_audit=strict_audit,
+        gate_handler=gate_handler,
     )
 
     if fmt == "json":

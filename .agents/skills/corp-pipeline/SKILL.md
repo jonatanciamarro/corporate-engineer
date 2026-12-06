@@ -104,9 +104,10 @@ Para toda tarefa `MEDIUM` ou `HIGH` (e em todas as execuções completas do `Aut
 ### 1.7. Adversarial Re-Verification & Chaos Matrix (`REVERIFY`)
 - Re-audite o plano transcendido para emitir o `AdversarialVerdict` (`VERIFIED` ou `HARDEN_REQUIRED`) e sintetize a **Matriz de Chaos Tests (`ChaosTestCase`)** obrigatória para a Fase 2.
 
-### 🔴 GATE 1 (Confirmação Obrigatória)
-- Apresente ao usuário o link do ADR gerado, o Plano Técnico emitido, os achados/invariantes de Red Team & Transcendência (`Chaos Matrix`) e o resumo inicial do **`staff-mentor`** (analogia + trade-off de entrevista da arquitetura proposta para risco `MEDIUM`/`HIGH`).
-- **PARE e aguarde a confirmação explícita (`proceed` / `sim`) antes de avançar para a Fase 2.**
+### 🔴 GATE 1 (Confirmação Obrigatória + Subagente `frontier-staff-advisor`)
+- Execute automaticamente o subagente **`frontier-staff-advisor`** (skill `o-que-voce-faria` + MCP `frontier_advise` / `gate-advise`) para responder ao Gate 1 com parecer nas 6 etapas (Escada de Agência `0..4`, Pareto, critérios de falsificação e recomendação `CONFIRM` / `DENY` / `REPROMPT`).
+- Apresente ao usuário o link do ADR gerado, o Plano Técnico emitido, os achados/invariantes de Red Team & Transcendência (`Chaos Matrix`), o parecer do **`frontier-staff-advisor`** e o resumo inicial do **`staff-mentor`**.
+- **PARE e aguarde o humano apenas confirmar (`proceed` / `sim`), negar (`não`) ou enviar outro prompt antes de avançar para a Fase 2.**
 
 ---
 
@@ -156,9 +157,10 @@ Execute a suíte de conformidade corporativa:
 
 ## 🔹 Fase 5: Entrega Corporativa (Gate 2 & Automação de PR)
 
-1. **🔴 GATE 2 (Confirmação Final + Staff Mentor Brief)**:
-   - Apresente o diff resumido, status de todos os testes, proposta de mensagem de commit semântico e o **Brief Automático `staff-mentor`** (adaptativo por risco: macete curto em `LOW`; 3 camadas — Analogia Leiga, Raio-X/Macetes e Defesa STAR + 2 Perguntas Venenosas + Pergunta Opcional de Banca Simulada — em `MEDIUM`/`HIGH`).
-   - Aguarde o `proceed` / `sim` (ou a resposta ao desafio de Banca Simulada) do usuário.
+1. **🔴 GATE 2 (Confirmação Final + Subagente `frontier-staff-advisor` + Staff Mentor Brief)**:
+   - Execute automaticamente o subagente **`frontier-staff-advisor`** (skill `o-que-voce-faria` + MCP `frontier_advise`) sobre os resultados reais do Pre-Flight (`pytest`, `ruff`, `mypy`, `secret_scanner`, `audit --wiring`) e do diff para emitir o parecer final (`CONFIRM` / `DENY`) com rollback e blast radius.
+   - Apresente o diff resumido, status de todos os testes, proposta de mensagem de commit semântico, o parecer do **`frontier-staff-advisor`** e o **Brief Automático `staff-mentor`** (adaptativo por risco).
+   - Aguarde o humano **confirmar (`proceed` / `sim`), negar (`não`) ou enviar outro prompt** (ou responder ao desafio de Banca Simulada).
 2. **Execução Automatizada via `pr_automator.py`**:
    - Uma vez aprovado no Gate 2, a automação executa o script oficial:
      ```powershell

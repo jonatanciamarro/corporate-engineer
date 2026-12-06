@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import sys
 
+from corporate_engineer.cli.commands.advisor import handle_gate_advise
 from corporate_engineer.cli.commands.evaluation import handle_eval_holdout
 from corporate_engineer.cli.commands.lora import handle_lora
 from corporate_engineer.cli.commands.mcp import handle_mcp
@@ -63,6 +64,7 @@ _DISPATCH_MAP = {
     "anticipate": handle_anticipate,
     "dialectic": handle_dialectic,
     "staff-brief": handle_staff_brief,
+    "gate-advise": handle_gate_advise,
     "eval-holdout": handle_eval_holdout,
 }
 

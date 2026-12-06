@@ -16,6 +16,7 @@ from corporate_engineer.orchestrator.adversarial import (
     ArchitectureTranscender,
 )
 from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
+from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
 from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
 from corporate_engineer.quality.doctor import (
@@ -45,6 +46,7 @@ __all__ = [
     "CapabilityWiringAuditor",
     "CorporateEngineerMCPServer",
     "EnvironmentDoctor",
+    "FrontierStaffAdvisorEngine",
     "ProactiveAnticipator",
     "QualityGateRunner",
     "RepoDatasetExtractor",

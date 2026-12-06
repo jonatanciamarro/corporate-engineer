@@ -8,6 +8,7 @@ from corporate_engineer.orchestrator.adversarial import (
     ArchitectureTranscender,
 )
 from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
+from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
 from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph, ExecutionGraph
 from corporate_engineer.orchestrator.hooks_runner import generate_pre_invocation_hook_output
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
@@ -19,6 +20,7 @@ __all__ = [
     "ArchitectureTranscender",
     "AutonomousEngineeringGraph",
     "ExecutionGraph",
+    "FrontierStaffAdvisorEngine",
     "ProactiveAnticipator",
     "StaffMentorEngine",
     "SwarmCoordinator",

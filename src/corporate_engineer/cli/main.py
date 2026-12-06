@@ -67,8 +67,32 @@ _DISPATCH_MAP = {
 }
 
 
+def _configure_utf8_streams() -> None:
+    """Force UTF-8 output so legacy Windows consoles never crash on emoji/box glyphs.
+
+    ``sys.stdout``/``sys.stderr`` may be bound to a legacy code page (for example
+    ``cp1252``) that cannot encode characters used across CLI reports, which
+    raises ``UnicodeEncodeError`` mid-print. Reconfigure them to UTF-8 with
+    ``errors="replace"`` when supported, leaving already-UTF-8 or non-reconfigurable
+    streams (``StringIO``, pytest captures) untouched.
+    """
+    for stream_name in ("stdout", "stderr"):
+        stream = getattr(sys, stream_name, None)
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        encoding = (getattr(stream, "encoding", None) or "").lower().replace("-", "")
+        if encoding == "utf8":
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            continue
+
+
 def main(argv: list[str] | None = None) -> int:
     """Main CLI entry point for corporate-engineer."""
+    _configure_utf8_streams()
     parser = build_parser()
     args = parser.parse_args(argv)
 

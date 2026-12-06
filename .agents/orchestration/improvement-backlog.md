@@ -924,7 +924,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0055: Plugin OpenCode como Raiz Adicional do Runtime Reachability Audit (Elimina Auto-Referência)
 
-- **Status**: `IMPLEMENTED` (Ref: `ADR-047 §4.1`, branch `main`; `RuntimeReachabilityAudit` une hooks despachados por `.agents/hooks.json` e por `.opencode/plugins/corp-pipeline/index.js`)
+- **Status**: `VERIFIED` (Ref: `ADR-047 §4.1`, `PR #57` — merge `dee7d02`; `RuntimeReachabilityAudit` une hooks despachados por `.agents/hooks.json` e por `.opencode/plugins/corp-pipeline/index.js`)
 - **Problema**: o audit tomava `hooks.json` como única raiz de hooks; como nenhum harness o consumia até o `ADR-047`, a prova de "código vivo" era auto-referente (um registro válido só se alguém o executa).
 - **Solução**: `_opencode_plugin_hook_names()` extrai os nomes despachados no plugin (regex `dispatch(<root>, "<hook>")`) e `_hook_roots()` usa a união com os do `hooks.json`. Hook vivo por qualquer um dos dois caminhos conta como `LIVE_HOOK`; hook sem nenhum despacho continua órfão.
 - **Componentes Afetados**: `quality/wiring_auditor.py` (`RuntimeReachabilityAudit.opencode_plugin_path`), `tests/test_runtime_reachability_audit.py`.

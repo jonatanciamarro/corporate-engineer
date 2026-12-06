@@ -1,6 +1,6 @@
 # ADR-047: Wiring Vivo no Harness OpenCode — Servidor MCP Configurado & Plugin Server-Part de Ciclo de Vida
 
-- **Status**: Accepted / Implemented
+- **Status**: Accepted / Implemented (merged `PR #57` / `dee7d02`)
 - **Data**: 2026-12-06
 - **Ticket / Melhoria**: Correção de defeito reportado pelo usuário ("todos os módulos devem funcionar automaticamente e não é isso que eu estou vendo acontecer")
 - **Autores**: Corp-Pipeline Master Orchestrator

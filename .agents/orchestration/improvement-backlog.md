@@ -943,12 +943,12 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ---
 
-### 🔹 IMP-0057: Comando Universal `/sysinit` & Wake-Up Real Multi-Harness
+### 🔹 IMP-0057: Comando Universal `/sysinit` & Wake-Up Real Multi-Harness (`ADR-050`)
 - **Categoria**: `ORCHESTRATION` | `AUTOMATION` | `CAPABILITY`
-- **Status**: `SAVED_NOT_APPROVED`
+- **Status**: `IMPLEMENTED` (Ref: `ADR-050`, `PR-CORP-057.md`, branch `feat/IMP-0057-universal-sysinit`)
 - **Data de Descoberta**: 2026-12-06
 - **Problema / Limitação Atual**: A inicialização do framework depende de hooks passivos específicos por harness (`.agents/hooks.json` para Antigravity, `.opencode/plugins/corp-pipeline/index.js` para OpenCode), que falham silenciosamente após reinícios do servidor ou são ignorados em outros harnesses (Claude Code, Codex, etc.). Além disso, `session_start.py` apenas extrai texto da tabela do `state.md` sem sondar se `.venv`, ONNX, hooks e servidor MCP estão realmente operacionais.
-- **Solução Proposta**: Criar o comando/workflow universal `/sysinit` (`.agents/workflows/sysinit.md` + subcomando CLI `sysinit` + tool MCP read-only `sysinit_probe`) que, com uma única invocação explícita no chat de qualquer harness, execute: (1) recuperação de `state.md`, branch e divergência com `origin/main`; (2) probe real do `EnvironmentDoctor` (`doctor --no-cache`); (3) verificação viva de handshake/tools do MCP e detecção de cache stale; (4) fast quality gate (`secret_scan` + `audit --wiring`); e (5) relatório honesto de prontidão (`READY` / `DEGRADED` / `NOT_WIRED_IN_HARNESS`).
+- **Solução Implementada**: `UniversalSysInitEngine` (`orchestrator/sysinit.py`) + DTOs `_FrozenDTO` (`SysInitProbeStatus`, `SysInitCheckResult`, `SysInitReport` em `models.py`) executando 6 sondas reais (`state_and_git`, `environment_doctor`, `onnx_nli_probe`, `mcp_stdio_handshake` com cleanup de árvore de processo em `finally` e detecção de cache stale, `fast_quality_gate`, `harness_adapters`); CLI `sysinit` (`cli/commands/sysinit.py`, `SAFE_LOCAL` `--fix` padrão), tool MCP read-only `sysinit_probe` (`fix=False`, `mutating=False`), domínio `sysinit` em `ContextAwarePromptRefiner`, exports `__all__`, e adaptadores `.agents/workflows/sysinit.md`, `.opencode/commands/sysinit.md`, `.claude/commands/sysinit.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` + atualização de `workflow-registry.md`/`capability-registry.md`/`tool-registry.md`.
 - **Componentes Afetados**: `.agents/workflows/sysinit.md`, `src/corporate_engineer/cli/commands/`, `src/corporate_engineer/mcp/server.py`, `src/corporate_engineer/quality/doctor.py`, `src/corporate_engineer/prompt/refiner.py`, `tests/`.
 - **Complexidade**: Média (M).
 
@@ -970,7 +970,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0059: Skill `o-que-voce-faria`, Subagente `frontier-staff-advisor` & Automação nos Gates 1 e 2 (ADR-049)
 - **Categoria**: `ORCHESTRATION` | `CAPABILITY` | `GOVERNANCE`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-049`, `PR-CORP-056.md`, branch `feat/IMP-0059-frontier-advisor-gates`)
+- **Status**: `VERIFIED` (Ref: `ADR-049`, `PR #59` — merge `31acccd`, `PR-CORP-056.md`, branch `feat/IMP-0059-frontier-advisor-gates`)
 - **Data de Descoberta**: 2026-12-06
 - **Solução Implementada**: Instalada skill `DAILY` `.agents/skills/o-que-voce-faria/` (`23 DAILY / 310 LIBRARY`), criado subagente `.agents/agents/frontier-staff-advisor.md`, implementado `FrontierStaffAdvisorEngine` (`orchestrator/frontier_advisor.py`) + DTOs `_FrozenDTO` em `models.py`, e acoplado automaticamente nos Gates 1 e 2 de `AutonomousEngineeringGraph`, `PreInvocation` (`ADV:`), `SwarmCoordinator`, MCP `frontier_advise`, CLI `gate-advise`, `ContextAwarePromptRefiner` e regras `corp-pipeline`.
 - **Evidências (2026-12-06)**: Pre-Flight `576/576 PASS`, Ruff `0` (`247`), Mypy `0` (`138`), `0` secrets, `audit --wiring` `59/59 PASS` + reachability `46` (`25 LIVE_HOOK + 13 LIVE_MCP + 8 OFFLINE_TOOL`).

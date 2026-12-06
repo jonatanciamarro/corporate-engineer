@@ -16,6 +16,7 @@ Repository-wide operating standards and instructions for AI agents working in `c
 
 ## Commands (Recommended in Virtual Environment `.venv`)
 
+- Universal Wake-Up (`/sysinit`): `.venv\Scripts\python -m corporate_engineer.cli sysinit --format markdown` (ou workflow `.agents/workflows/sysinit.md` / MCP `sysinit_probe`)
 - Run Tests: `.venv\Scripts\pytest` (or `pytest`)
 - Run Coverage: `.venv\Scripts\pytest --cov=src --cov-report=term-missing`
 - Lint: `.venv\Scripts\ruff check .`

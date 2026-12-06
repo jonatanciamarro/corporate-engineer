@@ -191,6 +191,22 @@ class ContextAwarePromptRefiner:
                 "src/corporate_engineer/orchestrator/frontier_advisor.py",
             ],
         },
+        "sysinit": {
+            "keywords": [
+                "/sysinit",
+                "sysinit",
+                "sysinit_probe",
+                "wake-up",
+                "wakeup",
+                "acorda",
+                "acordar",
+                "multi-harness",
+            ],
+            "modules": [
+                "src/corporate_engineer/orchestrator/sysinit.py",
+                "src/corporate_engineer/cli/commands/sysinit.py",
+            ],
+        },
         "telemetry": {
             "keywords": [
                 "telemetry",

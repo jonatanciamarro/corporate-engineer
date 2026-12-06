@@ -1171,5 +1171,56 @@ class GateHumanDecision(_FrozenDTO):
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
+class SysInitProbeStatus(str, Enum):
+    """Outcome status of a single UniversalSysInitEngine probe (IMP-0057 / ADR-050)."""
+
+    PASS = "PASS"
+    FIXED = "FIXED"
+    WARN = "WARN"
+    FAIL = "FAIL"
+    SKIPPED = "SKIPPED"
+
+
+class SysInitCheckResult(_FrozenDTO):
+    """Immutable evidence record for one /sysinit subsystem probe."""
+
+    probe_id: str = Field(description="Canonical probe identifier")
+    name: str = Field(description="Human-readable subsystem name")
+    status: SysInitProbeStatus = Field(description="Observed probe status")
+    duration_ms: float = Field(default=0.0, description="Measured wall-clock duration in ms")
+    detail: str = Field(default="", description="Concise factual diagnostic summary")
+    evidence: dict[str, Any] = Field(
+        default_factory=dict, description="Structured probe measurements"
+    )
+    remediation_action: str = Field(
+        default="", description="Concrete follow-up action when status is WARN or FAIL"
+    )
+
+
+class SysInitReport(_FrozenDTO):
+    """Consolidated multi-harness wake-up report produced by UniversalSysInitEngine."""
+
+    workspace_root: str
+    overall_status: str = "READY"  # READY | REMEDIATED | DEGRADED | BLOCKED
+    active_branch: str = ""
+    state_branch: str = ""
+    state_md_synced: bool = False
+    git_dirty_count: int = 0
+    ahead_behind: str = ""
+    doctor_report: EnvironmentDoctorReport | None = None
+    onnx_probe_engine: str = ""
+    onnx_probe_fallback: str = ""
+    mcp_handshake_ok: bool = False
+    mcp_tools_count: int = 0
+    expected_mcp_tools_count: int = 0
+    mcp_tool_names: list[str] = Field(default_factory=list)
+    harness_adapters_present: list[str] = Field(default_factory=list)
+    checks: list[SysInitCheckResult] = Field(default_factory=list)
+    auto_fixed_count: int = 0
+    pending_actions: list[str] = Field(default_factory=list)
+    duration_ms: float = 0.0
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
 AgentState.model_rebuild()
 AnticipationPlan.model_rebuild()

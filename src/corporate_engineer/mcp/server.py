@@ -38,6 +38,7 @@ from corporate_engineer.orchestrator.graph import (
 )
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine, format_report_payload
 from corporate_engineer.orchestrator.swarm import SwarmCoordinator
+from corporate_engineer.orchestrator.sysinit import UniversalSysInitEngine
 from corporate_engineer.quality.doctor import EnvironmentDoctor
 from corporate_engineer.quality.gate import QualityGateRunner
 from corporate_engineer.quality.mutation import scan_mutation_points
@@ -366,6 +367,24 @@ _TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
             },
         },
     ),
+    MCPServerToolSpec(
+        name="sysinit_probe",
+        description=(
+            "Run read-only multi-harness /sysinit wake-up probes (Git/state.md drift, "
+            "EnvironmentDoctor, ONNX NLI inference, MCP handshake, secret/wiring gate, "
+            "and harness adapters) without mutating host or .venv."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "workspace_path": {"type": "string", "default": "."},
+                "use_cache": {"type": "boolean", "default": True},
+                "skip_mcp_probe": {"type": "boolean", "default": False},
+                "timeout_seconds": {"type": "number", "default": 8.0},
+            },
+        },
+    ),
 )
 
 ToolHandler = Callable[[dict[str, Any]], dict[str, Any]]
@@ -459,6 +478,7 @@ class CorporateEngineerMCPServer:
             "skill_route": self._tool_skill_route,
             "active_learning_report": self._tool_active_learning_report,
             "eval_holdout": self._tool_eval_holdout,
+            "sysinit_probe": self._tool_sysinit_probe,
         }
         return {spec.name: (spec, handlers[spec.name]) for spec in _TOOL_SPECS}
 
@@ -1150,4 +1170,30 @@ class CorporateEngineerMCPServer:
             raise FileNotFoundError(f"Split not found inside the workspace: {split_path}")
 
         report = run_default_evaluation(split_path=resolved, workspace_root=self.workspace_root)
+        return report.model_dump()
+
+    def _tool_sysinit_probe(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Run UniversalSysInitEngine strictly in read-only mode (fix=False)."""
+        raw_workspace = args.get("workspace_path", ".")
+        safe_workspace = self._resolve_safe_path(
+            str(raw_workspace) if raw_workspace is not None else ".",
+            default_subpath=".",
+        )
+        use_cache = bool(args.get("use_cache", True))
+        skip_mcp_probe = bool(args.get("skip_mcp_probe", False))
+        try:
+            timeout_seconds = float(args.get("timeout_seconds", 8.0))
+        except (TypeError, ValueError):
+            timeout_seconds = 8.0
+
+        engine = UniversalSysInitEngine(
+            workspace_root=safe_workspace,
+            probe_timeout_seconds=timeout_seconds,
+        )
+        # Least-privilege MCP invariant: always force fix=False regardless of caller payload.
+        report = engine.run(
+            fix=False,
+            use_cache=use_cache,
+            skip_mcp_probe=skip_mcp_probe,
+        )
         return report.model_dump()

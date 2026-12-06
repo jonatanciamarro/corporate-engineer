@@ -13,6 +13,7 @@ from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph, Ex
 from corporate_engineer.orchestrator.hooks_runner import generate_pre_invocation_hook_output
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
 from corporate_engineer.orchestrator.swarm import SwarmCoordinator
+from corporate_engineer.orchestrator.sysinit import UniversalSysInitEngine
 
 __all__ = [
     "AdversarialLoopCoordinator",
@@ -24,5 +25,6 @@ __all__ = [
     "ProactiveAnticipator",
     "StaffMentorEngine",
     "SwarmCoordinator",
+    "UniversalSysInitEngine",
     "generate_pre_invocation_hook_output",
 ]

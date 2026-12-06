@@ -33,6 +33,7 @@ from corporate_engineer.cli.commands.rag import (
     handle_eval,
     handle_index,
 )
+from corporate_engineer.cli.commands.sysinit import handle_sysinit
 from corporate_engineer.cli.commands.system_one import (
     handle_benchmark,
     handle_dataset,
@@ -66,6 +67,7 @@ _DISPATCH_MAP = {
     "staff-brief": handle_staff_brief,
     "gate-advise": handle_gate_advise,
     "eval-holdout": handle_eval_holdout,
+    "sysinit": handle_sysinit,
 }
 
 

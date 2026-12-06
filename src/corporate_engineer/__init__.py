@@ -19,6 +19,7 @@ from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
 from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
 from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
+from corporate_engineer.orchestrator.sysinit import UniversalSysInitEngine
 from corporate_engineer.quality.doctor import (
     EnvironmentDoctor,
     register_windows_dll_directories,
@@ -52,6 +53,7 @@ __all__ = [
     "RepoDatasetExtractor",
     "StaffMentorEngine",
     "SurgicalTestRunner",
+    "UniversalSysInitEngine",
     "__version__",
     "emit_fallback_event",
     "generate_pr_url",

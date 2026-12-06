@@ -39,6 +39,7 @@ O framework disponibiliza comandos utilitários executáveis via Python:
 
 | Subcomando | Opções | Finalidade | Saídas Suportadas |
 |---|---|---|---|
+| `sysinit` | `--no-fix`, `--no-cache`, `--skip-mcp-probe`, `--timeout`, `--strict`, `--format [text\|json\|markdown]` | Executa wake-up multi-harness (`/sysinit`) com sondas reais de Git/`state.md`, `EnvironmentDoctor`, ONNX NLI, handshake MCP e fast gate. | Relatório `SysInitReport` (`READY` \| `REMEDIATED` \| `DEGRADED`) em texto, JSON ou Markdown. |
 | `audit` | `--strict`, `--format [text\|json]` | Executa auditoria Pre-Flight (Ruff, Mypy, Pytest, Secret Scanner) localmente. | Código de saída 0 (aprovação) ou 1 (reprovação); JSON estruturado. |
 | `index` | `<path>`, `--output <file>`, `--format [text\|json]` | Analisa a base de código com AST, extraindo classes, funções, herança e grafos de chamada. | Grafo semântico estruturado em JSON ou sumário textual. |
 | `dag` | `--show-phases`, `--checkpoints`, `--format [text\|json]` | Inspeciona a máquina de estados (FSM) do DAG, fases e checkpoints salvos. | Tabela FSM ou JSON com status dos checkpoints. |

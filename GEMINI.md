@@ -42,6 +42,7 @@ O **Corp-Pipeline** não é apenas um agente ou comando isolado: ele é a **cama
 | **Checagem Estática de Tipos** | `.venv\Scripts\mypy .` |
 | **Scanner de Segredos (Pre-Flight)**| `.venv\Scripts\python .agents/skills/corp-pipeline/scripts/secret_scanner.py .` |
 | **Detector de Stack** | `.venv\Scripts\python .agents/skills/corp-pipeline/scripts/stack_detector.py .` |
+| **Wake-Up Universal (`/sysinit`)** | `.venv\Scripts\python -m corporate_engineer.cli sysinit --format markdown` (`.agents/workflows/sysinit.md` / MCP `sysinit_probe`) |
 | **CLI do Framework** | `.venv\Scripts\python -m corporate_engineer.cli <subcomando>` |
 
 ---
@@ -54,7 +55,7 @@ O ecossistema está organizado e mapeado em registros canônicos:
 - `capability-registry.md`: Matriz de decisão de roteamento inteligente e catálogo unificado.
 - `agent-registry.md`: Subagentes especializados (`architect`, `planner`, `tdd-guide`, `code-reviewer`, `python-reviewer`, `security-reviewer`, `rag-pipeline-reviewer`, `build-error-resolver`, `refactor-cleaner`) e nativos.
 - `skills-registry.md`: 13 skills diárias (DAILY) e índice das 318 skills sob demanda (LIBRARY).
-- `workflow-registry.md`: 16 workflows operacionais determinísticos.
+- `workflow-registry.md`: 17 workflows operacionais determinísticos (incluindo `/sysinit`).
 - `tool-registry.md`: Ferramentas nativas do Antigravity, comandos CLI e scripts utilitários.
 - `integration-registry.md`: Clientes MCP stdio/SSE, plugins do marketplace e remote git.
 - `improvement-backlog.md`: Repositório de melhorias com separação estrita entre descobrir, recomendar, salvar e implementar.

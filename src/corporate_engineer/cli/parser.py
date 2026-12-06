@@ -33,6 +33,7 @@ from corporate_engineer.cli.commands.rag import (
     register_eval_parser,
     register_index_parser,
 )
+from corporate_engineer.cli.commands.sysinit import register_sysinit_parser
 from corporate_engineer.cli.commands.system_one import (
     register_benchmark_parser,
     register_dataset_parser,
@@ -74,5 +75,6 @@ def build_parser() -> argparse.ArgumentParser:
     register_staff_brief_parser(subparsers)
     register_gate_advise_parser(subparsers)
     register_eval_holdout_parser(subparsers)
+    register_sysinit_parser(subparsers)
 
     return parser

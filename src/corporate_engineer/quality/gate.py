@@ -82,14 +82,20 @@ class QualityGateRunner:
         self,
         command: str | list[str] = "pytest",
         timeout: float = DEFAULT_TEST_TIMEOUT_SECONDS,
+        marker: str | None = None,
     ) -> dict[str, Any]:
-        """Run automated test suite with timeout and security boundaries."""
+        """Run automated test suite with timeout and security boundaries.
+
+        IMP-0054 / ADR-046: ``marker`` (e.g. ``"not slow"``) scopes the suite tier.
+        """
         explicit = None if timeout == DEFAULT_TEST_TIMEOUT_SECONDS else timeout
         effective_timeout = resolve_test_timeout(explicit)
         if isinstance(command, str):
             cmd_list = shlex.split(command, posix=(os.name != "nt"))
         else:
             cmd_list = list(command)
+        if marker:
+            cmd_list += ["-m", marker]
 
         if cmd_list and cmd_list[0] == "pytest":
             venv_pytest = self.project_root / ".venv" / "Scripts" / "pytest.exe"

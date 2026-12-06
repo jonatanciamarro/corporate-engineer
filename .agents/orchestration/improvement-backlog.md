@@ -76,8 +76,9 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 | `IMP-0048` | `EnvironmentDoctor`, Auto-Remediação em Escopo Seguro (`msvc-runtime` / DLLs) & Política `Resolution-First` (ADR-041) | `RELIABILITY` / `AUTOMATION` | Média (M) | `VERIFIED` | `2026-12-01` |
 | `IMP-0049` | Sistema 1 Dual (`Cross-Encoder NLI` + `CausalLM` Target-Token Scoring) & Extrator de Dataset Real Anti-Leakage (ADR-042) | `EFFICIENCY` / `ARCHITECTURE` | Média (M) | `VERIFIED` | `2026-12-01` |
 | `IMP-0050` | Sistema 1 Onda 2 — Triagem Semântica de Falhas, Poda AST/MCP, Juiz Red Team NLI & Guarda `PreToolUse` | `QUALITY` / `SECURITY` | Média-Alta (M-L) | `VERIFIED` | `2026-12-01` |
-| `IMP-0051` | Sistema 1 Onda 3 — Roteamento de Skills (`DAILY`/`LIBRARY`), Filtro de Mutantes Equivalentes & Active Learning | `TRANSCENDENCE` / `EFFICIENCY` | Média (M) | `IMPLEMENTED` | `2026-12-01` |
+| `IMP-0051` | Sistema 1 Onda 3 — Roteamento de Skills (`DAILY`/`LIBRARY`), Filtro de Mutantes Equivalentes & Active Learning | `TRANSCENDENCE` / `EFFICIENCY` | Média (M) | `VERIFIED` | `2026-12-05` |
 | `IMP-0052` | Garantia de Ativação em Runtime (Zero Código de Prateleira: Auditoria AST de Hooks/MCP + Promoção de Módulos) | `ARCHITECTURE` / `GOVERNANCE` | Média-Alta (M-L) | `VERIFIED` | `2026-12-02` |
+| `IMP-0054` | Verificação Honesta — Red Team por Eixo com Evidência, Suíte em Tiers & Eval Harness Calibrado (ADR-046) | `GOVERNANCE` / `QUALITY` / `RELIABILITY` | Média-Alta (M-L) | `IMPLEMENTED` | `2026-12-04` |
 
 ---
 
@@ -881,7 +882,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0051: Sistema 1 Onda 3 — Roteamento de Skills (`DAILY`/`LIBRARY`), Filtro de Mutantes Equivalentes & Active Learning
 - **Categoria**: `TRANSCENDENCE` | `EFFICIENCY` | `QUALITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-045`, `PR-CORP-054`, branch `feat/IMP-0051-s1-wave3-skill-routing-and-active-learning`; 4 frentes + tools `skill_route`/`active_learning_report` + modos CLI)
+- **Status**: `VERIFIED` (Ref: `ADR-045`, `PR #52` — merge `bbd5287`, branch `feat/IMP-0051-s1-wave3-skill-routing-and-active-learning`; 4 frentes + tools `skill_route`/`active_learning_report` + modos CLI)
 - **Data**: `2026-12-01`
 - **Problema**: Seleção de skills em `.agents/skills/` vs `.agents/skills-library/`, ranqueamento de pontos de mutação úteis em `MutationTestingEngine`, pontuação semântica da Banca Simulada (`StaffMentorEngine`) e coleta de amostras com baixa confiança (`confidence < 0.65`) ainda não usam aprendizado incremental do Sistema 1.
 - **Solução Proposta**: Adicionar dataset e scoring Sistema 1 para roteamento top-k de skills, descarte de mutantes equivalentes, rubrica do `StaffMentorEngine` e loop de *active learning* via telemetria de baixa confiança.
@@ -903,3 +904,19 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Complexidade**: Média-Alta (M-L).
 - **Pré-Análise Dialética (2026-12-02)**: `dialectic` (`IMP-0052-RUNTIME-WIRING`, `HIGH`) -> `VERIFIED` (`confidence=0.98`, `CHAOS-001` baseline).
 - **Pendência para Retomada (Gate 1)**: ✅ Resolvida em `2026-12-03` — `IMP-0050` mergeado (`PR #50`, `d5f4804`) e destino dos módulos definido: 6 promovidos ao loop vivo (`orchestrator/{graph,swarm}`, `quality/{gate,mutation}`, `telemetry/tracer`, `mcp/hub` + `system_one/{dataset,repo_extractor}` via tools `pipeline_checkpoint`, `swarm_consensus`, `quality_gate`, `mutation_plan`, `hub_prune_tools`, `dataset_extract`) e 8-9 em `DEFAULT_OFFLINE_TOOL_ALLOWLIST` (`lora/*`, `system_one/{trainer,benchmark,outlines_engine}`, `mcp/client`, `quality/storage_cleaner`; `mcp/circuit_breaker` tornou-se vivo via hub).
+
+---
+
+### 🔹 IMP-0054: Verificação Honesta — Red Team por Eixo com Evidência, Suíte em Tiers & Eval Harness Calibrado (ADR-046)
+- **Categoria**: `GOVERNANCE` | `QUALITY` | `RELIABILITY`
+- **Status**: `IMPLEMENTED` (Ref: `ADR-046`, `PR-CORP-055`, [PR #53](https://github.com/jonatanciamarro/corporate-engineer/pull/53), branch `feat/IMP-0054-honest-verification-and-eval`; 3 frentes + tool `eval_holdout` + CLI `eval-holdout`)
+- **Data**: `2026-12-04`
+- **Problema / Limitação Atual**: (1) o Red Team atribuía `confidence_score=0.98` fixo no veredito `VERIFIED` e só atacava eixos cujo texto casasse regex — autocertificação do autor; (2) a suíte monolítica rodava a 5% do timeout de 300s no `pre-push` local, barrando pushes; (3) os claims de acurácia do Sistema 1 (70% vs 42.5%) vinham de avaliação ad-hoc de 40 amostras, sem baseline de maioria, ECE ou relatório reproduzível.
+- **Solução Proposta**:
+  1. **Red Team por eixo obrigatório**: veredito finito por `CONCURRENCY`/`FAULT_TOLERANCE`/`PRIVILEGE_MCP`/`NETWORK_TIMEOUTS`/`DATA_INTEGRITY` (`VULNERABLE`/`MITIGATED`/`NON_APPLICABLE`/`UNKNOWN`), confiança derivada da cobertura (`0.2 × eixos com veredito definitivo`), aviso `[SELF-CERTIFICATION RISK]` em cobertura fina, juiz independente injetável (`judge_engine`) e evidência objetiva via `dialectic --evidence-from-git`.
+  2. **Suíte em tiers**: marker `slow` aplicado por `tests/suite_tiers.py` aos 20 arquivos E2E/pipeline medidos; `QualityGateRunner.run_tests(marker=...)` + `audit --test-marker`; hook `pre-push` roda smoke (`-m "not slow"`) com `CORP_TEST_TIMEOUT=900`; CI ganha job espelho `slow-tier`.
+  3. **Eval harness calibrado**: `eval/holdout.py` com accuracy por engine, baseline majority sempre presente, ECE em 10 bins (`CalibrationBin`), split congelado com SHA-256, skip estruturado de ONNX quando não há pesos locais; CLI `eval-holdout [--engines ...] [--split ...]` persiste relatório em `data/evals/` (git-ignored) e tool MCP read-only `eval_holdout`.
+- **Componentes Afetados**: `orchestrator/adversarial.py`, `quality/gate.py`, `quality/git_hooks_installer.py`, `eval/holdout.py`, `cli/commands/evaluation.py`, `mcp/server.py`, `models.py`, `prompt/refiner.py`, `tests/{suite_tiers,conftest}.py`, `tests/test_{imp0054_honest_verification,holdout,evaluation}.py`, `.github/workflows/ci.yml`, `pyproject.toml`.
+- **Complexidade**: Média-Alta (M-L).
+- **Evidências (2026-12-06)**: smoke `348 passed in 85.33s`; suíte completa `547/547 PASS`; Ruff `0` (236 arquivos), Mypy `0` (132 arquivos), secrets `0`, `audit --wiring` + reachability estrito PASS (`45` módulos: `24 LIVE_HOOK` + `13 LIVE_MCP` + `8 OFFLINE_TOOL`); eval no split congelado (40 casos): ONNX `42.5%` (ECE `0.608`) vs majority `30.0%` vs heurístico `20.0%`.
+- **Pendência para Retomada**: review/merge do [PR #53](https://github.com/jonatanciamarro/corporate-engineer/pull/53); split ampliado do `RepoDatasetExtractor(max_commits=2000)` permanece opcional (o corpus versionado `all/train/val` já é parametrizável via `--split`), assim como denylist `CLI_ONLY` para módulos novos.

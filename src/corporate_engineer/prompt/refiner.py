@@ -56,6 +56,21 @@ class ContextAwarePromptRefiner:
                 "src/corporate_engineer/system_one/active_learning.py",
             ],
         },
+        "evaluation": {
+            "keywords": [
+                "eval",
+                "holdout",
+                "ece",
+                "calibração",
+                "calibration",
+                "eval-holdout",
+                "baseline",
+            ],
+            "modules": [
+                "src/corporate_engineer/eval/holdout.py",
+                "src/corporate_engineer/eval/scorecard.py",
+            ],
+        },
         "orchestrator": {
             "keywords": [
                 "dag",

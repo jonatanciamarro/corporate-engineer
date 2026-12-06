@@ -13,6 +13,8 @@ from pathlib import Path
 PRE_COMMIT_SCRIPT = """#!/usr/bin/env sh
 # Corp-Pipeline Git Hook: pre-commit
 # Enforces Zero-Secret Guard, Ruff Linting and Surgical Quality Checks
+# Windows: force UTF-8 so emoji/status output never fails under cp1252 consoles.
+export PYTHONIOENCODING=utf-8
 
 echo "🔒 [CORP-PIPELINE PRE-COMMIT] Running Zero-Secret Scanner..."
 if [ -f ".venv/Scripts/python" ]; then
@@ -50,9 +52,12 @@ exit 0
 
 PRE_PUSH_SCRIPT = """#!/usr/bin/env sh
 # Corp-Pipeline Git Hook: pre-push
-# Enforces Strict Pre-Flight Audit before code is pushed to remote origin
+# Enforces Strict Pre-Flight Audit (smoke tier) before code is pushed to remote origin
+# IMP-0054 / ADR-046: smoke tier (-m "not slow") with explicit timeout budget.
+# Windows: force UTF-8 so emoji/status output never fails under cp1252 consoles.
+export PYTHONIOENCODING=utf-8
 
-echo "🚀 [CORP-PIPELINE PRE-PUSH] Running Strict Pre-Flight Audit..."
+echo "🚀 [CORP-PIPELINE PRE-PUSH] Running Strict Pre-Flight Audit (smoke tier)..."
 if [ -f ".venv/Scripts/python" ]; then
     PYTHON_CMD=".venv/Scripts/python"
 elif [ -f ".venv/bin/python" ]; then
@@ -61,7 +66,7 @@ else
     PYTHON_CMD="python"
 fi
 
-$PYTHON_CMD -m corporate_engineer.cli audit --strict
+CORP_TEST_TIMEOUT=900 $PYTHON_CMD -m corporate_engineer.cli audit --strict --test-marker "not slow"
 if [ $? -ne 0 ]; then
     echo "❌ [PRE-PUSH REJECTED] Pre-Flight Audit failed! Fix all errors before pushing."
     exit 1

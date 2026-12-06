@@ -42,3 +42,27 @@ jobs:
       - name: 4. Automated Tests & Regressions (Pytest)
         run: |
           pytest tests/ -v
+
+  slow-tier:
+    name: Slow Tier (E2E/Pipeline, IMP-0054)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff mypy pytest-cov
+          pip install -e ".[dev,test]"
+
+      - name: Slow Tier Tests (E2E/Pipeline)
+        run: |
+          pytest tests/ -m slow -v

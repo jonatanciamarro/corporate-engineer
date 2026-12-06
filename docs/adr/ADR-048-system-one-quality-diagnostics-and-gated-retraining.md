@@ -1,6 +1,6 @@
 # ADR-048: Qualidade do Sistema 1 — Diagnóstico Instrumentado (AUC/Matriz/Brier), Alinhamento Treino×Avaliação & Retreino Condicionado
 
-- **Status**: Accepted / Implemented (Fases A+B; Gate 1 aprovado pelo usuário em 2026-12-06)
+- **Status**: Accepted / Implemented (Fases A+B; Gate 1 aprovado pelo usuário em 2026-12-06; merged `PR #58` / `533b589`)
 - **Data**: 2026-12-06
 - **Ticket / Melhoria**: candidato `IMP-0056` (registro no backlog após aprovação)
 - **Autores**: Corp-Pipeline Master Orchestrator

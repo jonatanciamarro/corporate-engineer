@@ -11,7 +11,7 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `main` | 🟢 Sincronizada com `origin/main` (`dee7d02`, pós-merge `PR #57` — ADR-047 + `IMP-0055` + hardening UTF-8; antes `PR #54`/`#55`/`#56`); branch `feat/ADR-047-opencode-live-wiring` mergeada e removida localmente |
+| **Branch Ativa** | `main` | 🟢 Sincronizada com `origin/main` (`533b589`, pós-merge `PR #58` — `IMP-0056`/`ADR-048`; antes `PR #57` ADR-047 e `PR #54`/`#55`/`#56`); branches de feature removeadas local e remotamente; working tree limpo |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Recuperado em 2026-12-06: base 3.11.9 reinstalada via instalador oficial (`python-3.11.9-amd64.exe`) em `%LOCALAPPDATA%\Programs\Python\Python311` + `pip 24.0` via `ensurepip`, `uv 0.13.0` extraído em `%LOCALAPPDATA%\uv`; `PATH` de usuário (`Python311`, `Scripts`, `uv`) e `PYTHONIOENCODING=utf-8` configurados; `.venv` reaproveitado e deps reconciliadas via `uv pip install -e ".[dev,onnx]" ruff mypy`, `onnxruntime 1.32.0` carregando via `msvc-runtime` + `os.add_dll_directory` (`doctor` HEALTHY: 5/5 PASS) |
 | **Armazenamento Total** | 🟢 **70.4 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.15.0`) |
 | **Testes (Pytest + Hypothesis)** | 🟢 **560/560 PASS** | `300.52s` via `.venv\Scripts\python.exe -m pytest -q` na `main` pós-merge `PR #57` (560 = 552 + 4 wiring OpenCode + 1 resolução ONNX + 2 raiz do plugin no reachability + 1 UTF-8 do scanner; smoke tier `361 passed` em `102.91s`) |
@@ -29,7 +29,7 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-### Onda Ativa 🔄 — `IMP-0056` / `ADR-048` (Qualidade do Sistema 1 — Diagnóstico Instrumentado, Alinhamento Treino×Avaliação & Retreino Condicionado) — **IMPLEMENTED (Fases A+B; calibração pendente de aprovação)**:
+### Onda Concluída ✅ — `IMP-0056` / `ADR-048` (Qualidade do Sistema 1 — Diagnóstico Instrumentado, Alinhamento Treino×Avaliação & Retreino Condicionado) — **VERIFIED (MERGED `PR #58` / `533b589`; Fases A+B)**:
 - **Fase A (`models.py`, `eval/holdout.py`)**: `EngineEvalStats` ganhou `tp/fp/tn/fn`, `roc_auc`, `brier_score` e `orientation_warning` (disparado quando `AUC < 0.5`); `EvalReport.excluded_non_applicable`. No holdout original o ONNX marcou **AUC 0.304** (sinal invertido, `tp/fp/tn/fn = 7/17/15/1`) e a heurística 0.447.
 - **Fase B (causa-raiz)**: o `test.jsonl` é multi-tarefa (20 risco + 10 commit + 10 roteamento) e o harness pontuava todos com a pergunta binária de risco (teto 50%). `run_default_evaluation` agora só avalia casos respondíveis. Números honestos no holdout: **ONNX 85% (17/20, AUC 0.969, ECE 0.596)** vs maioria 60% vs heurística 40%; validação AUC 0.942 / 95.2%.
 - **TDD**: `tests/test_holdout.py` (matriz/AUC/Brier, sinal invertido, exclusão de alvos não-aplicáveis e caos concorrente 8 threads — `CHAOS-001`/`VULN-001` do Red Team).
@@ -164,7 +164,8 @@
 11. `[x]` ~~`ADR-047` + `IMP-0055` + hardening UTF-8 do `secret_scanner.py` (disparo vivo no OpenCode, plugin como raiz do reachability)~~ — **VERIFIED** (`PR #57` / `dee7d02`).
 12. `[ ]` **Próxima onda: qualidade do Sistema 1** ([improvement-backlog.md](.agents/orchestration/improvement-backlog.md)) — no split congelado de 40 casos o ONNX faz `42.5%` vs `30.0%` da maioria (o selo de `70%` do `ADR-042` não se reproduz). Planejar via `plan_v2` + ADR: split maior, retreino com `data/active_learning/` ou revisão do artefato `models/model_int8.onnx`.
 13. `[ ]` `IMP-0053` (cliente LLM tipado do provedor Coarena, auto-wired nos 6 elos) — proposta no backlog aguardando aprovação (Invariante 6).
-14. `[ ]` Higiene menor: `gh auth login` (o `gh` 2.106.1 está instalado em `%LOCALAPPDATA%\gh\bin` e no `PATH` do usuário, mas sem auth persistente) e hardening UTF-8 dos demais scripts standalone de `.agents/skills/corp-pipeline/scripts/`.
+14. `[ ]` **Retomar aqui:** calibração do Sistema 1 (`ADR-048 §7`) — ECE `0.596` com AUC `0.969`; avaliar Platt/isotônica na validação (artefato versionado) e eventual threshold calibrado. Mudança de semântica viva exige aprovação explícita.
+15. `[ ]` Higiene menor: `gh auth login` (o `gh` 2.106.1 está instalado em `%LOCALAPPDATA%\gh\bin` e no `PATH` do usuário, mas sem auth persistente) e hardening UTF-8 dos demais scripts standalone de `.agents/skills/corp-pipeline/scripts/`.
 
 ---
 
@@ -174,6 +175,7 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2026-12-06T06:10:00-03:00` | Corp-Pipeline Master Orchestrator (Pós-Merge `PR #58`) | Turnover pós-merge: `main` fast-forward para `533b589` (`IMP-0056`/`ADR-048`), branch `feat/IMP-0056-system-one-quality` removida local e remotamente; onda promovida a `VERIFIED`, `IMP-0056` → `VERIFIED` no backlog, `ADR-048` marcado com o merge. Verificação local na `main`: `doctor` HEALTHY (5/5) e `audit --wiring` PASS. Próxima sessão: calibração do Sistema 1 (ECE `0.596`) aguardando aprovação. |
 | `2026-12-06T05:25:00-03:00` | Corp-Pipeline Master Orchestrator (`IMP-0056` / `ADR-048`) | Fases A+B da onda de qualidade do Sistema 1: diagnóstico instrumentado no eval (matriz de confusão, AUC, Brier, alerta de sinal invertido) e descoberta da causa-raiz do `42.5%` — o holdout multi-tarefa era pontuado inteiro com a pergunta binária de risco. Correção no harness (avalia só casos respondíveis + `excluded_non_applicable`). Resultado honesto: ONNX `85%` (AUC `0.969`, ECE `0.596`) vs maioria `60%` vs heurística `40%`. TDD em `tests/test_holdout.py`; `plan_v2` + `dialectic` (VULN-001 concorrência, confidence 0.2) + `staff_brief` executados no Gate 1 (aprovado A+B). Calibração pendente de aprovação. |
 | `2026-12-06T04:33:00-03:00` | Corp-Pipeline Master Orchestrator (Pós-Merge `PR #57`) | Turnover pós-merge: `main` fast-forward para `dee7d02` (ADR-047 + `IMP-0055` + hardening UTF-8 do scanner), branch `feat/ADR-047-opencode-live-wiring` removida localmente; onda ADR-047 promovida a `VERIFIED`, `IMP-0055` → `VERIFIED` no backlog, `ADR-047` marcado com o merge. Smoke tier na `main` reexecutado após o merge. |
 | `2026-12-06T03:05:00-03:00` | Corp-Pipeline Master Orchestrator (Hardening UTF-8) | `secret_scanner.py` standalone quebrava em console cp1252 (sem `PYTHONIOENCODING=utf-8`): o banner com emoji levantava `UnicodeEncodeError`. Adicionado `_configure_utf8_streams()` (mesmo padrão de `cli/main.py`: reconfigure para UTF-8 com `errors="replace"` só quando necessário). TDD: `test_corp_pipeline_script_secret_scanner_survives_legacy_cp1252_console` (RED→GREEN), 21/21 no arquivo, Ruff limpo. |

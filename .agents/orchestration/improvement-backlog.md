@@ -933,7 +933,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0056: Qualidade do Sistema 1 - Diagnóstico Instrumentado (AUC/Matriz/Brier), Alinhamento Treino×Avaliação & Retreino Condicionado (ADR-048)
 
-- **Status**: `IMPLEMENTED` (Ref: `ADR-048`, [PLAN-IMP-0056](docs/plans/PLAN-IMP-0056-system-one-quality.md); Fases A+B aprovadas no Gate 1)
+- **Status**: `VERIFIED` (Ref: `ADR-048`, `PR #58` — merge `533b589`; [PLAN-IMP-0056](docs/plans/PLAN-IMP-0056-system-one-quality.md); Fases A+B aprovadas no Gate 1)
 - **Problema**: o ONNX, motor padrão de decisão rápida do framework, marcava `42.5%` no holdout (`ADR-042` não reproduzia 70%), com confiança anti-correlacionada (bin `[0,0.1)` com 82% de acerto).
 - **Solução**: `EngineEvalStats` ganhou `tp/fp/tn/fn`, `roc_auc`, `brier_score` e `orientation_warning` (AUC<0.5); `EvalReport.excluded_non_applicable`; `run_default_evaluation` avalia risk engines e o baseline só em casos respondíveis (`target in {None, risk_assessment}`). Causa-raiz: o holdout era multi-tarefa e o harness pontuava casos de commit/roteamento com a pergunta binária de risco (teto teórico 50%).
 - **Componentes Afetados**: `models.py` (`EngineEvalStats`, `EvalReport`), `eval/holdout.py`, `tests/test_holdout.py`.

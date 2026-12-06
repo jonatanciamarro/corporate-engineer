@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import logging
 import re
+import subprocess
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from corporate_engineer.models import (
@@ -342,60 +344,132 @@ def _validate_hardening(
 
 
 class AdversarialRedTeam:
-    """Phase 1.5 and Phase 1.7: Attacks plans and re-verifies transcended architectures."""
+    """Phase 1.5 and Phase 1.7: Attacks plans and re-verifies transcended architectures.
+
+    IMP-0054 / ADR-046: every threat axis always receives a finite verdict
+    (VULNERABLE / MITIGATED / NON_APPLICABLE / UNKNOWN) and confidence is derived
+    from axis coverage — the historical fixed ``0.98`` self-certification is gone.
+    """
 
     # Defaults at class level keep subclasses that bypass __init__() (test doubles,
     # injected collaborators) working without the Wave 2 semantic-judge attributes.
     router: Any | None = None
     enable_semantic_judge: bool = False
+    judge_engine: Any | None = None
 
     def __init__(
         self,
         router: Any | None = None,
         enable_semantic_judge: bool = False,
+        judge_engine: Any | None = None,
     ) -> None:
         self.router = router
         self.enable_semantic_judge = enable_semantic_judge
+        self.judge_engine = judge_engine
+
+    @staticmethod
+    def _rule_for_category(category: RedTeamThreatCategory) -> dict[str, Any] | None:
+        """Return the heuristic threat rule for a mandatory axis, if defined."""
+        for rule in _THREAT_RULES:
+            if rule["category"] == category:
+                return rule
+        return None
+
+    def _judge_axis(
+        self, plan_text: str, rule: dict[str, Any], combined_text: str
+    ) -> tuple[str, list[str]]:
+        """Decide VULNERABLE vs MITIGATED for a matched axis; return (verdict, sources)."""
+        sources: list[str] = []
+        if self.judge_engine is not None:
+            try:
+                judgment = self.judge_engine.decide_noul(
+                    state=f"CATEGORIA: {rule['category'].value}\nPLANO:\n{plan_text[:1200]}",
+                    hypothesis=(
+                        f"A vulnerabilidade '{rule['title']}' ({rule['category'].value}) "
+                        "permanece sem mitigação real no plano."
+                    ),
+                    instructions="Avalie se o texto descreve risco real não mitigado (True) ou controle já aplicado (False).",
+                )
+                if not judgment.decision and judgment.probability >= 0.7:
+                    return "MITIGATED", [f"judge_engine={judgment.engine_name}"]
+            except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
+                logger.debug("Independent judge fallback to VULNERABLE: %s", exc)
+            return "VULNERABLE", sources
+        if self.enable_semantic_judge and self.router is not None:
+            try:
+                judge = self.router.judge_red_team_finding(
+                    plan_text=plan_text,
+                    category=rule["category"].value,
+                    title=rule["title"],
+                )
+                if not judge.decision:
+                    return "MITIGATED", [f"router_judge={judge.engine_name}"]
+            except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
+                logger.debug("Semantic Red Team judge fallback: %s", exc)
+        return "VULNERABLE", sources
 
     def attack(
-        self, plan_id: str, plan_text: str, context: dict[str, Any] | None = None
+        self,
+        plan_id: str,
+        plan_text: str,
+        context: dict[str, Any] | None = None,
+        evidence: dict[str, str] | None = None,
     ) -> RedTeamAttackReport:
-        """Execute Phase 1.5 adversarial attack across 5 threat axes."""
+        """Execute Phase 1.5 adversarial attack with mandatory per-axis verdicts."""
         vulnerabilities: list[RedTeamVulnerability] = []
         combined_text = plan_text.lower() + (f" {str(context).lower()}" if context else "")
-        semantic_active = self.enable_semantic_judge and self.router is not None
-        for rule in _THREAT_RULES:
-            if any(re.search(p, combined_text) for p in rule["patterns"]):
-                if semantic_active and self.router is not None:
-                    try:
-                        judge = self.router.judge_red_team_finding(
-                            plan_text=plan_text,
-                            category=rule["category"].value,
+        evidence = evidence or {}
+        axes_report: dict[str, str] = {}
+        axes_unknown: list[str] = []
+        evidence_sources: list[str] = []
+
+        for category in RedTeamThreatCategory:
+            rule = self._rule_for_category(category)
+            matched = rule is not None and any(
+                re.search(pattern, combined_text) for pattern in rule["patterns"]
+            )
+            if matched and rule is not None:
+                verdict, judge_sources = self._judge_axis(plan_text, rule, combined_text)
+                evidence_sources.extend(judge_sources)
+                if verdict == "VULNERABLE":
+                    vulnerabilities.append(
+                        RedTeamVulnerability(
+                            id=f"VULN-{len(vulnerabilities) + 1:03d}",
+                            category=rule["category"],
+                            severity=rule["severity"],
                             title=rule["title"],
+                            description=rule["description"],
+                            attack_vector=rule["attack_vector"],
+                            target_component=rule["target_component"],
                         )
-                        if not judge.decision:
-                            continue
-                    except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
-                        logger.debug("Semantic Red Team judge fallback: %s", exc)
-                vulnerabilities.append(
-                    RedTeamVulnerability(
-                        id=f"VULN-{len(vulnerabilities) + 1:03d}",
-                        category=rule["category"],
-                        severity=rule["severity"],
-                        title=rule["title"],
-                        description=rule["description"],
-                        attack_vector=rule["attack_vector"],
-                        target_component=rule["target_component"],
                     )
-                )
+                axes_report[category.value] = verdict
+                continue
+
+            justification = evidence.get(category.value)
+            if justification:
+                axes_report[category.value] = "NON_APPLICABLE"
+                evidence_sources.append(f"{category.value}: {justification}")
+            else:
+                axes_report[category.value] = "UNKNOWN"
+                axes_unknown.append(category.value)
+
+        axes_unknown = sorted(axes_unknown)
         highest = _compute_highest_severity(vulnerabilities)
         is_blocked = _is_blocking_severity(highest)
-        mode_tag = "hybrid-fast-guard+nli" if semantic_active else "heuristic-pattern-matcher"
+        definitive = sum(1 for verdict in axes_report.values() if verdict != "UNKNOWN")
+        mode_tag = (
+            "hybrid-fast-guard+nli" if self.enable_semantic_judge else "heuristic-pattern-matcher"
+        )
+        judge_note = (
+            f" Juízes/Evidências: {'; '.join(evidence_sources)}." if evidence_sources else ""
+        )
         narrative = (
-            f"[analysis_mode={mode_tag}] O Red Team identificou "
+            f"[analysis_mode={mode_tag}|coverage={definitive}/5] O Red Team identificou "
             f"{len(vulnerabilities)} vulnerabilidades conceituais no plano {plan_id}. "
             f"Severidade máxima: {highest.value}. "
-            f"Bloqueio de avanço para implementação: {'SIM' if is_blocked else 'NÃO'}."
+            f"Bloqueio de avanço para implementação: {'SIM' if is_blocked else 'NÃO'}. "
+            f"Eixos UNKNOWN (sem veredito definitivo): {len(axes_unknown)}.{judge_note}"
         )
         return RedTeamAttackReport(
             plan_id=plan_id,
@@ -404,6 +478,9 @@ class AdversarialRedTeam:
             highest_severity=highest,
             attack_narrative=narrative,
             is_blocked=is_blocked,
+            axes_report=axes_report,
+            axes_unknown=axes_unknown,
+            evidence_sources=evidence_sources,
         )
 
     def re_verify(
@@ -429,6 +506,12 @@ class AdversarialRedTeam:
         is_blocked = _is_blocking_severity(highest)
         narrative = self._build_reverify_narrative(transcendence_plan, ctx, highest, is_blocked)
 
+        # IMP-0054 / ADR-046: re-verification inherits the per-axis coverage decided in
+        # Phase 1.5 — confidence is computed over the same axes it verified.
+        inherited_axes = attack_report.axes_report if attack_report is not None else {}
+        inherited_unknown = attack_report.axes_unknown if attack_report is not None else []
+        inherited_sources = attack_report.evidence_sources if attack_report is not None else []
+
         return RedTeamAttackReport(
             plan_id=transcendence_plan.plan_id,
             total_vulnerabilities=len(ctx.residual_vulns),
@@ -436,6 +519,9 @@ class AdversarialRedTeam:
             highest_severity=highest,
             attack_narrative=narrative,
             is_blocked=is_blocked,
+            axes_report=inherited_axes,
+            axes_unknown=inherited_unknown,
+            evidence_sources=inherited_sources,
         )
 
     @staticmethod
@@ -717,8 +803,14 @@ class AdversarialLoopCoordinator:
         context: dict[str, Any] | None = None,
         risk_level: str = "MEDIUM",
         force_attack: bool = False,
+        evidence: dict[str, str] | None = None,
     ) -> DialecticalLoopResult:
-        """Run the full 3-phase dialectical loop or evaluate fast-path bypass."""
+        """Run the full 3-phase dialectical loop or evaluate fast-path bypass.
+
+        IMP-0054 / ADR-046: ``confidence_score`` is derived from the per-axis
+        coverage of the final re-verification (0.2 per definitive axis) — the
+        historical hardcoded ``0.98`` self-certification is gone.
+        """
         start_time = time.perf_counter()
 
         # Fast-Path Bypass evaluation
@@ -726,22 +818,40 @@ class AdversarialLoopCoordinator:
             return self._build_bypass_result(plan_id, start_time)
 
         # Phase 1.5: Adversarial Red Team Attack
-        attack_report = self.red_team.attack(plan_id=plan_id, plan_text=plan_text, context=context)
+        attack_report = self.red_team.attack(
+            plan_id=plan_id, plan_text=plan_text, context=context, evidence=evidence
+        )
         transcendence_plan, re_attack, iterations_completed = self._run_hardening_rounds(
             plan_id, plan_text, attack_report
         )
 
+        definitive_axes = sum(
+            1 for verdict in re_attack.axes_report.values() if verdict != "UNKNOWN"
+        )
+        coverage_ratio = round(0.2 * definitive_axes, 2)
         status = (
             RedTeamVerdictStatus.VERIFIED
             if not re_attack.is_blocked
             else RedTeamVerdictStatus.HARDEN_REQUIRED
         )
+        if status == RedTeamVerdictStatus.VERIFIED and coverage_ratio < 0.4:
+            # IMP-0054 / ADR-046: a VERIFIED seal over thin coverage is self-certification —
+            # keep the seal only alongside an explicit, machine-readable warning.
+            re_attack = re_attack.model_copy(
+                update={
+                    "attack_narrative": (
+                        f"{re_attack.attack_narrative} "
+                        "[SELF-CERTIFICATION RISK: cobertura de eixos "
+                        f"{definitive_axes}/5 — trate o selo como autocertificação do autor.]"
+                    )
+                }
+            )
         verdict = AdversarialVerdict(
             status=status,
             iterations_completed=iterations_completed,
             unresolved_vulnerabilities=[v.id for v in re_attack.vulnerabilities],
             chaos_matrix=self.red_team.generate_chaos_matrix(transcendence_plan),
-            confidence_score=0.98 if status == RedTeamVerdictStatus.VERIFIED else 0.5,
+            confidence_score=coverage_ratio,
         )
         return DialecticalLoopResult(
             plan_id=plan_id,
@@ -818,6 +928,9 @@ class AdversarialLoopCoordinator:
             highest_severity=highest,
             attack_narrative=f"Refinamento dialético (Rodada 2): {re_attack.attack_narrative}",
             is_blocked=_is_blocking_severity(highest),
+            axes_report=re_attack.axes_report or initial_attack.axes_report,
+            axes_unknown=re_attack.axes_unknown or initial_attack.axes_unknown,
+            evidence_sources=re_attack.evidence_sources or initial_attack.evidence_sources,
         )
 
     def _is_bypass_eligible(self, plan_text: str, risk_level: str) -> bool:
@@ -826,3 +939,62 @@ class AdversarialLoopCoordinator:
             return True
         text_lower = plan_text.strip().lower()
         return text_lower.startswith(("pytest", "git status", "ruff", "mypy"))
+
+
+def collect_git_evidence(workspace_root: str | Path) -> dict[str, str]:
+    """Collect objective git evidence justifying NON_APPLICABLE axes (IMP-0054 / ADR-046).
+
+    An axis is only justified as NON_APPLICABLE when the working tree proves it is out
+    of scope (e.g. no MCP module touched); touched-scope axes stay absent so the attack
+    keeps them UNKNOWN (honest uncertainty) instead of self-certified safety.
+    """
+    root = Path(workspace_root).resolve()
+    evidence: dict[str, str] = {"provenance": "git status --porcelain"}
+    files: list[str] = []
+    try:
+        proc = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        if proc.returncode == 0:
+            files = [line[3:].strip() for line in proc.stdout.splitlines() if len(line) > 3]
+    except (OSError, subprocess.SubprocessError) as exc:
+        logger.debug("Git evidence collection failed: %s", exc)
+        evidence["provenance"] = f"git status failed: {type(exc).__name__}"
+
+    if not files:
+        for category in RedTeamThreatCategory:
+            evidence[category.value] = (
+                "Nenhum arquivo modificado no working tree; eixo fora do escopo do diff."
+            )
+        return evidence
+
+    scope_note = f"({len(files)} arquivos tocados)"
+    if not any("mcp" in name.lower() for name in files):
+        evidence["PRIVILEGE_MCP"] = f"Nenhum módulo MCP tocado pelo diff {scope_note}."
+    if not any(
+        re.search(r"(thread|async|concurrent|worker|pool)", name, re.IGNORECASE) for name in files
+    ):
+        evidence["CONCURRENCY"] = (
+            f"Nenhum arquivo de concorrência (threading/async/worker) tocado {scope_note}."
+        )
+    if not any(
+        re.search(r"(client|http|socket|subprocess|timeout|sse)", name, re.IGNORECASE)
+        for name in files
+    ):
+        evidence["NETWORK_TIMEOUTS"] = (
+            f"Nenhuma superfície de rede/subprocesso tocada {scope_note}."
+        )
+    if not any(
+        re.search(r"(storage|cache|persist|database|repo|dataset|jsonl)", name, re.IGNORECASE)
+        for name in files
+    ):
+        evidence["DATA_INTEGRITY"] = (
+            f"Nenhuma superfície de persistência/dados tocada {scope_note}."
+        )
+    evidence["provenance"] = f"git status --porcelain {scope_note}: {'; '.join(files[:20])}"
+    return evidence

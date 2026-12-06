@@ -185,6 +185,11 @@ def register_dialectic_parser(subparsers: Any) -> argparse.ArgumentParser:
         help="Target risk level (default: MEDIUM)",
     )
     dialectic_parser.add_argument(
+        "--evidence-from-git",
+        action="store_true",
+        help="Collect objective git working-tree evidence to justify NON_APPLICABLE axes (IMP-0054)",
+    )
+    dialectic_parser.add_argument(
         "--output",
         "-o",
         default=None,
@@ -540,14 +545,21 @@ def handle_anticipate(args: argparse.Namespace) -> int:
 
 def handle_dialectic(args: argparse.Namespace) -> int:
     from corporate_engineer.models import RedTeamVerdictStatus
-    from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
+    from corporate_engineer.orchestrator.adversarial import (
+        AdversarialLoopCoordinator,
+        collect_git_evidence,
+    )
 
     coord = AdversarialLoopCoordinator()
+    evidence = (
+        collect_git_evidence(Path.cwd()) if getattr(args, "evidence_from_git", False) else None
+    )
     res = coord.run_dialectical_loop(
         plan_id="CLI-DIALECTIC",
         plan_text=args.prompt,
         risk_level=getattr(args, "risk_level", "MEDIUM"),
         force_attack=getattr(args, "force_attack", False),
+        evidence=evidence,
     )
 
     fmt = getattr(args, "format", "text")

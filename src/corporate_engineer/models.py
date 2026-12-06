@@ -337,6 +337,51 @@ class RepoExtractionReport(_FrozenDTO):
     warnings: list[str] = Field(default_factory=list)
 
 
+class EvalCase(_FrozenDTO):
+    """Single holdout evaluation case loaded from a JSONL split (IMP-0054)."""
+
+    instruction: str = Field(default="", description="Task instruction")
+    case_input: str = Field(default="", alias="input", description="Case input state")
+    expected_output: str = Field(default="", alias="output", description="Expected output label")
+    task_type: str = Field(default="noul", description="Decision task type")
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class CalibrationBin(_FrozenDTO):
+    """Confidence calibration bin for reliability diagrams (IMP-0054)."""
+
+    lower: float = Field(description="Bin lower bound (inclusive)")
+    upper: float = Field(description="Bin upper bound (exclusive, last bin inclusive)")
+    confidence_mean: float = Field(description="Mean declared confidence inside the bin")
+    accuracy: float = Field(description="Observed accuracy inside the bin")
+    count: int = Field(description="Number of cases inside the bin")
+
+
+class EngineEvalStats(_FrozenDTO):
+    """Per-engine evaluation statistics over a frozen split (IMP-0054)."""
+
+    accuracy: float = Field(default=0.0, description="Overall accuracy [0, 1]")
+    ece: float = Field(default=0.0, description="Expected calibration error [0, 1]")
+    predicted: int = Field(default=0, description="Cases evaluated")
+    correct: int = Field(default=0, description="Cases predicted correctly")
+    calibration: list[CalibrationBin] = Field(default_factory=list)
+
+
+class EvalReport(_FrozenDTO):
+    """Reproducible holdout evaluation report over a frozen split (IMP-0054 / ADR-046)."""
+
+    total_cases: int = Field(default=0, description="Cases loaded from the split")
+    engines: dict[str, EngineEvalStats] = Field(
+        default_factory=dict, description="Per-engine statistics (incl. majority_baseline)"
+    )
+    skipped_engines: dict[str, str] = Field(
+        default_factory=dict, description="Engines not evaluated, with structured reasons"
+    )
+    split_path: str = Field(default="", description="Frozen split file path")
+    split_sha256: str = Field(default="", description="SHA-256 of the split contents")
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
 class FailureActionDecision(_FrozenDTO):
     action: str  # retry | rollback | dispatch_agent
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
@@ -694,6 +739,17 @@ class RedTeamAttackReport(_FrozenDTO):
     attack_narrative: str = Field(default="", description="Consolidated red team assessment")
     is_blocked: bool = Field(
         default=False, description="True if CRITICAL or HIGH severity flaws block execution"
+    )
+    # IMP-0054 / ADR-046: mandatory per-axis verdicts and evidence provenance.
+    axes_report: dict[str, str] = Field(
+        default_factory=dict,
+        description="Per-axis verdict: VULNERABLE | MITIGATED | NON_APPLICABLE | UNKNOWN",
+    )
+    axes_unknown: list[str] = Field(
+        default_factory=list, description="Axes without a definitive verdict (lowers confidence)"
+    )
+    evidence_sources: list[str] = Field(
+        default_factory=list, description="Objective evidence sources backing NON_APPLICABLE axes"
     )
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 

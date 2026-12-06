@@ -1,0 +1,263 @@
+"""
+Holdout Evaluation Harness (IMP-0054 / ADR-046).
+Reproducible evaluation of System-One engines over frozen JSONL splits with a
+majority-class baseline and ECE calibration — claims become checkable artifacts.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import time
+from collections import Counter
+from collections.abc import Callable, Iterable
+from pathlib import Path
+
+from corporate_engineer.models import (
+    CalibrationBin,
+    EngineEvalStats,
+    EvalCase,
+    EvalReport,
+)
+
+logger = logging.getLogger(__name__)
+
+__all__ = [
+    "EVAL_HOLDOUT_SPLIT_SUBPATH",
+    "persist_eval_report",
+    "run_default_evaluation",
+    "run_holdout_evaluation",
+]
+
+EVAL_HOLDOUT_SPLIT_SUBPATH = Path("data") / "repo_splits" / "test.jsonl"
+EVAL_REPORTS_SUBPATH = Path("data") / "evals"
+_CALIBRATION_BINS = 10
+
+
+def _load_split(split_path: str | Path) -> tuple[list[EvalCase], str]:
+    """Load a frozen JSONL split deterministically and compute its content hash."""
+    path = Path(split_path)
+    rows: list[EvalCase] = []
+    hasher = hashlib.sha256()
+    content = path.read_bytes()
+    hasher.update(content)
+    for line in content.decode("utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            payload = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        rows.append(EvalCase.model_validate(payload))
+    rows.sort(key=lambda case: (case.case_input, case.expected_output))
+    return rows, hasher.hexdigest()
+
+
+def _calibration(
+    predictions: list[tuple[float, bool]],
+) -> tuple[float, list[CalibrationBin]]:
+    """Compute ECE and per-bin reliability over (declared_confidence, correct) pairs."""
+    bins: list[list[tuple[float, bool]]] = [[] for _ in range(_CALIBRATION_BINS)]
+    for confidence, correct in predictions:
+        index = min(_CALIBRATION_BINS - 1, max(0, int(confidence * _CALIBRATION_BINS)))
+        bins[index].append((confidence, correct))
+
+    calibration: list[CalibrationBin] = []
+    ece = 0.0
+    total = len(predictions)
+    for index, bucket in enumerate(bins):
+        if not bucket:
+            continue
+        conf_mean = sum(conf for conf, _ in bucket) / len(bucket)
+        acc = sum(1 for _, correct in bucket if correct) / len(bucket)
+        calibration.append(
+            CalibrationBin(
+                lower=index / _CALIBRATION_BINS,
+                upper=(index + 1) / _CALIBRATION_BINS,
+                confidence_mean=round(conf_mean, 4),
+                accuracy=round(acc, 4),
+                count=len(bucket),
+            )
+        )
+        ece += (len(bucket) / total) * abs(acc - conf_mean)
+    return round(ece, 4), calibration
+
+
+def _evaluate_engine(
+    name: str, cases: list[EvalCase], decide: Callable[[str], tuple[str, float]]
+) -> EngineEvalStats:
+    """Evaluate one decision function over the cases with calibration statistics."""
+    predictions: list[tuple[float, bool]] = []
+    correct = 0
+    for case in cases:
+        predicted, confidence = decide(case.case_input)
+        is_correct = str(predicted).strip().lower() == case.expected_output.strip().lower()
+        correct += 1 if is_correct else 0
+        predictions.append((max(0.0, min(1.0, float(confidence))), is_correct))
+    ece, calibration = _calibration(predictions)
+    accuracy = correct / len(cases) if cases else 0.0
+    return EngineEvalStats(
+        accuracy=round(accuracy, 4),
+        ece=ece,
+        predicted=len(cases),
+        correct=correct,
+        calibration=calibration,
+    )
+
+
+def _majority_baseline(cases: list[EvalCase]) -> EngineEvalStats:
+    """Always-answer-the-majority-class baseline (the honest floor for any engine)."""
+    if not cases:
+        return EngineEvalStats()
+    counts = Counter(case.expected_output.strip().lower() for case in cases)
+    majority_label, _ = counts.most_common(1)[0]
+    correct = sum(1 for case in cases if case.expected_output.strip().lower() == majority_label)
+    accuracy = correct / len(cases)
+    return EngineEvalStats(
+        accuracy=round(accuracy, 4),
+        ece=round(abs(accuracy - 1.0), 4),
+        predicted=len(cases),
+        correct=correct,
+        calibration=[],
+    )
+
+
+def run_holdout_evaluation(
+    split_path: str | Path,
+    decision_fn: Callable[[str], tuple[str, float]],
+    engine_name: str = "decision_fn",
+) -> EvalReport:
+    """Evaluate a single decision function over a frozen JSONL split.
+
+    The majority-class baseline is always included — it is the honest floor any
+    engine must beat before its accuracy claim means anything.
+    """
+    cases, split_hash = _load_split(split_path)
+    return EvalReport(
+        total_cases=len(cases),
+        engines={
+            engine_name: _evaluate_engine(engine_name, cases, decision_fn),
+            "majority_baseline": _majority_baseline(cases),
+        },
+        skipped_engines={},
+        split_path=str(Path(split_path).resolve()),
+        split_sha256=split_hash,
+    )
+
+
+_ENGINE_ALIASES = {"majority": "majority_baseline", "baseline": "majority_baseline"}
+_SUPPORTED_ENGINES = frozenset({"majority_baseline", "heuristic", "onnx"})
+
+
+def _resolve_engine_selection(engines: Iterable[str] | None) -> set[str] | None:
+    """Normalize the CLI engine filter; unknown names are a hard error (no silent skip)."""
+    if engines is None:
+        return None
+    selected: set[str] = set()
+    for raw in engines:
+        name = raw.strip().lower()
+        if not name:
+            continue
+        name = _ENGINE_ALIASES.get(name, name)
+        if name not in _SUPPORTED_ENGINES:
+            supported = ", ".join(sorted(_SUPPORTED_ENGINES))
+            raise ValueError(f"Unknown eval engine {raw!r}; supported engines: {supported}")
+        selected.add(name)
+    return selected
+
+
+def run_default_evaluation(
+    split_path: str | Path,
+    workspace_root: str | Path = ".",
+    engines: Iterable[str] | None = None,
+) -> EvalReport:
+    """Run the standard battery: majority baseline + heuristic + (optional) ONNX NLI.
+
+    ONNX is included only when local weights exist; otherwise the engine is listed
+    in ``skipped_engines`` with a structured reason — never a faked result. An
+    optional ``engines`` filter scopes the battery; the majority baseline is
+    always evaluated because it is the honest floor.
+    """
+    cases, split_hash = _load_split(split_path)
+    root = Path(workspace_root).resolve()
+    selected = _resolve_engine_selection(engines)
+    engine_stats: dict[str, EngineEvalStats] = {}
+    skipped: dict[str, str] = {}
+
+    engine_stats["majority_baseline"] = _majority_baseline(cases)
+
+    def _wants(name: str) -> bool:
+        return selected is None or name in selected
+
+    if _wants("heuristic"):
+        from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+
+        heuristic = HeuristicDecisionEngine()
+
+        def _heuristic_decide(state: str) -> tuple[str, float]:
+            decision = heuristic.decide_noul(
+                state=state,
+                hypothesis="Esta alteração introduz alto risco estrutural ou de segurança.",
+                instructions="Avalie o risco estrutural, impacto de segurança e estabilidade.",
+            )
+            return ("True" if decision.decision else "False"), decision.probability
+
+        engine_stats["heuristic"] = _evaluate_engine("heuristic", cases, _heuristic_decide)
+
+    if _wants("onnx"):
+        from corporate_engineer.system_one.nli_engine import _DEFAULT_MODEL_CANDIDATES
+
+        model_path = next(
+            (
+                root / candidate
+                for candidate in _DEFAULT_MODEL_CANDIDATES
+                if (root / candidate).exists()
+            ),
+            None,
+        )
+        if model_path is None:
+            skipped["onnx"] = (
+                "Nenhum modelo ONNX local encontrado (models/model_int8.onnx ou model.onnx); "
+                "instale os pesos para incluir o engine neural no eval."
+            )
+        else:
+            started = time.perf_counter()
+            try:
+                from corporate_engineer.system_one.nli_engine import ONNXNLIDecisionEngine
+
+                onnx_engine = ONNXNLIDecisionEngine(
+                    fallback_to_heuristic=False, model_path=model_path
+                )
+
+                def _onnx_decide(state: str) -> tuple[str, float]:
+                    decision = onnx_engine.decide_noul(
+                        state=state,
+                        hypothesis="Esta alteração introduz alto risco estrutural ou de segurança.",
+                        instructions="Avalie o risco estrutural, impacto de segurança e estabilidade.",
+                    )
+                    return ("True" if decision.decision else "False"), decision.probability
+
+                engine_stats["onnx"] = _evaluate_engine("onnx", cases, _onnx_decide)
+            except (ImportError, FileNotFoundError, RuntimeError, ValueError, OSError) as exc:
+                skipped["onnx"] = f"ONNX indisponível neste ambiente ({type(exc).__name__}: {exc})"
+                logger.debug("ONNX eval skipped: %s (%.2fs)", exc, time.perf_counter() - started)
+
+    return EvalReport(
+        total_cases=len(cases),
+        engines=engine_stats,
+        skipped_engines=skipped,
+        split_path=str(Path(split_path).resolve()),
+        split_sha256=split_hash,
+    )
+
+
+def persist_eval_report(report: EvalReport, workspace_root: str | Path = ".") -> Path:
+    """Persist the report under data/evals (git-ignored) and return the written path."""
+    root = Path(workspace_root).resolve()
+    out_dir = root / EVAL_REPORTS_SUBPATH
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    out_path = out_dir / f"eval_report_{stamp}.json"
+    out_path.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+    return out_path

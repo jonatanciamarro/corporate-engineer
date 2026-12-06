@@ -328,6 +328,20 @@ _TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
             },
         },
     ),
+    MCPServerToolSpec(
+        name="eval_holdout",
+        description=(
+            "Run the reproducible holdout evaluation (accuracy, majority baseline, "
+            "ECE calibration) over the frozen split (read-only)."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "split": {"type": "string", "default": "data/repo_splits/test.jsonl"},
+            },
+        },
+    ),
 )
 
 ToolHandler = Callable[[dict[str, Any]], dict[str, Any]]
@@ -419,6 +433,7 @@ class CorporateEngineerMCPServer:
             "dataset_extract": self._tool_dataset_extract,
             "skill_route": self._tool_skill_route,
             "active_learning_report": self._tool_active_learning_report,
+            "eval_holdout": self._tool_eval_holdout,
         }
         return {spec.name: (spec, handlers[spec.name]) for spec in _TOOL_SPECS}
 
@@ -1057,3 +1072,16 @@ class CorporateEngineerMCPServer:
             except json.JSONDecodeError:
                 continue
         return list(reversed(recent))
+
+    def _tool_eval_holdout(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Run the reproducible holdout evaluation battery (read-only)."""
+        from corporate_engineer.eval.holdout import run_default_evaluation
+
+        raw_split = args.get("split", "data/repo_splits/test.jsonl")
+        split_path = str(raw_split).strip() or "data/repo_splits/test.jsonl"
+        resolved = self._resolve_safe_path(split_path)
+        if not resolved.is_file():
+            raise FileNotFoundError(f"Split not found inside the workspace: {split_path}")
+
+        report = run_default_evaluation(split_path=resolved, workspace_root=self.workspace_root)
+        return report.model_dump()

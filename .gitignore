@@ -65,6 +65,7 @@ models/*.onnx_data
 models/*.zip
 models/tokenizer.json
 data/active_learning/
+data/evals/
 models/system_one_lora/
 
 

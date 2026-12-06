@@ -57,6 +57,9 @@ corporate-engineer = "corporate_engineer.cli:main"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+markers = [
+    "slow: measured E2E/pipeline tests (nested pytest subprocesses) excluded from the pre-push smoke tier (IMP-0054/ADR-046)",
+]
 
 [tool.ruff]
 line-length = 100

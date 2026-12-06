@@ -1,0 +1,95 @@
+"""
+Holdout Evaluation CLI command (IMP-0054 / ADR-046).
+Runs the reproducible System-One evaluation harness over a frozen JSONL split.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+from typing import Any
+
+
+def register_eval_holdout_parser(subparsers: Any) -> argparse.ArgumentParser:
+    """Register parser for `eval-holdout` command (IMP-0054 / ADR-046)."""
+    eval_holdout_parser = subparsers.add_parser(
+        "eval-holdout",
+        help="Reproducible holdout evaluation: accuracy, majority baseline and ECE calibration (IMP-0054)",
+    )
+    eval_holdout_parser.add_argument(
+        "--split",
+        default="data/repo_splits/test.jsonl",
+        help="Frozen JSONL split path (default: data/repo_splits/test.jsonl)",
+    )
+    eval_holdout_parser.add_argument(
+        "--workspace",
+        default=".",
+        help="Workspace root used to locate local ONNX weights (default: cwd)",
+    )
+    eval_holdout_parser.add_argument(
+        "--engines",
+        default=None,
+        help=(
+            "Comma-separated engine filter (heuristic,onnx,majority). "
+            "Default: run every available engine; majority baseline is always included."
+        ),
+    )
+    eval_holdout_parser.add_argument(
+        "--format",
+        choices=["text", "json"],
+        default="text",
+        help="Output format (default: text)",
+    )
+    return eval_holdout_parser
+
+
+def handle_eval_holdout(args: argparse.Namespace) -> int:
+    """Run the default evaluation battery, persist the report and print the summary."""
+    from corporate_engineer.eval.holdout import persist_eval_report, run_default_evaluation
+
+    workspace = Path(args.workspace).resolve()
+    raw_engines = getattr(args, "engines", None)
+    engine_filter = (
+        [name for name in raw_engines.split(",") if name.strip()] if raw_engines else None
+    )
+    report = run_default_evaluation(
+        split_path=Path(args.split),
+        workspace_root=workspace,
+        engines=engine_filter,
+    )
+
+    persisted: Path | None = None
+    try:
+        persisted = persist_eval_report(report, workspace_root=workspace)
+    except OSError as exc:
+        print(f"[EVAL] Falha ao persistir relatório em data/evals: {exc}", file=sys.stderr)
+
+    if args.format == "json":
+        print(report.model_dump_json(indent=2))
+        if persisted is not None:
+            print(f"[EVAL] Relatório persistido em {persisted}", file=sys.stderr)
+        return 0
+
+    lines = [
+        f"\n{'=' * 64}",
+        "📊 SYSTEM-ONE HOLDOUT EVALUATION (IMP-0054 / ADR-046)",
+        f"{'=' * 64}",
+        f"📦 Split             : {report.split_path}",
+        f"🔒 SHA-256           : {report.split_sha256[:16]}...",
+        f"🧮 Casos             : {report.total_cases}",
+    ]
+    for name, stats in sorted(report.engines.items()):
+        lines.append(
+            f"📈 {name:<20}: accuracy={stats.accuracy:.2%} ece={stats.ece:.3f} ({stats.correct}/{stats.predicted})"
+        )
+    for name, reason in sorted(report.skipped_engines.items()):
+        lines.append(f"⏭️  {name:<20}: SKIPPED — {reason}")
+    if persisted is not None:
+        lines.append(f"💾 Relatório         : {persisted}")
+    lines.append("=" * 64)
+    print("\n".join(lines))
+    return 0
+
+
+__all__ = ["handle_eval_holdout", "register_eval_holdout_parser"]

@@ -38,6 +38,11 @@ def register_audit_parser(subparsers: Any) -> argparse.ArgumentParser:
     audit_parser.add_argument(
         "--max-mutants", type=int, default=10, help="Maximum number of mutants to test"
     )
+    audit_parser.add_argument(
+        "--test-marker",
+        default=None,
+        help="Pytest -m marker expression scoping the strict test tier (e.g. 'not slow') (IMP-0054)",
+    )
     return audit_parser
 
 
@@ -177,7 +182,10 @@ def handle_audit(args: argparse.Namespace) -> int:
     test_res: dict[str, Any] | None = None
     strict_passed = True
     if args.strict:
-        test_res = runner.run_tests(timeout=resolve_test_timeout(default_timeout=300.0))
+        test_res = runner.run_tests(
+            timeout=resolve_test_timeout(default_timeout=300.0),
+            marker=getattr(args, "test_marker", None),
+        )
         strict_passed = bool(test_res.get("passed", False))
 
     mutation_report = None

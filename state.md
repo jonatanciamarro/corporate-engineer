@@ -14,7 +14,7 @@
 | **Branch Ativa** | `main` | 🟢 Sincronizada com `origin/main` (`dee7d02`, pós-merge `PR #57` — ADR-047 + `IMP-0055` + hardening UTF-8; antes `PR #54`/`#55`/`#56`); branch `feat/ADR-047-opencode-live-wiring` mergeada e removida localmente |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Recuperado em 2026-12-06: base 3.11.9 reinstalada via instalador oficial (`python-3.11.9-amd64.exe`) em `%LOCALAPPDATA%\Programs\Python\Python311` + `pip 24.0` via `ensurepip`, `uv 0.13.0` extraído em `%LOCALAPPDATA%\uv`; `PATH` de usuário (`Python311`, `Scripts`, `uv`) e `PYTHONIOENCODING=utf-8` configurados; `.venv` reaproveitado e deps reconciliadas via `uv pip install -e ".[dev,onnx]" ruff mypy`, `onnxruntime 1.32.0` carregando via `msvc-runtime` + `os.add_dll_directory` (`doctor` HEALTHY: 5/5 PASS) |
 | **Armazenamento Total** | 🟢 **70.4 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.15.0`) |
-| **Testes (Pytest + Hypothesis)** | 🟢 **557/557 PASS** | `300.86s` via `.venv\Scripts\python.exe -m pytest -q` (re-verificado em 2026-12-06: 557 = 552 + 4 testes de wiring OpenCode + 1 de resolução ONNX; smoke tier `358 passed` em `81.75s`) |
+| **Testes (Pytest + Hypothesis)** | 🟢 **560/560 PASS** | `300.52s` via `.venv\Scripts\python.exe -m pytest -q` na `main` pós-merge `PR #57` (560 = 552 + 4 wiring OpenCode + 1 resolução ONNX + 2 raiz do plugin no reachability + 1 UTF-8 do scanner; smoke tier `361 passed` em `102.91s`) |
 | **Linter & Formatação (Ruff)** | 🟢 **0 Erros** | `ruff check .` + `ruff format --check .` limpos (237 arquivos formatados — re-verificado 2026-12-06) |
 | **Tipagem Estática (Mypy)** | 🟢 **0 Erros** | 133 arquivos fonte validados estritamente (re-verificado 2026-12-06) |
 | **Scanner de Segredos** | 🟢 **0 Vazamentos** | Validado por `.agents/skills/corp-pipeline/scripts/secret_scanner.py` e `CanonicalSecretScanner` |
@@ -153,8 +153,12 @@
 6. `[x]` ~~Implementar `IMP-0048` / `ADR-041` (`EnvironmentDoctor`, auto-reparo `SAFE_LOCAL` com `msvc-runtime` na `.venv` e regra `Resolution-First`)~~ — **VERIFIED** (`PR #47` / `71eed4c`).
 7. `[x]` ~~Implementar `IMP-0049` / `ADR-042` (Onda 1 do Sistema 1: Dual `NLI + CausalLM`, `RepoDatasetExtractor` anti-leakage e follow-up de alinhamento `70%` holdout)~~ — **VERIFIED** (`PR #48` `a168335` + [PR-CORP-051](docs/pull_requests/PR-CORP-051.md)).
 8. `[x]` ~~Ondas 2 e 3 (`IMP-0050` / [PR-CORP-052](docs/pull_requests/PR-CORP-052.md) e `IMP-0052` / [PR-CORP-053](docs/pull_requests/PR-CORP-053.md))~~ — **VERIFIED** (mergeadas como `PR #50` `d5f4804` e `PR #51` `08a6ba8`).
-9. `[ ]` Abrir o PR da **Onda 4 (`IMP-0051`)** — [PR-CORP-054](docs/pull_requests/PR-CORP-054.md) — a partir da branch `feat/IMP-0051-s1-wave3-skill-routing-and-active-learning` (Gate 2 aprovado, Pre-Flight `524/524`); após merge, promover `IMP-0051` para `VERIFIED`.
-10. `[ ]` Planejar a próxima onda de melhorias ([improvement-backlog.md](.agents/orchestration/improvement-backlog.md)) — backlog canônico sem itens `SAVED_NOT_APPROVED` pendentes após o merge da Onda 4; candidatos: curadoria contínua `agent-sort` (22 DAILY / 310 LIBRARY) e retreino do Sistema 1 com o acúmulo de `data/active_learning/`.
+9. `[x]` ~~Onda 4 (`IMP-0051`)~~ — **VERIFIED** (mergeada como `PR #52` `bbd5287`; [PR-CORP-054](docs/pull_requests/PR-CORP-054.md)).
+10. `[x]` ~~`IMP-0054` / `ADR-046` (verificação honesta, tiers, eval harness)~~ — **VERIFIED** (`PR #53` + follow-ups `PR #54`/`#55`).
+11. `[x]` ~~`ADR-047` + `IMP-0055` + hardening UTF-8 do `secret_scanner.py` (disparo vivo no OpenCode, plugin como raiz do reachability)~~ — **VERIFIED** (`PR #57` / `dee7d02`).
+12. `[ ]` **Próxima onda: qualidade do Sistema 1** ([improvement-backlog.md](.agents/orchestration/improvement-backlog.md)) — no split congelado de 40 casos o ONNX faz `42.5%` vs `30.0%` da maioria (o selo de `70%` do `ADR-042` não se reproduz). Planejar via `plan_v2` + ADR: split maior, retreino com `data/active_learning/` ou revisão do artefato `models/model_int8.onnx`.
+13. `[ ]` `IMP-0053` (cliente LLM tipado do provedor Coarena, auto-wired nos 6 elos) — proposta no backlog aguardando aprovação (Invariante 6).
+14. `[ ]` Higiene menor: `gh auth login` (o `gh` 2.106.1 está instalado em `%LOCALAPPDATA%\gh\bin` e no `PATH` do usuário, mas sem auth persistente) e hardening UTF-8 dos demais scripts standalone de `.agents/skills/corp-pipeline/scripts/`.
 
 ---
 

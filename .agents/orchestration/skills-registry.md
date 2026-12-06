@@ -1,13 +1,13 @@
 # Registro de Skills do Ecossistema (`skills-registry.md`)
 
 > **Catálogo Curado de Conhecimento e Procedimentos Reutilizáveis (`IMP-0041` / `ADR-035`)**  
-> *Separação estrita entre 22 skills `DAILY` ativas em `.agents/skills/` e 310 skills `LIBRARY` sob demanda em `.agents/skills-library/`.*
+> *Separação estrita entre 23 skills `DAILY` ativas em `.agents/skills/` e 310 skills `LIBRARY` sob demanda em `.agents/skills-library/`.*
 
 ---
 
 ## 1. Skills de Operação Diária (DAILY Core Skills — `.agents/skills/`)
 
-Estas 22 skills foram selecionadas e perfiladas por evidência do repositório (`agent-sort` + workflows ativos) especificamente para o stack Python 3.11 / Pydantic v2 / TDD / Segurança / MCP / AST / Corp-Pipeline do `corporate-engineer`:
+Estas 23 skills foram selecionadas e perfiladas por evidência do repositório (`agent-sort` + workflows ativos) especificamente para o stack Python 3.11 / Pydantic v2 / TDD / Segurança / MCP / AST / Corp-Pipeline do `corporate-engineer`:
 
 | Skill | Status | Finalidade Operacional | Gatilho / Invocação | Localização |
 |---|---|---|---|---|
@@ -33,6 +33,7 @@ Estas 22 skills foram selecionadas e perfiladas por evidência do repositório (
 | `architecture-decision-records` | `AVAILABLE` | Padronização formal de ADRs em `docs/adr/ADR-<NUM>-<slug>.md`. | Governança | [.agents/skills/architecture-decision-records](../skills/architecture-decision-records/SKILL.md) |
 | `content-hash-cache-pattern` | `AVAILABLE` | Padrão de cache incremental baseado em hash SHA-256 utilizado pelo `CachedASTCodebaseIndexer`. | Módulo RAG/AST | [.agents/skills/content-hash-cache-pattern](../skills/content-hash-cache-pattern/SKILL.md) |
 | `staff-mentor` | `AVAILABLE` | Mentoria adaptativa Senior/Staff (analogia leiga, raio-X/macetes, defesa STAR + Banca Simulada). | Automático (`PreInvocation` / Gate 1-2) | [.agents/skills/staff-mentor](../skills/staff-mentor/SKILL.md) |
+| `o-que-voce-faria` | `AVAILABLE` | Decisão arquitetural Staff+ × PhD em IA de fronteira (Escada de Agência 0–4, Pareto, falsificação, eval-first). | Automático (`frontier-staff-advisor` nos Gates 1 e 2) | [.agents/skills/o-que-voce-faria](../skills/o-que-voce-faria/SKILL.md) |
 
 ---
 
@@ -58,5 +59,5 @@ O repositório preserva **310 skills adicionais** sob demanda em [`.agents/skill
 
 ## 3. Diretriz de Progressive Disclosure & Economia de Contexto
 
-- Somente as **22 skills `DAILY`** residem em `.agents/skills/` para carregamento imediato.
+- Somente as **23 skills `DAILY`** residem em `.agents/skills/` para carregamento imediato.
 - Qualquer skill `LIBRARY` pode ser consultada sob demanda diretamente em `.agents/skills-library/<nome-da-skill>/SKILL.md` ou promovida via `agent-sort` caso o stack do projeto se expanda.

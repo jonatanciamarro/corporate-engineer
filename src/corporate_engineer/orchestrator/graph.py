@@ -15,6 +15,9 @@ from corporate_engineer.models import (
     AgentState,
     CodeDiff,
     DialecticalLoopResult,
+    GateAdvisoryReport,
+    GateHumanDecision,
+    HumanGateAction,
     NodeExecutionResult,
     RedTeamAttackReport,
     RedTeamVerdictStatus,
@@ -24,6 +27,7 @@ from corporate_engineer.models import (
     TraceReport,
     TranscendencePlan,
 )
+from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
 from corporate_engineer.telemetry.tracer import AgentTracer
 
 PIPELINE_PHASES: tuple[str, ...] = (
@@ -293,6 +297,105 @@ class AutonomousEngineeringGraph:
             )
             return self.state
 
+    def step_gate_1(
+        self,
+        *,
+        topic: str | None = None,
+        risk_level: str = "MEDIUM",
+        target_files: list[str] | None = None,
+        adversarial_verdict: AdversarialVerdict | None = None,
+    ) -> GateAdvisoryReport:
+        """Execute automatic Frontier Staff Advisor Gate 1 assessment (post-REVERIFY, pre-TDD)."""
+        with self.tracer.span("dag.gate.1.advisory", attributes={"gate": "GATE_1"}):
+            advisor = FrontierStaffAdvisorEngine(workspace_root=self.workspace_path)
+            report = advisor.advise_gate_1(
+                ticket_id=self.task.ticket_id,
+                topic=topic or self.task.description,
+                risk_level=risk_level,
+                target_files=target_files,
+                adversarial_verdict=adversarial_verdict or self.state.adversarial_verdict,
+                plan_text=self.state.plan or "",
+            )
+            contracts = {**self.state.contracts, "gate_1_advisory": report.model_dump()}
+            self.state = self.state.model_copy(
+                update={
+                    "gate_1_advisory": report,
+                    "contracts": contracts,
+                }
+            )
+            return report
+
+    def step_gate_2(
+        self,
+        *,
+        topic: str | None = None,
+        audit_passed: bool = True,
+        risk_level: str = "MEDIUM",
+        target_files: list[str] | None = None,
+        test_summary: str = "",
+        secret_scan_passed: bool = True,
+        wiring_passed: bool = True,
+    ) -> GateAdvisoryReport:
+        """Execute automatic Frontier Staff Advisor Gate 2 assessment (post-AUDIT, pre-DELIVER)."""
+        with self.tracer.span("dag.gate.2.advisory", attributes={"gate": "GATE_2"}):
+            advisor = FrontierStaffAdvisorEngine(workspace_root=self.workspace_path)
+            report = advisor.advise_gate_2(
+                ticket_id=self.task.ticket_id,
+                topic=topic or self.task.description,
+                audit_passed=audit_passed,
+                risk_level=risk_level,
+                target_files=target_files,
+                test_summary=test_summary,
+                secret_scan_passed=secret_scan_passed,
+                wiring_passed=wiring_passed,
+                code_changes_count=len(self.state.code_changes),
+            )
+            contracts = {**self.state.contracts, "gate_2_advisory": report.model_dump()}
+            self.state = self.state.model_copy(
+                update={
+                    "gate_2_advisory": report,
+                    "contracts": contracts,
+                }
+            )
+            return report
+
+    def _evaluate_gate_handler(
+        self,
+        advisory: GateAdvisoryReport,
+        gate_handler: Callable[[GateAdvisoryReport], GateHumanDecision] | None,
+        warnings: list[str],
+    ) -> GateHumanDecision:
+        """Invoke human/caller gate handler with strict fail-closed error isolation."""
+        if gate_handler is None:
+            decision = GateHumanDecision(
+                gate_phase=advisory.gate_phase,
+                action=HumanGateAction.CONFIRM,
+                decided_by="auto-non-interactive",
+                rationale="No gate_handler attached; non-interactive mode proceeded.",
+            )
+        else:
+            try:
+                raw_decision = gate_handler(advisory)
+                if isinstance(raw_decision, GateHumanDecision):
+                    decision = raw_decision
+                else:
+                    raise TypeError("gate_handler must return GateHumanDecision")
+            except Exception as exc:  # noqa: BLE001
+                warnings.append(
+                    f"Gate handler error at {advisory.gate_phase.value} (fail-closed): {exc}"
+                )
+                decision = GateHumanDecision(
+                    gate_phase=advisory.gate_phase,
+                    action=HumanGateAction.DENY,
+                    decided_by="fail-closed-guard",
+                    rationale=f"Fail-closed due to gate_handler exception: {exc}",
+                )
+
+        self.state = self.state.model_copy(
+            update={"gate_history": [*self.state.gate_history, decision]}
+        )
+        return decision
+
     def execute_step(self) -> AgentState:
         """Advance the graph by one step based on current phase with telemetry tracking."""
         phase = self.state.phase
@@ -388,10 +491,13 @@ class AutonomousEngineeringGraph:
         auto_deliver: bool = True,
         strict_audit: bool = True,
         code_executor: Callable[[str, RevisedPromptSpec], list[CodeDiff] | str] | None = None,
+        gate_handler: Callable[[GateAdvisoryReport], GateHumanDecision] | None = None,
+        max_reprompts: int = 2,
     ) -> RunExecutionReport:
         """Executa o ciclo de vida completo de engenharia corporativa autônoma:
 
-        PLANNING -> TDD -> IMPLEMENT -> AUDIT -> DELIVER com geração de checkpoints e telemetria.
+        PLANNING -> RED_TEAM -> TRANSCENDENCE -> REVERIFY -> GATE 1 -> TDD -> IMPLEMENT ->
+        AUDIT -> GATE 2 -> DELIVER com checkpoints, subagente conselheiro e telemetria.
         """
         t0 = time.perf_counter()
         checkpoints_created: list[str] = []
@@ -415,6 +521,9 @@ class AutonomousEngineeringGraph:
             "is_simulated": is_simulated,
         }
 
+        current_prompt = self.task.description
+        reprompt_count = 0
+
         with self.tracer.span(
             "dag.lifecycle.pipeline",
             attributes={
@@ -424,189 +533,339 @@ class AutonomousEngineeringGraph:
                 "is_simulated": is_simulated,
             },
         ):
-            # Fase 1: Planejamento & Antecipação Proativa
-            from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
-
-            anticipator = ProactiveAnticipator(workspace_path=self.workspace_path)
-            anticipation_plan = anticipator.anticipate(self.task.description)
-            spec = anticipator.refiner.refine(self.task.description, bypass_gate=False)
-
-            plan_dict = anticipation_plan.model_dump()
-            plan_dict["step_1"] = plan_dict.get("step_immediate_1")
-            plan_dict["step_2"] = plan_dict.get("step_subsequent_2")
-            details["anticipation_plan"] = plan_dict
-
-            plan_text = (
-                anticipation_plan.structured_metaprompt
-                if anticipation_plan.structured_metaprompt
-                else (
-                    spec.metaprompt
-                    if spec.metaprompt
-                    else f"Plano de Engenharia para {self.task.ticket_id}"
-                )
-            )
-
-            # Fase 1 -> 1.5 -> 1.6 -> 1.7: Planejamento & Loop Dialético Tri-Fásico (ADR-028 / ADR-039)
-            self.step_plan(plan_text, include_adversarial=True)
-            cp1 = self.save_checkpoint()
-            checkpoints_created.append(cp1.name)
-
+            from corporate_engineer.eval.scorecard import SemanticCodeEvaluator
             from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
+            from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
+            from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
 
-            dialectical_coord = AdversarialLoopCoordinator()
-            dialectical_res = dialectical_coord.run_dialectical_loop(
-                plan_id=self.task.ticket_id,
-                plan_text=plan_text,
-                risk_level=getattr(anticipation_plan, "risk_level", "MEDIUM"),
-            )
-            self.step_red_team(attack_report=dialectical_res.initial_attack)
-            cp_rt = self.save_checkpoint()
-            checkpoints_created.append(cp_rt.name)
+            while True:
+                # Fase 1: Planejamento & Antecipação Proativa
+                anticipator = ProactiveAnticipator(workspace_path=self.workspace_path)
+                anticipation_plan = anticipator.anticipate(current_prompt)
+                spec = anticipator.refiner.refine(current_prompt, bypass_gate=False)
 
-            baseline_transcendence = dialectical_res.transcendence or TranscendencePlan(
-                plan_id=self.task.ticket_id,
-                transcended_architecture=(
-                    "Fast-Path Bypass: Arquitetura validada sem vulnerabilidades críticas."
-                ),
-                structural_invariants=[],
-                residual_risk="LOW",
-            )
-            self.step_transcend(transcendence_plan=baseline_transcendence)
-            cp_tr = self.save_checkpoint()
-            checkpoints_created.append(cp_tr.name)
+                plan_dict = anticipation_plan.model_dump()
+                plan_dict["step_1"] = plan_dict.get("step_immediate_1")
+                plan_dict["step_2"] = plan_dict.get("step_subsequent_2")
+                details["anticipation_plan"] = plan_dict
 
-            self.step_reverify(dialectical_result=dialectical_res, strict_adversarial=strict_audit)
-            cp_rv = self.save_checkpoint()
-            checkpoints_created.append(cp_rv.name)
-
-            details["adversarial_verdict"] = dialectical_res.verdict.status.value
-            details["chaos_matrix"] = [c.model_dump() for c in dialectical_res.verdict.chaos_matrix]
-            details["chaos_tdd_scenarios"] = [
-                c.tdd_scenario for c in dialectical_res.verdict.chaos_matrix
-            ]
-            details["dialectical_result"] = dialectical_res.model_dump()
-            details["phase_history"] = list(self.state.phase_history)
-
-            if self.state.phase == "REVERIFY":
-                warnings.append(
-                    self.state.error
-                    or "Adversarial Phase 1.7 blocked TDD (HARDEN_REQUIRED under strict_audit)."
+                plan_text = (
+                    anticipation_plan.structured_metaprompt
+                    if anticipation_plan.structured_metaprompt
+                    else (
+                        spec.metaprompt
+                        if spec.metaprompt
+                        else f"Plano de Engenharia para {self.task.ticket_id}"
+                    )
                 )
-                return RunExecutionReport(
-                    ticket_id=self.task.ticket_id,
-                    task_description=self.task.description,
-                    status="AUDIT_FAILED",
-                    final_phase=self.state.phase,
-                    iterations=self.state.iteration_count,
-                    checkpoints_created=checkpoints_created,
-                    refined_plan=self.state.plan,
-                    test_files=self.state.test_files,
-                    code_changes_count=len(self.state.code_changes),
-                    audit_passed=False,
-                    is_simulated=is_simulated,
-                    warnings=warnings,
-                    duration_seconds=round(time.perf_counter() - t0, 4),
-                    dry_run=dry_run,
+
+                # Fase 1 -> 1.5 -> 1.6 -> 1.7: Planejamento & Loop Dialético Tri-Fásico (ADR-028 / ADR-039)
+                self.step_plan(plan_text, include_adversarial=True)
+                cp1 = self.save_checkpoint()
+                checkpoints_created.append(cp1.name)
+
+                dialectical_coord = AdversarialLoopCoordinator()
+                dialectical_res = dialectical_coord.run_dialectical_loop(
+                    plan_id=self.task.ticket_id,
+                    plan_text=plan_text,
+                    risk_level=getattr(anticipation_plan, "risk_level", "MEDIUM"),
+                )
+                self.step_red_team(attack_report=dialectical_res.initial_attack)
+                cp_rt = self.save_checkpoint()
+                checkpoints_created.append(cp_rt.name)
+
+                baseline_transcendence = dialectical_res.transcendence or TranscendencePlan(
+                    plan_id=self.task.ticket_id,
+                    transcended_architecture=(
+                        "Fast-Path Bypass: Arquitetura validada sem vulnerabilidades críticas."
+                    ),
+                    structural_invariants=[],
+                    residual_risk="LOW",
+                )
+                self.step_transcend(transcendence_plan=baseline_transcendence)
+                cp_tr = self.save_checkpoint()
+                checkpoints_created.append(cp_tr.name)
+
+                self.step_reverify(
+                    dialectical_result=dialectical_res, strict_adversarial=strict_audit
+                )
+                cp_rv = self.save_checkpoint()
+                checkpoints_created.append(cp_rv.name)
+
+                details["adversarial_verdict"] = dialectical_res.verdict.status.value
+                details["chaos_matrix"] = [
+                    c.model_dump() for c in dialectical_res.verdict.chaos_matrix
+                ]
+                details["chaos_tdd_scenarios"] = [
+                    c.tdd_scenario for c in dialectical_res.verdict.chaos_matrix
+                ]
+                details["dialectical_result"] = dialectical_res.model_dump()
+                details["phase_history"] = list(self.state.phase_history)
+
+                if self.state.phase == "REVERIFY":
+                    warnings.append(
+                        self.state.error
+                        or "Adversarial Phase 1.7 blocked TDD (HARDEN_REQUIRED under strict_audit)."
+                    )
+                    return RunExecutionReport(
+                        ticket_id=self.task.ticket_id,
+                        task_description=current_prompt,
+                        status="AUDIT_FAILED",
+                        final_phase=self.state.phase,
+                        iterations=self.state.iteration_count,
+                        checkpoints_created=checkpoints_created,
+                        refined_plan=self.state.plan,
+                        test_files=self.state.test_files,
+                        code_changes_count=len(self.state.code_changes),
+                        audit_passed=False,
+                        is_simulated=is_simulated,
+                        warnings=warnings,
+                        duration_seconds=round(time.perf_counter() - t0, 4),
+                        dry_run=dry_run,
+                        details=details,
+                    )
+
+                # GATE 1 automático (Frontier Staff Advisor + confirmação humana)
+                g1_advisory = self.step_gate_1(
+                    topic=current_prompt,
+                    risk_level=getattr(anticipation_plan, "risk_level", "MEDIUM"),
+                    target_files=list(anticipation_plan.blast_radius_estimate),
+                    adversarial_verdict=dialectical_res.verdict,
+                )
+                details["gate_1_advisory"] = g1_advisory.model_dump()
+                g1_decision = self._evaluate_gate_handler(g1_advisory, gate_handler, warnings)
+                details["gate_history"] = [d.model_dump() for d in self.state.gate_history]
+
+                if g1_decision.action == HumanGateAction.DENY:
+                    self.state = self.state.model_copy(
+                        update={
+                            "phase": "GATE_1",
+                            "needs_human_approval": True,
+                            "error": g1_decision.rationale or "Denied at Gate 1.",
+                        }
+                    )
+                    cp_g1 = self.save_checkpoint()
+                    checkpoints_created.append(cp_g1.name)
+                    return RunExecutionReport(
+                        ticket_id=self.task.ticket_id,
+                        task_description=current_prompt,
+                        status="GATE_1_DENIED",
+                        final_phase="GATE_1",
+                        iterations=self.state.iteration_count,
+                        checkpoints_created=checkpoints_created,
+                        refined_plan=self.state.plan,
+                        test_files=self.state.test_files,
+                        code_changes_count=len(self.state.code_changes),
+                        audit_passed=False,
+                        is_simulated=is_simulated,
+                        warnings=warnings,
+                        duration_seconds=round(time.perf_counter() - t0, 4),
+                        dry_run=dry_run,
+                        details=details,
+                    )
+
+                if g1_decision.action == HumanGateAction.REPROMPT:
+                    if reprompt_count >= max_reprompts:
+                        self.state = self.state.model_copy(
+                            update={
+                                "phase": "GATE_1",
+                                "needs_human_approval": True,
+                                "error": f"Gate 1 reprompt limit ({max_reprompts}) exceeded.",
+                            }
+                        )
+                        return RunExecutionReport(
+                            ticket_id=self.task.ticket_id,
+                            task_description=current_prompt,
+                            status="GATE_REPROMPT_LIMIT",
+                            final_phase="GATE_1",
+                            iterations=self.state.iteration_count,
+                            checkpoints_created=checkpoints_created,
+                            refined_plan=self.state.plan,
+                            test_files=self.state.test_files,
+                            code_changes_count=len(self.state.code_changes),
+                            audit_passed=False,
+                            is_simulated=is_simulated,
+                            warnings=warnings,
+                            duration_seconds=round(time.perf_counter() - t0, 4),
+                            dry_run=dry_run,
+                            details=details,
+                        )
+                    reprompt_count += 1
+                    if g1_decision.new_prompt.strip():
+                        current_prompt = g1_decision.new_prompt.strip()
+                    continue
+
+                # Fase 2: Shift-Left TDD com Surgical Test Runner
+                surgical_runner = SurgicalTestRunner(root_path=self.workspace_path)
+                changed_files = surgical_runner.collect_changed_files()
+                affected_tests = surgical_runner.resolve_affected_tests(changed_files)
+                details["surgical_test"] = {
+                    "changed_files": changed_files,
+                    "affected_tests": affected_tests,
+                }
+
+                if affected_tests:
+                    test_target = affected_tests[0]
+                elif spec.tdd_test_scenarios:
+                    test_target = spec.tdd_test_scenarios[0]
+                else:
+                    test_target = f"tests/test_{self.task.ticket_id.lower().replace('-', '_')}.py"
+
+                self.step_tdd(test_target)
+                if affected_tests:
+                    merged_tests = list(dict.fromkeys([*self.state.test_files, *affected_tests]))
+                    self.state = self.state.model_copy(update={"test_files": merged_tests})
+                cp2 = self.save_checkpoint()
+                checkpoints_created.append(cp2.name)
+
+                # Fase 3: Implementação Cirúrgica (Executor Plugável ou Pipeline AST Determinístico)
+                code_target = (
+                    spec.affected_modules[0]
+                    if spec.affected_modules
+                    else f"src/{self.task.ticket_id.lower().replace('-', '_')}.py"
+                )
+                self._run_implement_phase(
+                    code_target=code_target,
+                    spec=spec,
+                    dry_run=dry_run or no_executor,
+                    code_executor=code_executor,
                     details=details,
                 )
 
-            # Fase 2: Shift-Left TDD com Surgical Test Runner
-            from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
+                cp3 = self.save_checkpoint()
+                checkpoints_created.append(cp3.name)
 
-            surgical_runner = SurgicalTestRunner(root_path=self.workspace_path)
-            changed_files = surgical_runner.collect_changed_files()
-            affected_tests = surgical_runner.resolve_affected_tests(changed_files)
-            details["surgical_test"] = {
-                "changed_files": changed_files,
-                "affected_tests": affected_tests,
-            }
+                # Fase 4: Portão de Qualidade & Auditoria Estrita
+                secret_scan = self.quality_runner.run_secret_scan()
+                details["secret_scan"] = secret_scan
+                secret_ok = bool(secret_scan.get("passed", False))
+                audit_passed = secret_ok
 
-            if affected_tests:
-                test_target = affected_tests[0]
-            elif spec.tdd_test_scenarios:
-                test_target = spec.tdd_test_scenarios[0]
-            else:
-                test_target = f"tests/test_{self.task.ticket_id.lower().replace('-', '_')}.py"
+                wiring_audit = self.quality_runner.run_wiring_audit()
+                details["wiring_audit"] = wiring_audit
+                wiring_ok = bool(wiring_audit.get("passed", False))
+                if strict_audit and not wiring_ok:
+                    audit_passed = False
 
-            self.step_tdd(test_target)
-            if affected_tests:
-                merged_tests = list(dict.fromkeys([*self.state.test_files, *affected_tests]))
-                self.state = self.state.model_copy(update={"test_files": merged_tests})
-            cp2 = self.save_checkpoint()
-            checkpoints_created.append(cp2.name)
+                test_run_details: dict[str, Any] = {}
+                if strict_audit and audit_passed:
+                    test_res = self.quality_runner.run_tests()
+                    test_run_details = test_res
+                    audit_passed = bool(test_res.get("passed", False))
+                details["test_run"] = test_run_details
 
-            # Fase 3: Implementação Cirúrgica (Executor Plugável ou Pipeline AST Determinístico)
-            code_target = (
-                spec.affected_modules[0]
-                if spec.affected_modules
-                else f"src/{self.task.ticket_id.lower().replace('-', '_')}.py"
-            )
-            self._run_implement_phase(
-                code_target=code_target,
-                spec=spec,
-                dry_run=dry_run or no_executor,
-                code_executor=code_executor,
-                details=details,
-            )
+                evaluator = SemanticCodeEvaluator(workspace_root=self.workspace_path)
+                eval_report = evaluator.evaluate()
+                details["semantic_evaluation"] = eval_report.model_dump()
+                if strict_audit and not eval_report.passed_gate:
+                    audit_passed = False
 
-            cp3 = self.save_checkpoint()
-            checkpoints_created.append(cp3.name)
+                if no_executor:
+                    audit_passed = False
 
-            # Fase 4: Portão de Qualidade & Auditoria Estrita
-            from corporate_engineer.eval.scorecard import SemanticCodeEvaluator
+                self.step_audit(audit_passed)
+                details["phase_history"] = list(self.state.phase_history)
+                cp4 = self.save_checkpoint()
+                checkpoints_created.append(cp4.name)
 
-            secret_scan = self.quality_runner.run_secret_scan()
-            details["secret_scan"] = secret_scan
-            audit_passed = bool(secret_scan.get("passed", False))
+                # GATE 2 automático (Frontier Staff Advisor sobre resultados reais de auditoria)
+                g2_advisory = self.step_gate_2(
+                    topic=current_prompt,
+                    audit_passed=audit_passed,
+                    risk_level=getattr(anticipation_plan, "risk_level", "MEDIUM"),
+                    target_files=list(anticipation_plan.blast_radius_estimate),
+                    secret_scan_passed=secret_ok,
+                    wiring_passed=(wiring_ok if strict_audit else True),
+                )
+                details["gate_2_advisory"] = g2_advisory.model_dump()
 
-            wiring_audit = self.quality_runner.run_wiring_audit()
-            details["wiring_audit"] = wiring_audit
-            if strict_audit and not wiring_audit.get("passed", False):
-                audit_passed = False
+                if no_executor or not audit_passed:
+                    t1 = time.perf_counter()
+                    blocked_status = "SIMULATED_NO_EXECUTOR" if no_executor else "AUDIT_FAILED"
+                    return RunExecutionReport(
+                        ticket_id=self.task.ticket_id,
+                        task_description=current_prompt,
+                        status=blocked_status,
+                        final_phase=self.state.phase,
+                        iterations=self.state.iteration_count,
+                        checkpoints_created=checkpoints_created,
+                        refined_plan=self.state.plan,
+                        test_files=self.state.test_files,
+                        code_changes_count=len(self.state.code_changes),
+                        audit_passed=False,
+                        is_simulated=is_simulated,
+                        warnings=warnings,
+                        duration_seconds=round(t1 - t0, 4),
+                        dry_run=dry_run,
+                        details=details,
+                    )
 
-            test_run_details: dict[str, Any] = {}
-            if strict_audit and audit_passed:
-                test_res = self.quality_runner.run_tests()
-                test_run_details = test_res
-                audit_passed = bool(test_res.get("passed", False))
-            details["test_run"] = test_run_details
+                g2_decision = self._evaluate_gate_handler(g2_advisory, gate_handler, warnings)
+                details["gate_history"] = [d.model_dump() for d in self.state.gate_history]
 
-            evaluator = SemanticCodeEvaluator(workspace_root=self.workspace_path)
-            eval_report = evaluator.evaluate()
-            details["semantic_evaluation"] = eval_report.model_dump()
-            if strict_audit and not eval_report.passed_gate:
-                audit_passed = False
+                if g2_decision.action == HumanGateAction.DENY:
+                    self.state = self.state.model_copy(
+                        update={
+                            "phase": "GATE_2",
+                            "needs_human_approval": True,
+                            "error": g2_decision.rationale or "Denied at Gate 2.",
+                        }
+                    )
+                    cp_g2 = self.save_checkpoint()
+                    checkpoints_created.append(cp_g2.name)
+                    return RunExecutionReport(
+                        ticket_id=self.task.ticket_id,
+                        task_description=current_prompt,
+                        status="GATE_2_DENIED",
+                        final_phase="GATE_2",
+                        iterations=self.state.iteration_count,
+                        checkpoints_created=checkpoints_created,
+                        refined_plan=self.state.plan,
+                        test_files=self.state.test_files,
+                        code_changes_count=len(self.state.code_changes),
+                        audit_passed=False,
+                        is_simulated=is_simulated,
+                        warnings=warnings,
+                        duration_seconds=round(time.perf_counter() - t0, 4),
+                        dry_run=dry_run,
+                        details=details,
+                    )
 
-            if no_executor:
-                audit_passed = False
+                if g2_decision.action == HumanGateAction.REPROMPT:
+                    if reprompt_count >= max_reprompts:
+                        self.state = self.state.model_copy(
+                            update={
+                                "phase": "GATE_2",
+                                "needs_human_approval": True,
+                                "error": f"Gate 2 reprompt limit ({max_reprompts}) exceeded.",
+                            }
+                        )
+                        return RunExecutionReport(
+                            ticket_id=self.task.ticket_id,
+                            task_description=current_prompt,
+                            status="GATE_REPROMPT_LIMIT",
+                            final_phase="GATE_2",
+                            iterations=self.state.iteration_count,
+                            checkpoints_created=checkpoints_created,
+                            refined_plan=self.state.plan,
+                            test_files=self.state.test_files,
+                            code_changes_count=len(self.state.code_changes),
+                            audit_passed=False,
+                            is_simulated=is_simulated,
+                            warnings=warnings,
+                            duration_seconds=round(time.perf_counter() - t0, 4),
+                            dry_run=dry_run,
+                            details=details,
+                        )
+                    reprompt_count += 1
+                    if g2_decision.new_prompt.strip():
+                        current_prompt = g2_decision.new_prompt.strip()
+                    continue
 
-            self.step_audit(audit_passed)
-            details["phase_history"] = list(self.state.phase_history)
-            cp4 = self.save_checkpoint()
-            checkpoints_created.append(cp4.name)
+                break
 
             t1 = time.perf_counter()
             duration = round(t1 - t0, 4)
-
-            if no_executor or not audit_passed:
-                blocked_status = "SIMULATED_NO_EXECUTOR" if no_executor else "AUDIT_FAILED"
-                return RunExecutionReport(
-                    ticket_id=self.task.ticket_id,
-                    task_description=self.task.description,
-                    status=blocked_status,
-                    final_phase=self.state.phase,
-                    iterations=self.state.iteration_count,
-                    checkpoints_created=checkpoints_created,
-                    refined_plan=self.state.plan,
-                    test_files=self.state.test_files,
-                    code_changes_count=len(self.state.code_changes),
-                    audit_passed=False,
-                    is_simulated=is_simulated,
-                    warnings=warnings,
-                    duration_seconds=duration,
-                    dry_run=dry_run,
-                    details=details,
-                )
 
             # Fase 5: Entrega (DELIVER)
             if auto_deliver:
@@ -637,7 +896,7 @@ class AutonomousEngineeringGraph:
 
             return RunExecutionReport(
                 ticket_id=self.task.ticket_id,
-                task_description=self.task.description,
+                task_description=current_prompt,
                 status="SUCCESS",
                 final_phase="DELIVER",
                 iterations=self.state.iteration_count,

@@ -58,6 +58,9 @@ class AgentState(_FrozenDTO):
     chaos_matrix: list["ChaosTestCase"] = Field(default_factory=list)
     structural_invariants: list[str] = Field(default_factory=list)
     phase_history: list[str] = Field(default_factory=list)
+    gate_1_advisory: "GateAdvisoryReport | None" = None
+    gate_2_advisory: "GateAdvisoryReport | None" = None
+    gate_history: list["GateHumanDecision"] = Field(default_factory=list)
     needs_human_approval: bool = False
     error: str | None = None
 
@@ -713,6 +716,14 @@ class AnticipationPlan(_FrozenDTO):
         default="",
         description="Compact Staff Mentor tag for PreInvocation hooks and plans",
     )
+    frontier_advisory: "GateAdvisoryReport | None" = Field(
+        default=None,
+        description="Automatic Frontier Staff Advisor Gate 1 assessment (o-que-voce-faria)",
+    )
+    frontier_advisory_summary: str = Field(
+        default="",
+        description="Compact Frontier Advisor tag for PreInvocation hooks and plans",
+    )
     fallback_warnings: list[str] = Field(
         default_factory=list,
         description="Explicit fallback warnings captured during anticipation",
@@ -854,9 +865,6 @@ class DialecticalLoopResult(_FrozenDTO):
     verdict: AdversarialVerdict = Field(description="Consolidated adversarial verdict")
     duration_ms: float = Field(default=0.0, description="Duration of dialectical loop in ms")
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
-
-
-AgentState.model_rebuild()
 
 
 # ==============================================================================
@@ -1097,4 +1105,71 @@ class EnvironmentDoctorReport(_FrozenDTO):
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
+class GatePhase(str, Enum):
+    """Pipeline human approval gate identifier."""
+
+    GATE_1 = "GATE_1"
+    GATE_2 = "GATE_2"
+
+
+class HumanGateAction(str, Enum):
+    """Permitted human or advisor decision at Gate 1 and Gate 2."""
+
+    CONFIRM = "CONFIRM"
+    DENY = "DENY"
+    REPROMPT = "REPROMPT"
+
+
+class GateAdvisoryReport(_FrozenDTO):
+    """Structured o-que-voce-faria advisory generated at Gate 1 or Gate 2 (IMP-0059)."""
+
+    gate_phase: GatePhase = Field(description="Pipeline gate evaluated (GATE_1 or GATE_2)")
+    ticket_id: str = Field(description="Ticket or demand identifier")
+    agency_degree: int = Field(
+        default=1, ge=0, le=4, description="Selected Agency Ladder step (0..4)"
+    )
+    recommended_action: HumanGateAction = Field(
+        description="Advisor recommendation for the gate: CONFIRM, DENY, or REPROMPT"
+    )
+    physics_and_invariants: str = Field(
+        description="Bottleneck, failure cascade, and theoretical invariants"
+    )
+    boring_tech_check: str = Field(description="Deterministic Degrau 0/1 baseline assessment")
+    decision_t0: str = Field(description="Unequivocal t0 architectural or delivery recommendation")
+    pareto_summary: str = Field(
+        description="Pareto frontier comparison vs simpler and heavier alternatives"
+    )
+    falsification_triggers: list[str] = Field(
+        default_factory=list,
+        description="Observable numeric triggers that invalidate the t0 decision",
+    )
+    eval_and_redteam_plan: str = Field(
+        description="Eval-first verification, Red Team attack, and rollback strategy"
+    )
+    epistemic_labels: list[str] = Field(
+        default_factory=list,
+        description="Epistemic tags applied to claims in the advisory",
+    )
+    evidence_files: list[str] = Field(
+        default_factory=list,
+        description="Workspace files analyzed via AST/BlastRadius",
+    )
+    human_prompt_summary: str = Field(
+        description="Concise binary/reprompt question presented to the human"
+    )
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
+class GateHumanDecision(_FrozenDTO):
+    """Recorded human decision at a pipeline gate (IMP-0059)."""
+
+    gate_phase: GatePhase = Field(description="Gate where the decision occurred")
+    action: HumanGateAction = Field(description="CONFIRM, DENY, or REPROMPT")
+    new_prompt: str = Field(default="", description="Replacement prompt when action is REPROMPT")
+    decided_by: str = Field(default="human", description="Actor recording the decision")
+    rationale: str = Field(default="", description="Optional justification")
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
+AgentState.model_rebuild()
 AnticipationPlan.model_rebuild()

@@ -22,6 +22,7 @@ SLOW_TEST_FILES: frozenset[str] = frozenset(
         "test_doctor.py",
         "test_system_one_benchmark.py",
         "test_staff_mentor_engine.py",
+        "test_frontier_advisor_and_gates.py",
         "test_cli.py",
         "test_runtime_honesty_and_wiring.py",
         "test_surgical_runner.py",

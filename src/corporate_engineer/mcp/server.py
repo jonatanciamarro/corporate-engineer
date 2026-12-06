@@ -27,6 +27,10 @@ from corporate_engineer.models import (
     MCPServerToolSpec,
 )
 from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
+from corporate_engineer.orchestrator.frontier_advisor import (
+    FrontierStaffAdvisorEngine,
+    format_advisor_payload,
+)
 from corporate_engineer.orchestrator.graph import (
     PIPELINE_PHASES,
     PIPELINE_TRANSITIONS,
@@ -180,6 +184,26 @@ _TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
                 "domain": {"type": "string"},
                 "target_files": {"type": "array", "items": {"type": "string"}},
                 "quiz_answer": {"type": "string"},
+            },
+            "required": ["topic"],
+        },
+    ),
+    MCPServerToolSpec(
+        name="frontier_advise",
+        description=(
+            "Run the Frontier Staff Advisor (o-que-voce-faria) for Gate 1 or Gate 2 returning "
+            "Agency Ladder degree, Pareto trade-offs, falsification triggers, and CONFIRM/DENY/REPROMPT."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "topic": {"type": "string"},
+                "gate_phase": {"type": "string", "default": "GATE_1"},
+                "ticket_id": {"type": "string", "default": "MCP-GATE"},
+                "risk_level": {"type": "string", "default": "MEDIUM"},
+                "audit_passed": {"type": "boolean", "default": True},
+                "target_files": {"type": "array", "items": {"type": "string"}},
             },
             "required": ["topic"],
         },
@@ -423,6 +447,7 @@ class CorporateEngineerMCPServer:
             "ast_symbols": self._tool_ast_symbols,
             "dialectic": self._tool_dialectic,
             "staff_brief": self._tool_staff_brief,
+            "frontier_advise": self._tool_frontier_advise,
             "env_doctor": self._tool_env_doctor,
             "fix_auto": self._tool_fix_auto,
             "pipeline_checkpoint": self._tool_pipeline_checkpoint,
@@ -852,6 +877,47 @@ class CorporateEngineerMCPServer:
             feedback = engine.evaluate_quiz_answer(report.quiz_challenge, quiz_answer)
 
         return format_report_payload(report, quiz_feedback=feedback)
+
+    def _tool_frontier_advise(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Run Frontier Staff Advisor (`o-que-voce-faria`) for Gate 1 or Gate 2 with confinement."""
+        raw_topic = args.get("topic")
+        if not isinstance(raw_topic, str) or not raw_topic.strip():
+            raise ValueError("frontier_advise requires a non-empty 'topic' string.")
+
+        gate_phase = str(args.get("gate_phase", "GATE_1")).strip().upper() or "GATE_1"
+        if gate_phase not in ("GATE_1", "GATE_2"):
+            raise ValueError("gate_phase must be 'GATE_1' or 'GATE_2'.")
+
+        ticket_id = str(args.get("ticket_id", "MCP-GATE")).strip() or "MCP-GATE"
+        risk_level = str(args.get("risk_level", "MEDIUM")).strip().upper() or "MEDIUM"
+        audit_passed = bool(args.get("audit_passed", True))
+
+        raw_files = args.get("target_files")
+        confined_files: list[str] = []
+        if raw_files is not None:
+            if not isinstance(raw_files, list):
+                raise ValueError("'target_files' must be a list of relative file paths.")
+            confined_files = [
+                self._to_rel_posix(self._resolve_safe_path(str(item))) for item in raw_files
+            ]
+
+        engine = FrontierStaffAdvisorEngine(workspace_root=self.workspace_root)
+        if gate_phase == "GATE_2":
+            report = engine.advise_gate_2(
+                ticket_id=ticket_id,
+                topic=raw_topic.strip(),
+                audit_passed=audit_passed,
+                risk_level=risk_level,
+                target_files=confined_files,
+            )
+        else:
+            report = engine.advise_gate_1(
+                ticket_id=ticket_id,
+                topic=raw_topic.strip(),
+                risk_level=risk_level,
+                target_files=confined_files,
+            )
+        return format_advisor_payload(report)
 
     def _tool_env_doctor(self, args: dict[str, Any]) -> dict[str, Any]:
         """Run read-only EnvironmentDoctor probe diagnostics without mutating host/venv."""

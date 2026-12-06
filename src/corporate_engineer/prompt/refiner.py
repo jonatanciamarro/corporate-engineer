@@ -174,6 +174,23 @@ class ContextAwarePromptRefiner:
                 "src/corporate_engineer/orchestrator/staff_mentor.py",
             ],
         },
+        "advisor": {
+            "keywords": [
+                "o que voce faria",
+                "o-que-voce-faria",
+                "gate 1",
+                "gate 2",
+                "gate-advise",
+                "frontier_advise",
+                "frontier",
+                "pareto",
+                "falsifica",
+                "escada de agencia",
+            ],
+            "modules": [
+                "src/corporate_engineer/orchestrator/frontier_advisor.py",
+            ],
+        },
         "telemetry": {
             "keywords": [
                 "telemetry",

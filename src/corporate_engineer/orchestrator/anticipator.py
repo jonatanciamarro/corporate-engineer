@@ -19,6 +19,7 @@ from corporate_engineer.models import (
     FallbackEvent,
 )
 from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
+from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
 from corporate_engineer.prompt.refiner import ContextAwarePromptRefiner
 from corporate_engineer.quality.doctor import EnvironmentDoctor
@@ -55,6 +56,7 @@ class ProactiveAnticipator:
         )
         self.adversarial = AdversarialLoopCoordinator()
         self.staff_mentor = StaffMentorEngine(workspace_root=self.workspace_path)
+        self.frontier_advisor = FrontierStaffAdvisorEngine(workspace_root=self.workspace_path)
         self.doctor = EnvironmentDoctor(workspace_root=self.workspace_path)
 
     def anticipate(self, prompt: str) -> AnticipationPlan:
@@ -199,6 +201,15 @@ class ProactiveAnticipator:
             adversarial_verdict=adversarial_verdict,
         )
         staff_brief_summary = self.staff_mentor.format_compact_hook_tag(staff_brief)
+        frontier_advisory = self.frontier_advisor.advise_gate_1(
+            ticket_id="ANTICIPATOR",
+            topic=prompt,
+            risk_level=risk_level,
+            target_files=blast_radius,
+            adversarial_verdict=adversarial_verdict,
+            plan_text=spec.metaprompt,
+        )
+        frontier_advisory_summary = self.frontier_advisor.format_compact_hook_tag(frontier_advisory)
         doctor_report = self.doctor.run(fix=False, use_cache=True)
         doctor_summary = self.doctor.format_compact_tag(doctor_report)
 
@@ -215,6 +226,8 @@ class ProactiveAnticipator:
             dialectical_summary=dialectical_summary,
             staff_brief=staff_brief,
             staff_brief_summary=staff_brief_summary,
+            frontier_advisory=frontier_advisory,
+            frontier_advisory_summary=frontier_advisory_summary,
             fallback_warnings=format_fallback_warnings(captured_fallbacks),
             doctor_summary=doctor_summary,
         )

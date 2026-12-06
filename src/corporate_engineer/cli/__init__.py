@@ -5,6 +5,7 @@ Modular command architecture according to ADR-026 / IMP-0023.
 
 from __future__ import annotations
 
+from corporate_engineer.cli.commands.advisor import handle_gate_advise
 from corporate_engineer.cli.commands.lora import handle_lora
 from corporate_engineer.cli.commands.mcp import handle_mcp
 from corporate_engineer.cli.commands.orchestrator import (
@@ -53,6 +54,7 @@ __all__ = [
     "handle_dialectic",
     "handle_eval",
     "handle_fix",
+    "handle_gate_advise",
     "handle_index",
     "handle_lora",
     "handle_mcp",

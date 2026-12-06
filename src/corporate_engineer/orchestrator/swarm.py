@@ -17,10 +17,12 @@ from typing import Any, ClassVar
 from corporate_engineer.eval.scorecard import SemanticCodeEvaluator
 from corporate_engineer.mcp.hub import MCPEnterpriseHub
 from corporate_engineer.models import (
+    HumanGateAction,
     SwarmGoalReport,
     SwarmMember,
     SwarmTaskResult,
 )
+from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
 from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
 from corporate_engineer.quality.wiring_auditor import CapabilityWiringAuditor
 from corporate_engineer.rag.cached_ast_indexer import CachedASTCodebaseIndexer
@@ -35,6 +37,7 @@ _DETERMINISTIC_ANALYZER_ROLES: frozenset[str] = frozenset(
         "python-reviewer",
         "rag-pipeline-reviewer",
         "architect",
+        "frontier-staff-advisor",
     }
 )
 
@@ -55,6 +58,10 @@ class SwarmCoordinator:
         "build-error-resolver": "Resolução de Build: Diagnóstico de integridade e dependências.",
         "refactor-cleaner": "Refatoração Limpa: Preservação rigorosa de comportamento.",
         "rag-pipeline-reviewer": "Auditoria de Code Intelligence: Indexação AST e blast radius.",
+        "frontier-staff-advisor": (
+            "Conselheiro de Fronteira (`o-que-voce-faria`): Parecer nos Gates 1 e 2 com "
+            "Escada de Agência 0..4, Pareto e critérios de falsificação."
+        ),
     }
 
     def __init__(
@@ -244,6 +251,25 @@ class SwarmCoordinator:
                     f"{len(wiring_report.missing_test_modules)} missing test(s)"
                 )
                 return output, False, err
+            return output, True, None
+
+        if member.role == "frontier-staff-advisor":
+            advisor = FrontierStaffAdvisorEngine(workspace_root=self.workspace_path)
+            report = advisor.advise_gate_1(
+                ticket_id=member.agent_id.upper(),
+                topic=prompt,
+                risk_level="MEDIUM",
+            )
+            output = (
+                f"Parecer Frontier Staff Advisor (Degrau {report.agency_degree} | "
+                f"Recomendação={report.recommended_action.value}): {report.decision_t0}"
+            )
+            if report.recommended_action == HumanGateAction.DENY:
+                return (
+                    output,
+                    False,
+                    f"Frontier advisor recommended DENY: {report.physics_and_invariants}",
+                )
             return output, True, None
 
         if tool_records:

@@ -16,6 +16,11 @@ from pathlib import Path
 
 import pytest
 
+# Generous budget for hook subprocesses: the advisor boots in ~5-7s on a cold
+# Windows sandbox and can exceed 15s under parallel pytest load (observed flake).
+# The hook itself is fast; the test must not race the machine.
+HOOK_TEST_TIMEOUT_SECONDS = 60.0
+
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 RULES_DIR = WORKSPACE_ROOT / ".agents" / "rules"
 HOOKS_DIR = WORKSPACE_ROOT / ".agents" / "orchestration" / "hooks"
@@ -74,7 +79,7 @@ def test_run_hook_executes_proactive_advisor():
         capture_output=True,
         text=True,
         cwd=str(WORKSPACE_ROOT),
-        timeout=15,
+        timeout=HOOK_TEST_TIMEOUT_SECONDS,
     )
     assert proc.returncode == 0, (
         f"run_hook.py failed with returncode {proc.returncode}: {proc.stderr}"
@@ -105,7 +110,7 @@ def test_run_hook_executes_security_guard():
         capture_output=True,
         text=True,
         cwd=str(WORKSPACE_ROOT),
-        timeout=15,
+        timeout=HOOK_TEST_TIMEOUT_SECONDS,
     )
     assert proc.returncode == 0, f"run_hook.py failed: {proc.stderr}"
     data = json.loads(proc.stdout)

@@ -65,3 +65,14 @@ O resultado "70.0% (onnx) vs 42.5% (heurístico)" (ADR-042) vem de um holdout de
   - *Smoke deixando passar regressão E2E*: mitigado pelo job full no CI (que já roda em todos os PRs) + smoke contendo todos os testes unitários (só E2E pesados viram `slow`).
   - *Eval vira vitrine*: relatório inclui baseline majority e ECE — um modelo calibrado ruim fica visível; split congelado com hash impede cherry-picking.
   - *Quebra de testes existentes que assumem 0.98*: fase RED mapeia as asserções e os planos de teste passam a receber evidência mínima explícita quando o teste verifica o selo.
+
+---
+
+## 5. Follow-up pós-merge (PR #53)
+
+Duas fragilidades observadas na validação real foram corrigidas com TDD:
+
+1. **`audit --strict` sem marker usava default de 300s** — a suíte completa leva ~326s localmente, então o comando "puro" falhava por timeout de forma determinística. `handle_audit` passa a usar `DEFAULT_FULL_SUITE_TIMEOUT_SECONDS = 900.0` (mesmo budget do hook `pre-push`) via `resolve_test_timeout(default_timeout=...)`; `CORP_TEST_TIMEOUT` continua com precedência. Regressão coberta por `test_audit_strict_budget_covers_full_suite`.
+2. **Hook `proactive_advisor` com timeout de 15s no teste** — o processo leva ~5–7s a frio e estourava sob carga paralela (pytest + audit simultâneos). O teste passa a usar `HOOK_TEST_TIMEOUT_SECONDS = 60.0` (folga ≥ 8× sobre a medição), eliminando o falso negativo sem mascarar falha real do hook.
+
+Ambas são correções de **orçamento de tempo**, não de comportamento: o gate continua estrito e o hook continua sendo executado de verdade. Verificação final: **549/549 PASS** em `368.07s` (full) e **350/350** em `122.48s` (smoke tier).

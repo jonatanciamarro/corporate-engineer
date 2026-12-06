@@ -17,10 +17,18 @@ from corporate_engineer.quality.secret_scanner import (
     CanonicalSecretScanner,
 )
 
-__all__ = ["SECRET_PATTERNS", "QualityGateRunner", "resolve_test_timeout"]
+__all__ = [
+    "DEFAULT_FULL_SUITE_TIMEOUT_SECONDS",
+    "SECRET_PATTERNS",
+    "QualityGateRunner",
+    "resolve_test_timeout",
+]
 
 logger = logging.getLogger(__name__)
 DEFAULT_TEST_TIMEOUT_SECONDS = 120.0
+# Full local suite is ~326s on Windows; the strict gate needs slack for slower
+# machines and cold caches (2.7x headroom). Same budget as the pre-push hook.
+DEFAULT_FULL_SUITE_TIMEOUT_SECONDS = 900.0
 
 
 def resolve_test_timeout(

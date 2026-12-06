@@ -210,9 +210,7 @@ def test_slow_list_never_hides_unit_tests() -> None:
     assert "test_system_one_wave3_skill_routing_active_learning.py" not in SLOW_TEST_FILES
 
 
-def test_run_tests_supports_marker_filter(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_run_tests_supports_marker_filter(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """run_tests(marker=...) injects ``-m <marker>``; without it no marker is added.
 
     Uses a project root without ``.venv`` so the command shape matches CI
@@ -235,6 +233,49 @@ def test_run_tests_supports_marker_filter(
     assert "not slow" not in captured["cmd"]
 
 
+def test_audit_strict_budget_covers_full_suite(
+    monkeypatch: pytest.MonkeyPatch, capsys: Any
+) -> None:
+    """``audit --strict`` must budget the full suite (>= 900s), not the old 300s.
+
+    The suite is ~326s on Windows; a 300s default guaranteed a false FAIL under
+    normal load progression (IMP-0054 regression observed after the merge).
+    """
+    from corporate_engineer.cli.commands.quality import handle_audit
+
+    captured: dict[str, Any] = {}
+
+    def _fake_run_tests(self, timeout=0.0, marker=None):
+        captured["timeout"] = timeout
+        captured["marker"] = marker
+        return {"passed": True, "command": "pytest", "exit_code": 0, "stdout": "", "stderr": ""}
+
+    def _fake_secret_scan(self):
+        return {"passed": True, "findings": []}
+
+    def _fake_wiring_audit(self, strict_reachability=False):
+        return {
+            "passed": True,
+            "unwired_modules": [],
+            "missing_test_modules": [],
+            "report": {},
+            "runtime_reachability": {},
+        }
+
+    monkeypatch.setattr(QualityGateRunner, "run_tests", _fake_run_tests)
+    monkeypatch.setattr(QualityGateRunner, "run_secret_scan", _fake_secret_scan)
+    monkeypatch.setattr(QualityGateRunner, "run_wiring_audit", _fake_wiring_audit)
+    monkeypatch.delenv("CORP_TEST_TIMEOUT", raising=False)
+
+    args = argparse.Namespace(
+        path=".", strict=True, wiring=False, mutation=False, format="json", test_marker=None
+    )
+    assert handle_audit(args) == 0
+    capsys.readouterr()
+    assert captured["timeout"] >= 900.0
+    assert captured["marker"] is None
+
+
 def test_audit_cli_accepts_test_marker() -> None:
     """audit --strict --test-marker passes the marker down to run_tests."""
     from corporate_engineer.cli.commands.quality import register_audit_parser
@@ -246,6 +287,18 @@ def test_audit_cli_accepts_test_marker() -> None:
     assert args.test_marker == "not slow"
     default_args = parser.parse_args(["audit", "--strict"])
     assert default_args.test_marker is None
+
+
+def test_hook_subprocess_budget_tolerates_cold_start() -> None:
+    """Hook subprocess tests must budget >= 30s.
+
+    The advisor cold-starts in ~5-7s and exceeded the old 15s limit when pytest
+    and ``audit`` ran in parallel (observed flake after PR #53). The hook itself
+    is fast; the test must not race the machine.
+    """
+    from tests.test_hook_resilience_and_rule_triggers import HOOK_TEST_TIMEOUT_SECONDS
+
+    assert HOOK_TEST_TIMEOUT_SECONDS >= 30.0
 
 
 def test_pre_push_hook_runs_smoke_with_explicit_timeout(tmp_path: Path) -> None:

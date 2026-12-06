@@ -10,7 +10,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-from corporate_engineer.quality.gate import QualityGateRunner, resolve_test_timeout
+from corporate_engineer.quality.gate import (
+    DEFAULT_FULL_SUITE_TIMEOUT_SECONDS,
+    QualityGateRunner,
+    resolve_test_timeout,
+)
 from corporate_engineer.quality.mutation import ASTMutationEngine
 
 
@@ -183,7 +187,7 @@ def handle_audit(args: argparse.Namespace) -> int:
     strict_passed = True
     if args.strict:
         test_res = runner.run_tests(
-            timeout=resolve_test_timeout(default_timeout=300.0),
+            timeout=resolve_test_timeout(default_timeout=DEFAULT_FULL_SUITE_TIMEOUT_SECONDS),
             marker=getattr(args, "test_marker", None),
         )
         strict_passed = bool(test_res.get("passed", False))

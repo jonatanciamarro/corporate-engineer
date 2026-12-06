@@ -244,7 +244,24 @@ def scan_directory(target_dir: Path) -> dict[str, list[tuple[str, int, str]]]:
     return all_findings
 
 
+def _configure_utf8_streams() -> None:
+    """Keep legacy Windows consoles (cp1252) from crashing on the emoji banner."""
+    for stream_name in ("stdout", "stderr"):
+        stream = getattr(sys, stream_name, None)
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        encoding = (getattr(stream, "encoding", None) or "").lower().replace("-", "")
+        if encoding == "utf8":
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            continue
+
+
 def main() -> None:
+    _configure_utf8_streams()
     target_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()
     print(f"🔒 Executando Corporate Pre-Flight Secret Scanner em: {target_dir.resolve()} ...")
 

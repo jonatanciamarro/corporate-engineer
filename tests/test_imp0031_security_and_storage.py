@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import subprocess
 import sys
 import tempfile
 from collections.abc import Callable
@@ -239,6 +240,33 @@ def test_corp_pipeline_script_secret_scanner_detects_modern_keys(tmp_path: Path)
         "OpenAI API Key",
         "Anthropic API Key",
     ]
+
+
+def test_corp_pipeline_script_secret_scanner_survives_legacy_cp1252_console(
+    tmp_path: Path,
+) -> None:
+    """A legacy Windows console (cp1252) must not crash the emoji banner mid-run."""
+    script_path = (
+        Path(__file__).resolve().parents[1]
+        / ".agents"
+        / "skills"
+        / "corp-pipeline"
+        / "scripts"
+        / "secret_scanner.py"
+    )
+    clean_dir = tmp_path / "clean"
+    clean_dir.mkdir()
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+    completed = subprocess.run(
+        [sys.executable, str(script_path), str(clean_dir)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
 
 
 def test_corp_pipeline_script_fallback_patterns_synchronized(

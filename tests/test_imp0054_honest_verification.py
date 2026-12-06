@@ -210,8 +210,15 @@ def test_slow_list_never_hides_unit_tests() -> None:
     assert "test_system_one_wave3_skill_routing_active_learning.py" not in SLOW_TEST_FILES
 
 
-def test_run_tests_supports_marker_filter(monkeypatch: pytest.MonkeyPatch) -> None:
-    """run_tests(marker=...) injects -m into the pytest command."""
+def test_run_tests_supports_marker_filter(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """run_tests(marker=...) injects ``-m <marker>``; without it no marker is added.
+
+    Uses a project root without ``.venv`` so the command shape matches CI
+    (``python -m pytest``), where the module flag must not be confused with the
+    marker flag — the regression that broke PR #53's first CI run.
+    """
     captured: dict[str, Any] = {}
 
     def _fake_run(cmd_list, **kwargs):
@@ -219,13 +226,13 @@ def test_run_tests_supports_marker_filter(monkeypatch: pytest.MonkeyPatch) -> No
         return subprocess.CompletedProcess(cmd_list, 0, stdout="ok", stderr="")
 
     monkeypatch.setattr("corporate_engineer.quality.gate.subprocess.run", _fake_run)
-    runner = QualityGateRunner(project_root=REPO_ROOT)
+    runner = QualityGateRunner(project_root=tmp_path)
     runner.run_tests(timeout=30.0, marker="not slow")
     cmd = captured["cmd"]
-    assert "-m" in cmd and "not slow" in cmd
+    assert cmd[-2:] == ["-m", "not slow"]
 
     runner.run_tests(timeout=30.0)
-    assert "-m" not in captured["cmd"]
+    assert "not slow" not in captured["cmd"]
 
 
 def test_audit_cli_accepts_test_marker() -> None:

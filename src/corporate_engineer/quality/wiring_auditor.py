@@ -413,7 +413,8 @@ class RuntimeReachabilityAudit:
 
     Reachability is computed over AST import edges of leaf modules only: ``__init__.py``
     re-exports are never treated as a bridge. Roots are the hook scripts actually
-    dispatched by ``.agents/hooks.json`` plus the MCP server module.
+    dispatched by ``.agents/hooks.json`` or by the OpenCode harness plugin
+    (``.opencode/plugins/corp-pipeline/index.js``), plus the MCP server module.
     """
 
     MCP_SERVER_MODULE = "corporate_engineer.mcp.server"
@@ -429,6 +430,9 @@ class RuntimeReachabilityAudit:
         self.src_dir = self.workspace_root / "src" / "corporate_engineer"
         self.hooks_config_path = self.workspace_root / ".agents" / "hooks.json"
         self.hooks_dir = self.workspace_root / ".agents" / "orchestration" / "hooks"
+        self.opencode_plugin_path = (
+            self.workspace_root / ".opencode" / "plugins" / "corp-pipeline" / "index.js"
+        )
         self.offline_allowlist = tuple(
             sorted(
                 set(
@@ -551,10 +555,26 @@ class RuntimeReachabilityAudit:
                         names.update(re.findall(r"run_hook\.py\s+([a-zA-Z0-9_]+)", command))
         return sorted(names)
 
+    def _opencode_plugin_hook_names(self) -> list[str]:
+        """IMP-0055: hook names dispatched by the OpenCode harness plugin.
+
+        Treating the harness plugin as a root eliminates the self-reference of
+        auditing only ``.agents/hooks.json``: a hook kept alive by the plugin is
+        live even if the JSON registry stops dispatching it (and vice versa).
+        """
+        if not self.opencode_plugin_path.is_file():
+            return []
+        try:
+            source = self.opencode_plugin_path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            return []
+        return sorted(set(re.findall(r"dispatch\(\s*[^,]+,\s*[\"']([a-zA-Z0-9_]+)[\"']", source)))
+
     def _hook_roots(self, known: set[str]) -> set[str]:
         """Resolve the modules imported by hook scripts actually dispatched at runtime."""
         roots: set[str] = set()
-        for name in self._dispatched_hook_names():
+        dispatched = set(self._dispatched_hook_names()) | set(self._opencode_plugin_hook_names())
+        for name in sorted(dispatched):
             script = self.hooks_dir / f"{name}.py"
             if not script.is_file():
                 continue

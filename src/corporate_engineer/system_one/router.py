@@ -4,6 +4,7 @@ High-level SystemOneRouter for capability intelligence, agent routing, and quali
 
 import logging
 import re
+from pathlib import Path
 from typing import Any, ClassVar
 
 from corporate_engineer.models import (
@@ -55,8 +56,11 @@ class SystemOneRouter:
         self,
         engine: SystemOneEngine | None = None,
         learning_recorder: Any | None = None,
+        workspace_root: Path | str | None = None,
     ) -> None:
-        self.engine: SystemOneEngine = engine or ONNXNLIDecisionEngine(fallback_to_heuristic=True)
+        self.engine: SystemOneEngine = engine or ONNXNLIDecisionEngine(
+            fallback_to_heuristic=True, workspace_root=workspace_root
+        )
         # IMP-0051 / ADR-045: optional active-learning capture of low-confidence decisions.
         self.learning_recorder = learning_recorder
 

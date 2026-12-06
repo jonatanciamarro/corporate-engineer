@@ -412,3 +412,24 @@ def test_outlines_engine_caches_model_and_wires_noul_score() -> None:
             questions={"agent": {"type": "choice", "choices": ["architect", "tdd-guide"]}},
         )
         assert fb_report.engine_name == "heuristic-fallback"
+
+
+def test_onnx_default_model_resolves_against_explicit_search_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Hooks rodam de subdiretório: search_root explícito acha models/ na raiz do workspace."""
+    from corporate_engineer.system_one.nli_engine import _resolve_default_model_path
+
+    models_dir = tmp_path / "models"
+    models_dir.mkdir()
+    model_file = models_dir / "model_int8.onnx"
+    model_file.write_bytes(b"fake-onnx")
+    hooks_subdir = tmp_path / ".agents" / "orchestration" / "hooks"
+    hooks_subdir.mkdir(parents=True)
+
+    monkeypatch.chdir(hooks_subdir)
+    # Sem search_root: comportamento histórico CWD-relativo (não encontra).
+    assert not _resolve_default_model_path(None).is_absolute()
+    # Com search_root: resolve a partir da raiz do workspace, independente do CWD.
+    resolved = _resolve_default_model_path(None, search_root=tmp_path)
+    assert resolved == model_file.resolve()

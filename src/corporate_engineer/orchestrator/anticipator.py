@@ -48,7 +48,7 @@ class ProactiveAnticipator:
 
     def __init__(self, workspace_path: Path | str | None = None) -> None:
         self.workspace_path = Path(workspace_path) if workspace_path else Path.cwd()
-        self.router = SystemOneRouter()
+        self.router = SystemOneRouter(workspace_root=self.workspace_path)
         self.refiner = ContextAwarePromptRefiner(
             workspace_path=self.workspace_path,
             router=self.router,

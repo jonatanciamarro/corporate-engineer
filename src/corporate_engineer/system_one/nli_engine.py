@@ -38,10 +38,23 @@ class _CausalLMVocabError(ValueError):
     """Raised when an ONNX model exposes an uncalibrated CausalLM vocab head."""
 
 
-def _resolve_default_model_path(model_path: str | Path | None) -> Path:
-    """Resolve explicit model_path or auto-discover default ONNX model artifacts."""
+def _resolve_default_model_path(
+    model_path: str | Path | None, search_root: Path | str | None = None
+) -> Path:
+    """Resolve explicit model_path or auto-discover default ONNX model artifacts.
+
+    ``search_root`` lets callers dispatched from a nested directory (hooks, MCP
+    plugin) resolve ``models/`` against the workspace root instead of the CWD.
+    When omitted the historical CWD-relative behavior is preserved.
+    """
     if model_path is not None:
         return Path(model_path)
+    if search_root is not None:
+        root = Path(search_root).resolve()
+        for candidate in _DEFAULT_MODEL_CANDIDATES:
+            resolved = root / candidate
+            if resolved.exists():
+                return resolved
     for candidate in _DEFAULT_MODEL_CANDIDATES:
         if candidate.exists():
             return candidate
@@ -123,8 +136,9 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
         session: Any | None = None,
         tokenizer: Any | None = None,
         allow_causal_lm_scoring: bool = False,
+        workspace_root: Path | str | None = None,
     ) -> None:
-        self.model_path = _resolve_default_model_path(model_path)
+        self.model_path = _resolve_default_model_path(model_path, search_root=workspace_root)
         self.fallback_to_heuristic = fallback_to_heuristic
         self.allow_causal_lm_scoring = allow_causal_lm_scoring
         self._heuristic = HeuristicDecisionEngine()

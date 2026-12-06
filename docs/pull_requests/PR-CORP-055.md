@@ -4,7 +4,9 @@
 > **Base**: `main` (`bbd5287`, pós-merge `PR #52`)
 > **ADR**: `docs/adr/ADR-046-honest-verification-axes-evidence-tiered-suite-eval-harness.md`
 > **Data**: `2026-12-04`
+> **Status**: `MERGED` ([PR #53](https://github.com/jonatanciamarro/corporate-engineer/pull/53), merge commit `94a6d75`)
 > **Pre-Flight**: `APPROVED (smoke 348/348 em 85.33s; full 547/547 em 325.90s na recuperação de 2026-12-06)`
+> **Follow-up**: `ADR-046 §5` — `audit --strict` com budget de 900s e teste do `proactive_advisor` com timeout de 60s ([PR #54](https://github.com/jonatanciamarro/corporate-engineer/pull/54))
 
 ## 1. Identificação da Demanda
 

@@ -4,7 +4,7 @@
 > **Base**: `main` (`31acccd`, pós-merge `PR #59`)
 > **ADR**: `docs/adr/ADR-050-universal-sysinit-multi-harness-wakeup.md`
 > **Data**: `2026-12-06`
-> **Pre-Flight**: `APPROVED (586/586 PASS em 657.99s + audit --wiring --strict --test-marker "not slow" PASS pós-ajuste CI | Ruff 0 [256] | Mypy 0 [141] | Secrets 0 | Wiring 61/61 + Reachability 47/47 PASS)`
+> **Pre-Flight**: `APPROVED (test_sysinit.py 11/11 + audit --wiring --strict --test-marker "not slow" PASS pós-fix | Ruff 0 [256] | Mypy Win/Linux 0 [141 / 74] | Secrets 0 | Wiring 61/61 + Reachability 47/47 PASS)`
 
 ## 1. Identificação da Demanda
 
@@ -20,9 +20,9 @@
 
 | Check | Resultado | Detalhe |
 |---|---|---|
-| Full suite (`pytest -q`) | PASS | `586 passed in 657.99s` + `test_sysinit.py` `10 passed in 9.32s` + `audit --wiring --strict --test-marker "not slow"` `PASS` após ajuste CI-aware |
+| Full suite (`pytest -q`) | PASS | `test_sysinit.py` `11 passed in 8.48s` + `audit --wiring --strict --test-marker "not slow"` `PASS` pós-fix Linux (`586 passed` na suíte completa pré-fix) |
 | Ruff check / format | PASS | `All checks passed!` / `256 files already formatted` |
-| Mypy | PASS | `0 issues` (`141 source files`) |
+| Mypy | PASS | `0 issues` (`141` arquivos Windows & `74` `src/` `--platform linux`) |
 | Secret Scanner | PASS | `0 secrets` |
 | Wiring / Reachability | PASS | `wiring_audit` `61/61 PASS`; `runtime_reachability` `47` módulos (`25 LIVE_HOOK` + `14 LIVE_MCP` + `8 OFFLINE_TOOL`), zero órfãos/CLI-only |
 

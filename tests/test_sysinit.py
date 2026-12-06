@@ -395,3 +395,21 @@ def test_sysinit_real_workspace_smoke() -> None:
         "READY",
         "DEGRADED",
     }
+
+
+def test_sysinit_cross_platform_popen_kwargs_without_windows_only_attr(tmp_path: Path) -> None:
+    """_build_mcp_popen_kwargs must handle POSIX and Windows safely without bare Linux-failing attrs."""
+    from corporate_engineer.orchestrator.sysinit import _build_mcp_popen_kwargs
+
+    posix_kwargs = _build_mcp_popen_kwargs(tmp_path, {"PATH": "/usr/bin"}, is_windows=False)
+    assert posix_kwargs["start_new_session"] is True
+    assert "creationflags" not in posix_kwargs
+
+    win_kwargs = _build_mcp_popen_kwargs(tmp_path, {"PATH": "C:\\Windows"}, is_windows=True)
+    assert "start_new_session" not in win_kwargs
+    assert isinstance(win_kwargs.get("creationflags", 0), int)
+
+    src_text = (
+        WORKSPACE_ROOT / "src" / "corporate_engineer" / "orchestrator" / "sysinit.py"
+    ).read_text(encoding="utf-8")
+    assert "subprocess.CREATE_NEW_PROCESS_GROUP" not in src_text

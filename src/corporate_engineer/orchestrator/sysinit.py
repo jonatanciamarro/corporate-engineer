@@ -169,6 +169,33 @@ def _resolve_mcp_probe_command(
     )
 
 
+def _build_mcp_popen_kwargs(
+    spawn_cwd: Path,
+    env: dict[str, str],
+    *,
+    is_windows: bool | None = None,
+) -> dict[str, Any]:
+    """Build cross-platform Popen kwargs isolating the child process group."""
+    use_windows = (os.name == "nt") if is_windows is None else is_windows
+    popen_kwargs: dict[str, Any] = {
+        "cwd": str(spawn_cwd),
+        "env": env,
+        "stdin": subprocess.PIPE,
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.PIPE,
+        "text": True,
+        "encoding": "utf-8",
+        "errors": "replace",
+    }
+    if use_windows:
+        create_group_flag = int(getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+        if create_group_flag:
+            popen_kwargs["creationflags"] = create_group_flag
+    else:
+        popen_kwargs["start_new_session"] = True
+    return popen_kwargs
+
+
 def _probe_mcp_stdio_handshake(
     workspace_root: Path,
     *,
@@ -192,21 +219,7 @@ def _probe_mcp_stdio_handshake(
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
     ]
     payload = "\n".join(json.dumps(item) for item in requests) + "\n"
-
-    popen_kwargs: dict[str, Any] = {
-        "cwd": str(spawn_cwd),
-        "env": env,
-        "stdin": subprocess.PIPE,
-        "stdout": subprocess.PIPE,
-        "stderr": subprocess.PIPE,
-        "text": True,
-        "encoding": "utf-8",
-        "errors": "replace",
-    }
-    if os.name == "nt":
-        popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
-    else:
-        popen_kwargs["start_new_session"] = True
+    popen_kwargs = _build_mcp_popen_kwargs(spawn_cwd, env)
 
     try:
         proc = subprocess.Popen(cmd, **popen_kwargs)

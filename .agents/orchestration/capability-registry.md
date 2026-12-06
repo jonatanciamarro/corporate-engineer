@@ -44,6 +44,7 @@ O orquestrador seleciona automaticamente a menor combinação efetiva de recurso
 
 | Natureza da Tarefa | Recurso Primário | Recurso Secundário / Apoio | Validação Mandatória |
 |---|---|---|---|
+| **Wake-Up Multi-Harness (`/sysinit`)** | `UniversalSysInitEngine` (`.agents/workflows/sysinit.md`) | CLI `sysinit`, MCP `sysinit_probe`, `.opencode/commands/sysinit.md`, `.claude/commands/sysinit.md`, `CLAUDE.md` | Probes reais (`state.md`/Git, `EnvironmentDoctor`, ONNX NLI, handshake MCP, secret/wiring) em `< 8s` |
 | **Exploração Read-Only de Código** | Subagente nativo `research` | Tools MCP `ast_symbols`, `blast_radius`; CLI `index` | Evidências exatas com caminhos e símbolos verificados |
 | **Mentoria & Defesa Staff (`staff-mentor`)** | `StaffMentorEngine` (`staff-tech-lead-mentor.md`) | Tool MCP `staff_brief`, CLI `staff-brief`, `PreInvocation` (`MENTOR:`) | Analogia leiga, raio-X/macetes, defesa STAR + follow-ups em `MEDIUM`/`HIGH` |
 | **Nova Feature Corporativa** | Skill `corp-pipeline` | Subagentes `research` / `self` / `swarm` com personas `.agents/agents/` | Gate 1 (ADR + Plano), TDD (`RED→GREEN`), Gate 2 |

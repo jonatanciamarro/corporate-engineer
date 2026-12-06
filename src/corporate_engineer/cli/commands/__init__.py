@@ -14,6 +14,7 @@ from corporate_engineer.cli.commands import (
     prompt,
     quality,
     rag,
+    sysinit,
     system_one,
     telemetry,
 )
@@ -27,6 +28,7 @@ __all__ = [
     "prompt",
     "quality",
     "rag",
+    "sysinit",
     "system_one",
     "telemetry",
 ]

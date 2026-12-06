@@ -1,7 +1,7 @@
 # Registro de Workflows Operacionais (`workflow-registry.md`)
 
 > **Catálogo de Workflows Determinísticos do Workspace**  
-> *Mapeamento dos 16 workflows padronizados disponíveis em `.agents/workflows/`, alinhados ao runtime Antigravity e à CLI/MCP `corporate-engineer`.*
+> *Mapeamento dos 17 workflows padronizados disponíveis em `.agents/workflows/`, alinhados aos harnesses (Antigravity, OpenCode, Claude Code, Codex) e à CLI/MCP `corporate-engineer`.*
 
 ---
 
@@ -9,6 +9,7 @@
 
 | Workflow | Slash Command | Finalidade | Portões / Ferramentas Reais | Arquivo de Definição |
 |---|---|---|---|---|
+| `sysinit` | `/sysinit` | Wake-up universal multi-harness: reconcilia `state.md`/Git, `EnvironmentDoctor`, ONNX NLI, handshake MCP e fast gate. | CLI `sysinit`, MCP `sysinit_probe` & adaptadores `.opencode/commands/sysinit.md`, `.claude/commands/sysinit.md`, `CLAUDE.md`. | [.agents/workflows/sysinit.md](../workflows/sysinit.md) |
 | `preflight` | `/preflight` | Auditoria completa de pre-flight local: Ruff, Mypy, Pytest e Secret Scanner. | 0 erros em todos os cheques via `.venv`. | [.agents/workflows/preflight.md](../workflows/preflight.md) |
 | `quality-gate` | `/quality-gate` | Auditoria estática, scorecard AST, formatação e auto-wiring corporativo. | CLI `audit --strict --wiring`, `eval`, MCP `eval_scorecard` & hooks `run_hook.py`. | [.agents/workflows/quality-gate.md](../workflows/quality-gate.md) |
 | `security-scan` | `/security-scan` | Auditoria de segredos, injeção de comandos, path traversal e MCP least privilege. | `secret_scanner.py`, `audit --strict --wiring`, MCP `secret_scan` & persona `security-reviewer.md`. | [.agents/workflows/security-scan.md](../workflows/security-scan.md) |
@@ -46,4 +47,4 @@
 
 1. **Nunca executar workflows cegamente**: O orquestrador deve checar os pré-requisitos e dependências reais antes de disparar um workflow.
 2. **Respeitar os Gates Humanos**: Workflows com confirmação explícita (Gate 1 e Gate 2) jamais devem prosseguir sem autorização do usuário.
-3. **Sem Artefatos Fantasmas**: Nenhum workflow deve referenciar diretórios ou executáveis legados de Claude Code (`.claude/`, `scripts/hooks/quality-gate.js`, `ecc-agentshield`).
+3. **Sem Artefatos Fantasmas**: Nenhum workflow deve referenciar scripts fantasmas ou executáveis legados inexistentes (`scripts/hooks/quality-gate.js`, `ecc-agentshield`). Adaptadores finos multi-harness versionados (como `.claude/commands/sysinit.md` e `CLAUDE.md` apontando para `.agents/workflows/sysinit.md`) são permitidos explicitamente.

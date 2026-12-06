@@ -143,6 +143,51 @@ def test_quality_gate_strict_reachability_rejects_unreachable_module(tmp_path: P
     assert result["passed"] is False
 
 
+def test_opencode_plugin_is_a_reachability_root(tmp_path: Path) -> None:
+    """IMP-0055: a hook dispatched only by the OpenCode plugin is still live code."""
+    _build_workspace(tmp_path)
+    pkg = tmp_path / "src" / "corporate_engineer"
+    _write(pkg / "plugin_hook_mod.py", "VALUE = 6\n")
+    _write(
+        tmp_path / ".agents" / "orchestration" / "hooks" / "plugin_only_hook.py",
+        "from corporate_engineer.plugin_hook_mod import VALUE\n",
+    )
+    # hooks.json does NOT dispatch plugin_only_hook; only the harness plugin does.
+    _write(
+        tmp_path / ".opencode" / "plugins" / "corp-pipeline" / "index.js",
+        'dispatch(root, "plugin_only_hook", {});\n',
+    )
+
+    report = RuntimeReachabilityAudit(
+        workspace_root=tmp_path,
+        offline_allowlist=("corporate_engineer.offline_mod",),
+    ).run()
+
+    assert "corporate_engineer.plugin_hook_mod" in report.live_hook_modules
+
+
+def test_hook_without_any_dispatch_root_remains_orphan(tmp_path: Path) -> None:
+    """IMP-0055: a hook script imported by nobody dispatched stays orphan (no false live)."""
+    _build_workspace(tmp_path)
+    pkg = tmp_path / "src" / "corporate_engineer"
+    _write(pkg / "undispatched_mod.py", "VALUE = 7\n")
+    _write(
+        tmp_path / ".agents" / "orchestration" / "hooks" / "undispatched_hook.py",
+        "from corporate_engineer.undispatched_mod import VALUE\n",
+    )
+    _write(
+        tmp_path / ".opencode" / "plugins" / "corp-pipeline" / "index.js",
+        'dispatch(root, "session_start", {});\n',
+    )
+
+    report = RuntimeReachabilityAudit(
+        workspace_root=tmp_path,
+        offline_allowlist=("corporate_engineer.offline_mod",),
+    ).run()
+
+    assert "corporate_engineer.undispatched_mod" in report.orphan_modules
+
+
 def test_quality_gate_strict_reachability_accepts_wired_repository() -> None:
     """The real repository must satisfy the strict reachability contract."""
     result = QualityGateRunner(project_root=REPO_ROOT).run_wiring_audit(strict_reachability=True)

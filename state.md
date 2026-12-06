@@ -11,7 +11,7 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `feat/IMP-0054-honest-verification-and-eval` | 🟢 Derivada de `origin/main` (`bbd5287`, pós-merge `PR #52`); `IMP-0054` (`ADR-046`) **implementado** e documentado em [PR-CORP-055](docs/pull_requests/PR-CORP-055.md), pendente de push/PR |
+| **Branch Ativa** | `feat/IMP-0054-honest-verification-and-eval` | 🟢 Derivada de `origin/main` (`bbd5287`, pós-merge `PR #52`); `IMP-0054` (`ADR-046`) **implementado**, commit `c65e167` pushado e [PR #53](https://github.com/jonatanciamarro/corporate-engineer/pull/53) aberto |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Recuperado em 2026-12-06: base 3.11.9 reinstalada via instalador oficial (`python-3.11.9-amd64.exe`) em `%LOCALAPPDATA%\Programs\Python\Python311` + `pip 24.0` via `ensurepip`, `uv 0.13.0` extraído em `%LOCALAPPDATA%\uv`; `PATH` de usuário (`Python311`, `Scripts`, `uv`) e `PYTHONIOENCODING=utf-8` configurados; `.venv` reaproveitado e deps reconciliadas via `uv pip install -e ".[dev,onnx]" ruff mypy`, `onnxruntime 1.32.0` carregando via `msvc-runtime` + `os.add_dll_directory` (`doctor` HEALTHY: 5/5 PASS) |
 | **Armazenamento Total** | 🟢 **70.4 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.15.0`) |
 | **Testes (Pytest + Hypothesis)** | 🟢 **547/547 PASS** | `325.90s` via `.venv\Scripts\python.exe -m pytest -q` (re-verificado em 2026-12-06: `IMP-0054` + smoke tier `348/348` em `85.33s`) |

@@ -909,7 +909,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0054: Verificação Honesta — Red Team por Eixo com Evidência, Suíte em Tiers & Eval Harness Calibrado (ADR-046)
 - **Categoria**: `GOVERNANCE` | `QUALITY` | `RELIABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-046`, `PR-CORP-055`, branch `feat/IMP-0054-honest-verification-and-eval`; 3 frentes + tool `eval_holdout` + CLI `eval-holdout`; pendente push/PR)
+- **Status**: `IMPLEMENTED` (Ref: `ADR-046`, `PR-CORP-055`, [PR #53](https://github.com/jonatanciamarro/corporate-engineer/pull/53), branch `feat/IMP-0054-honest-verification-and-eval`; 3 frentes + tool `eval_holdout` + CLI `eval-holdout`)
 - **Data**: `2026-12-04`
 - **Problema / Limitação Atual**: (1) o Red Team atribuía `confidence_score=0.98` fixo no veredito `VERIFIED` e só atacava eixos cujo texto casasse regex — autocertificação do autor; (2) a suíte monolítica rodava a 5% do timeout de 300s no `pre-push` local, barrando pushes; (3) os claims de acurácia do Sistema 1 (70% vs 42.5%) vinham de avaliação ad-hoc de 40 amostras, sem baseline de maioria, ECE ou relatório reproduzível.
 - **Solução Proposta**:
@@ -919,4 +919,4 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Componentes Afetados**: `orchestrator/adversarial.py`, `quality/gate.py`, `quality/git_hooks_installer.py`, `eval/holdout.py`, `cli/commands/evaluation.py`, `mcp/server.py`, `models.py`, `prompt/refiner.py`, `tests/{suite_tiers,conftest}.py`, `tests/test_{imp0054_honest_verification,holdout,evaluation}.py`, `.github/workflows/ci.yml`, `pyproject.toml`.
 - **Complexidade**: Média-Alta (M-L).
 - **Evidências (2026-12-06)**: smoke `348 passed in 85.33s`; suíte completa `547/547 PASS`; Ruff `0` (236 arquivos), Mypy `0` (132 arquivos), secrets `0`, `audit --wiring` + reachability estrito PASS (`45` módulos: `24 LIVE_HOOK` + `13 LIVE_MCP` + `8 OFFLINE_TOOL`); eval no split congelado (40 casos): ONNX `42.5%` (ECE `0.608`) vs majority `30.0%` vs heurístico `20.0%`.
-- **Pendência para Retomada**: push da branch + PR; split ampliado do `RepoDatasetExtractor(max_commits=2000)` permanece opcional (o corpus versionado `all/train/val` já é parametrizável via `--split`), assim como denylist `CLI_ONLY` para módulos novos.
+- **Pendência para Retomada**: review/merge do [PR #53](https://github.com/jonatanciamarro/corporate-engineer/pull/53); split ampliado do `RepoDatasetExtractor(max_commits=2000)` permanece opcional (o corpus versionado `all/train/val` já é parametrizável via `--split`), assim como denylist `CLI_ONLY` para módulos novos.

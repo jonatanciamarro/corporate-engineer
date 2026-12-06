@@ -67,4 +67,4 @@
 - [x] Shift-Left TDD: 25 testes novos (RED confirmado antes da implementação), incluindo chaos
 - [x] Pre-Flight: Ruff 0, Format 0, Mypy 0, Secrets 0, smoke 348/348 em 85.33s, full 547/547, wiring estático + strict reachability PASS
 - [x] Turnover: `IMP-0051` → `VERIFIED` (`PR #52`); `IMP-0054` → `IMPLEMENTED` (`state.md` + `improvement-backlog.md`)
-- [ ] Push da branch e criação do PR
+- [x] Push da branch e criação do PR: https://github.com/jonatanciamarro/corporate-engineer/pull/53

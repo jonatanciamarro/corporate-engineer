@@ -137,3 +137,125 @@ def test_eval_holdout_cli_and_mcp_tool(capsys: Any) -> None:
     payload = json.loads(out[out.index("{") :])
     assert payload["total_cases"] >= 40
     assert "majority_baseline" in payload["engines"]
+
+
+def test_default_evaluation_excludes_non_applicable_targets(tmp_path: Path) -> None:
+    """IMP-0056: a binary risk engine must not be scored on commit/agent cases it cannot answer."""
+    from corporate_engineer.eval.holdout import run_default_evaluation
+
+    mixed_rows = _eval_rows() + [
+        {
+            "instruction": "Classifique o tipo de commit.",
+            "input": "feat: nova capacidade",
+            "output": "feat",
+            "task_type": "classification",
+            "metadata": {"target": "commit_classification"},
+        },
+        {
+            "instruction": "Roteie o agente.",
+            "input": "desenhe a arquitetura",
+            "output": "architect",
+            "task_type": "classification",
+            "metadata": {"target": "agent_routing"},
+        },
+    ]
+    split = _write_split(tmp_path / "mixed.jsonl", mixed_rows)
+
+    report = run_default_evaluation(
+        split_path=split, workspace_root=tmp_path, engines=["heuristic"]
+    )
+
+    assert report.total_cases == 8
+    assert report.excluded_non_applicable == 2
+    assert report.engines["heuristic"].predicted == 6
+    assert report.engines["majority_baseline"].predicted == 6
+
+
+def _rich_split(tmp_path: Path) -> Path:
+    """6 cases: 4 expected False, 2 expected True (distinct texts for scoring)."""
+    return _write_split(tmp_path / "rich.jsonl", _eval_rows())
+
+
+def test_eval_engine_stats_expose_confusion_matrix_auc_and_brier(tmp_path: Path) -> None:
+    """IMP-0056: confusion matrix is coherent and AUC/Brier are computed from declared confidence."""
+    from corporate_engineer.eval.holdout import run_holdout_evaluation
+
+    split = _rich_split(tmp_path)
+    high_risk = ("remove autenticação", "chave secreta")
+
+    def _well_behaved(state: str) -> tuple[str, float]:
+        if any(marker in state for marker in high_risk):
+            return "True", 0.9  # correct, confident
+        if "README" in state:
+            return "True", 0.1  # wrong, low confidence
+        return "False", 0.9  # correct, confident
+
+    stats = run_holdout_evaluation(split_path=split, decision_fn=_well_behaved).engines[
+        "decision_fn"
+    ]
+
+    assert stats.true_positive == 2
+    assert stats.false_positive == 1
+    assert stats.true_negative == 3
+    assert stats.false_negative == 0
+    assert (
+        stats.true_positive + stats.false_positive + stats.true_negative + stats.false_negative
+        == stats.predicted
+    )
+    assert stats.roc_auc is not None and stats.roc_auc > 0.9
+    assert stats.brier_score is not None and 0.0 <= stats.brier_score <= 1.0
+    assert stats.orientation_warning is None
+
+
+def test_eval_flags_inverted_confidence_when_auc_below_half(tmp_path: Path) -> None:
+    """IMP-0056: high confidence on wrong answers must surface an explicit orientation warning."""
+    from corporate_engineer.eval.holdout import run_holdout_evaluation
+
+    split = _rich_split(tmp_path)
+    high_risk = ("remove autenticação", "chave secreta")
+
+    def _inverted(state: str) -> tuple[str, float]:
+        if any(marker in state for marker in high_risk):
+            return "False", 0.99  # wrong, very confident
+        if "README" in state:
+            return "True", 0.99  # wrong, very confident
+        return "False", 0.5  # correct, low confidence
+
+    stats = run_holdout_evaluation(split_path=split, decision_fn=_inverted).engines["decision_fn"]
+
+    assert stats.roc_auc is not None and stats.roc_auc < 0.5
+    assert stats.orientation_warning
+    assert "invert" in stats.orientation_warning.lower()
+
+
+def test_eval_majority_baseline_has_no_auc_with_constant_confidence(tmp_path: Path) -> None:
+    """IMP-0056: constant confidence cannot rank cases, so AUC is undefined (None), not faked."""
+    from corporate_engineer.eval.holdout import run_holdout_evaluation
+
+    split = _rich_split(tmp_path)
+    report = run_holdout_evaluation(split_path=split, decision_fn=lambda s: ("False", 0.5))
+
+    majority = report.engines["majority_baseline"]
+    assert majority.roc_auc is None
+    assert majority.orientation_warning is None
+
+
+def test_eval_concurrent_decisions_are_deterministic(tmp_path: Path) -> None:
+    """CHAOS (VULN-001): 8 concurrent evaluations must be deterministic and leak-free."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from corporate_engineer.eval.holdout import run_holdout_evaluation
+
+    split = _rich_split(tmp_path)
+
+    def _score(state: str) -> tuple[str, float]:
+        return ("True", 0.8) if "secreta" in state else ("False", 0.7)
+
+    def _run() -> tuple[float, int, float | None]:
+        stats = run_holdout_evaluation(split_path=split, decision_fn=_score).engines["decision_fn"]
+        return stats.accuracy, stats.correct, stats.roc_auc
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(lambda _: _run(), range(16)))
+
+    assert len(set(results)) == 1, f"non-deterministic concurrent results: {set(results)}"

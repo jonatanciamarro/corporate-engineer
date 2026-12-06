@@ -930,3 +930,13 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Componentes Afetados**: `quality/wiring_auditor.py` (`RuntimeReachabilityAudit.opencode_plugin_path`), `tests/test_runtime_reachability_audit.py`.
 - **Complexidade**: Baixa (S).
 - **Evidências (2026-12-06)**: TDD `RED → GREEN` (`test_opencode_plugin_is_a_reachability_root` + `test_hook_without_any_dispatch_root_remains_orphan`); 12/12 nos dois arquivos alvo; repositório real `passed=True` (`45` módulos: `24 LIVE_HOOK` + `13 LIVE_MCP` + `8 OFFLINE_TOOL`, zero CLI-only/órfãos); Ruff `0`, Mypy `0`.
+
+### ?? IMP-0056: Qualidade do Sistema 1 - Diagnóstico Instrumentado (AUC/Matriz/Brier), Alinhamento Treino×Avaliação & Retreino Condicionado (ADR-048)
+
+- **Status**: `IMPLEMENTED` (Ref: `ADR-048`, [PLAN-IMP-0056](docs/plans/PLAN-IMP-0056-system-one-quality.md); Fases A+B aprovadas no Gate 1)
+- **Problema**: o ONNX, motor padrão de decisão rápida do framework, marcava `42.5%` no holdout (`ADR-042` não reproduzia 70%), com confiança anti-correlacionada (bin `[0,0.1)` com 82% de acerto).
+- **Solução**: `EngineEvalStats` ganhou `tp/fp/tn/fn`, `roc_auc`, `brier_score` e `orientation_warning` (AUC<0.5); `EvalReport.excluded_non_applicable`; `run_default_evaluation` avalia risk engines e o baseline só em casos respondíveis (`target in {None, risk_assessment}`). Causa-raiz: o holdout era multi-tarefa e o harness pontuava casos de commit/roteamento com a pergunta binária de risco (teto teórico 50%).
+- **Componentes Afetados**: `models.py` (`EngineEvalStats`, `EvalReport`), `eval/holdout.py`, `tests/test_holdout.py`.
+- **Complexidade**: Média (M).
+- **Evidências (2026-12-06)**: TDD `RED → GREEN` (AUC/Brier/matriz, sinal invertido e caos concorrente 8 threads); ONNX honesto no holdout `85%` (17/20, AUC `0.969`, ECE `0.596`) vs maioria `60%` vs heurística `40%`; validação AUC `0.942` / `95.2%`.
+- **Pendência para Retomada**: calibração Platt/isotônica na validação (ECE `0.596`) e eventual ajuste de threshold requerem nova aprovação explícita antes de mudar a semântica viva.

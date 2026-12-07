@@ -177,7 +177,7 @@ def _rich_split(tmp_path: Path) -> Path:
 
 
 def test_eval_engine_stats_expose_confusion_matrix_auc_and_brier(tmp_path: Path) -> None:
-    """IMP-0056: confusion matrix is coherent and AUC/Brier are computed from declared confidence."""
+    """IMP-0056: confusion matrix is coherent and AUC/Brier rank P(positive) by the true label."""
     from corporate_engineer.eval.holdout import run_holdout_evaluation
 
     split = _rich_split(tmp_path)
@@ -185,10 +185,10 @@ def test_eval_engine_stats_expose_confusion_matrix_auc_and_brier(tmp_path: Path)
 
     def _well_behaved(state: str) -> tuple[str, float]:
         if any(marker in state for marker in high_risk):
-            return "True", 0.9  # correct, confident
+            return "True", 0.9  # correct, high P(positive)
         if "README" in state:
-            return "True", 0.1  # wrong, low confidence
-        return "False", 0.9  # correct, confident
+            return "True", 0.3  # wrong, low P(positive)
+        return "False", 0.1  # correct, low P(positive)
 
     stats = run_holdout_evaluation(split_path=split, decision_fn=_well_behaved).engines[
         "decision_fn"
@@ -208,7 +208,7 @@ def test_eval_engine_stats_expose_confusion_matrix_auc_and_brier(tmp_path: Path)
 
 
 def test_eval_flags_inverted_confidence_when_auc_below_half(tmp_path: Path) -> None:
-    """IMP-0056: high confidence on wrong answers must surface an explicit orientation warning."""
+    """IMP-0056: P(positive) anti-correlated with the true label must surface an orientation warning."""
     from corporate_engineer.eval.holdout import run_holdout_evaluation
 
     split = _rich_split(tmp_path)
@@ -216,16 +216,120 @@ def test_eval_flags_inverted_confidence_when_auc_below_half(tmp_path: Path) -> N
 
     def _inverted(state: str) -> tuple[str, float]:
         if any(marker in state for marker in high_risk):
-            return "False", 0.99  # wrong, very confident
+            return "False", 0.05  # risky case ranked as very unlikely
         if "README" in state:
-            return "True", 0.99  # wrong, very confident
-        return "False", 0.5  # correct, low confidence
+            return "True", 0.95  # harmless case ranked as very likely
+        return "False", 0.9  # harmless case also ranked high
 
     stats = run_holdout_evaluation(split_path=split, decision_fn=_inverted).engines["decision_fn"]
 
     assert stats.roc_auc is not None and stats.roc_auc < 0.5
     assert stats.orientation_warning
     assert "invert" in stats.orientation_warning.lower()
+
+
+def test_eval_ece_pairs_positive_probability_with_label(tmp_path: Path) -> None:
+    """ADR-048 §7: ECE measures confidence in the emitted label, never the raw score vs correctness."""
+    from corporate_engineer.eval.holdout import run_holdout_evaluation
+
+    split = _rich_split(tmp_path)
+    high_risk = ("remove autenticação", "chave secreta")
+
+    def _sharp(state: str) -> tuple[str, float]:
+        if any(marker in state for marker in high_risk):
+            return "True", 0.9
+        return "False", 0.1
+
+    stats = run_holdout_evaluation(split_path=split, decision_fn=_sharp).engines["decision_fn"]
+
+    # Every prediction is correct and coherent with its score, so class confidence is
+    # 0.9 in one bin with accuracy 1.0 -> ECE = 0.1. Pairing the raw score with
+    # correctness would treat 0.1 as a miss on right answers and yield ~0.63.
+    assert stats.ece == pytest.approx(0.1, abs=0.02)
+
+
+def test_eval_auc_ranks_positive_probability_against_true_label(tmp_path: Path) -> None:
+    """ADR-048 §7: AUC measures label ranking (P(positive) vs label), not correctness ranking."""
+    from corporate_engineer.eval.holdout import run_holdout_evaluation
+
+    rows = [
+        {
+            "instruction": "Avalie risco.",
+            "input": "risco alto A",
+            "output": "True",
+            "task_type": "noul",
+            "metadata": {"target": "risk_assessment"},
+        },
+        {
+            "instruction": "Avalie risco.",
+            "input": "risco alto B",
+            "output": "True",
+            "task_type": "noul",
+            "metadata": {"target": "risk_assessment"},
+        },
+        {
+            "instruction": "Avalie risco.",
+            "input": "inofensivo A",
+            "output": "False",
+            "task_type": "noul",
+            "metadata": {"target": "risk_assessment"},
+        },
+        {
+            "instruction": "Avalie risco.",
+            "input": "inofensivo B",
+            "output": "False",
+            "task_type": "noul",
+            "metadata": {"target": "risk_assessment"},
+        },
+    ]
+    split = _write_split(tmp_path / "ranking.jsonl", rows)
+
+    def _ranked(state: str) -> tuple[str, float]:
+        if state.startswith("risco alto A"):
+            return "True", 0.9  # correct
+        if state.startswith("risco alto B"):
+            return "False", 0.4  # wrong, but ranked below the other positive
+        if state.startswith("inofensivo A"):
+            return "True", 0.6  # wrong, ranked above a true positive
+        return "False", 0.1  # correct
+
+    stats = run_holdout_evaluation(split_path=split, decision_fn=_ranked).engines["decision_fn"]
+
+    # Positives [0.9, 0.4] vs negatives [0.6, 0.1] -> 3 of 4 pairs ordered = 0.75.
+    # Ranking by correctness would give [0.9, 0.1] vs [0.4, 0.6] = 0.5 instead.
+    assert stats.roc_auc == pytest.approx(0.75)
+    assert stats.orientation_warning is None
+
+
+def test_eval_brier_uses_positive_probability(tmp_path: Path) -> None:
+    """ADR-048 §7: Brier scores P(positive) against the label, not against correctness."""
+    from corporate_engineer.eval.holdout import run_holdout_evaluation
+
+    rows = [
+        {
+            "instruction": "Avalie risco.",
+            "input": "risco",
+            "output": "True",
+            "task_type": "noul",
+            "metadata": {"target": "risk_assessment"},
+        },
+        {
+            "instruction": "Avalie risco.",
+            "input": "seguro",
+            "output": "False",
+            "task_type": "noul",
+            "metadata": {"target": "risk_assessment"},
+        },
+    ]
+    split = _write_split(tmp_path / "brier.jsonl", rows)
+
+    def _confident(state: str) -> tuple[str, float]:
+        return ("True", 0.9) if state == "risco" else ("False", 0.1)
+
+    stats = run_holdout_evaluation(split_path=split, decision_fn=_confident).engines["decision_fn"]
+
+    # mean((0.9-1)^2, (0.1-0)^2) = 0.01; scoring against correctness would give 0.41.
+    assert stats.brier_score == pytest.approx(0.01)
 
 
 def test_eval_majority_baseline_has_no_auc_with_constant_confidence(tmp_path: Path) -> None:

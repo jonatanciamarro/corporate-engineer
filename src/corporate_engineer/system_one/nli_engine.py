@@ -262,13 +262,14 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
                 )
                 if use_global_cache:
                     import onnxruntime as ort  # type: ignore[import-untyped,unused-ignore]
-                    from tokenizers import Tokenizer  # type: ignore[import-untyped,unused-ignore]
 
                     tokenizer_path = self.model_path.parent / "tokenizer.json"
                     if not tokenizer_path.exists():
                         raise FileNotFoundError(
                             f"ONNX tokenizer artifact not found at '{tokenizer_path}'."
                         )
+                    from tokenizers import Tokenizer  # type: ignore[import-untyped,unused-ignore]
+
                     resolved_model = self.model_path.resolve()
                     resolved_tok = tokenizer_path.resolve()
                     model_stat = resolved_model.stat()

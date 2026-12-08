@@ -390,3 +390,33 @@ def test_onnx_xdist_worker_caps_session_threads(monkeypatch: pytest.MonkeyPatch)
     assert captured["path"] == "models/model.onnx"
     assert captured["opts"].intra_op_num_threads == 1
     assert captured["opts"].inter_op_num_threads == 1
+
+
+def test_onnx_runtime_cache_checks_tokenizer_file_before_importing_tokenizers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """CI Linux parity: missing tokenizer.json reports FileNotFoundError before importing tokenizers."""
+    from corporate_engineer.system_one.nli_engine import (
+        ONNXNLIDecisionEngine,
+        clear_onnx_runtime_cache,
+    )
+    from corporate_engineer.telemetry import capture_fallback_events
+
+    clear_onnx_runtime_cache()
+    monkeypatch.delenv("CORP_DISABLE_ONNX_CACHE", raising=False)
+    models_dir = tmp_path / "models"
+    models_dir.mkdir(parents=True)
+    model_file = models_dir / "model.onnx"
+    model_file.write_bytes(b"dummy-onnx")
+
+    fake_ort = types.ModuleType("onnxruntime")
+    fake_ort.InferenceSession = lambda _path: object()  # type: ignore[attr-defined]
+    with patch.dict("sys.modules", {"onnxruntime": fake_ort, "tokenizers": None}):
+        eng = ONNXNLIDecisionEngine(model_path=model_file, fallback_to_heuristic=True)
+        with capture_fallback_events() as events:
+            decision = eng.decide_choice("Teste", ["architect", "tdd-guide"])
+
+    assert decision.engine_name == "heuristic-fallback"
+    assert events
+    assert any("tokenizer.json" in (ev.reason + ev.action_required) for ev in events)
+    clear_onnx_runtime_cache()

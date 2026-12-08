@@ -1,45 +1,70 @@
-# PR-CORP-058 -- perf(tests,system_one,orchestrator,rag): IMP-0060 -- Aceleração da Suíte Pytest sem Perda de Qualidade (ADR-051)
+# PR-CORP-058 -- feat(harness): Hooks vivos em OpenCode / Claude Code / Codex + preview automático read-only do pipeline
 
-> **Branch**: `feat/IMP-0060-test-suite-acceleration`
-> **Base**: `main` (`cc891bf`, pós-merge `PR #60`)
-> **ADR**: `docs/adr/ADR-051-test-suite-acceleration-onnx-cache-and-xdist.md`
-> **Data**: 2026-12-08
-> **Pre-Flight**: `APPROVED (Full 595/595 PASS em 180.42s c/ 87% cov vs 657.99s baseline | Smoke 378 passed em 26.96s vs 102.60s baseline | Ruff 0 [258] | Mypy Win/Linux 0 [142 / 74] | Secrets 0 | Wiring 61/61 + Reachability 47/47 PASS)`
+> **Branch**: `feat/harness-live-wiring-and-auto-preview`
+> **Base**: `main` (`origin/main` @ `8faa782`)
+> **ADR**: sem ADR novo (estende `ADR-027` lifecycle hooks e `ADR-047` wiring vivo no OpenCode)
+> **Data**: `2026-12-08`
+> **Pre-Flight**: `APPROVED (audit --wiring --strict --test-marker "not slow" PASS | smoke 397/397 | Ruff 0 [259] | Mypy 0 [142] | Secrets 0)`
 
 ## 1. Identificação da Demanda
 
 | Campo | Valor |
 |---|---|
-| ID | `IMP-0060` |
-| Categoria | `EFFICIENCY` / `OPTIMIZATION` / `RELIABILITY` |
-| Título | Aceleração da Suíte Pytest (Cache ONNX `RLock`, Single-Pass `refine()`, `os.walk` Podado, AST Cache Atômico & `pytest-xdist`) |
-| ADR | `ADR-051` |
-| Branch | `feat/IMP-0060-test-suite-acceleration` |
+| ID | `IMP-0058` (parcial) + `HARNESS-LIVE-WIRING` |
+| Categoria | `ORCHESTRATION` / `AUTOMATION` / `CAPABILITY` |
+| Título | Hooks vivos multi-harness e preview automático do pipeline |
+| Branch | `feat/harness-live-wiring-and-auto-preview` |
 
-## 2. Pre-Flight Final & Benchmark Comparativo
+## 2. Pre-Flight Final
 
-| Check / Tier | Baseline | Pós-`IMP-0060` | Detalhe |
-|---|---|---|---|
-| Full suite (`-n auto --dist loadgroup --cov=src`) | `657.99s` (`587` testes, sem cov) | **`180.42s`** (`595/595`, **`87%` cov**) | **~3.65× mais rápido** mesmo calculando cobertura |
-| Smoke tier (`-m "not slow"`) | `102.60s` (`379` testes, serial) | **`26.96s`** (`378 passed`, `-n auto`) | **3.80× mais rápido** (`30.48s` via `audit --strict`) |
-| Ruff check / format | `0` (`256`) | **PASS** (`0`, `258` arquivos) | `All checks passed!` / `258 files already formatted` |
-| Mypy | `0` (`141` / `74`) | **PASS** (`0`, `142` Win / `74` `src/` Linux) | Zero erros estáticos Windows e Linux |
-| Secret Scanner | `0` | **PASS** (`0 secrets`) | `secret_scanner.py .` + `CanonicalSecretScanner` |
-| Wiring / Reachability | `61/61` + `47/47` | **PASS** (`61/61` + `47/47`) | `25 LIVE_HOOK + 14 LIVE_MCP + 8 OFFLINE_TOOL`, zero órfãos |
+| Check | Resultado | Detalhe |
+|---|---|---|
+| Smoke suite (`pytest -q -m "not slow"`) | PASS | `397 passed, 211 deselected in 75.95s` (com `node` no PATH) |
+| Suíte completa (tier `slow`) | NÃO REEXECUTADA | `211` testes `slow` não rodados nesta sessão; os testes novos de refiner/preview rodaram isoladamente (3 PASS) |
+| Ruff check / format | PASS | `All checks passed!` / `259 files already formatted` |
+| Mypy | PASS | `0 issues` (`142` arquivos) |
+| Secret Scanner | PASS | `0 secrets` |
+| Wiring / Strict Test Verification | PASS | `audit --wiring --strict --test-marker "not slow"` |
 
 ## 3. Resumo das Mudanças
 
-1. **Runtime System-One (`system_one/nli_engine.py`, `system_one/__init__.py`, `__init__.py`)**:
-   - Cache global protegido por `threading.RLock()` (`_ONNX_RUNTIME_CACHE`) para `(InferenceSession, Tokenizer)` apenas quando carregados do disco (`self._session is None and self._tokenizer is None`), chaveado por caminhos resolvidos, `(st_size, st_mtime_ns)` e referências fortes `(ort_cls, tok_cls)` contra reuso de `id()` após GC em mocks `sys.modules`.
-   - Kill-switch `CORP_DISABLE_ONNX_CACHE` (`1`/`true`/`yes`), API pública `clear_onnx_runtime_cache()` exportada em `system_one/__init__.py` e `__init__.py`, e limite automático `intra_op_num_threads=1` / `inter_op_num_threads=1` sob `PYTEST_XDIST_WORKER` via `_create_onnx_session()` para eliminar contenção multi-thread em workers `xdist`.
-2. **Orquestrador Single-Pass (`orchestrator/anticipator.py`, `orchestrator/graph.py`)**:
-   - `ProactiveAnticipator(..., router=None)` e `anticipate_with_spec()` puro evitando a chamada duplicada de `refiner.refine()` em `AutonomousEngineeringGraph.run_pipeline()`.
-   - Injeção opcional `router` salva em `self._router` em `AutonomousEngineeringGraph.__init__` (preservando `@property def router` de `ExecutionGraph`) e propagada ao `ProactiveAnticipator` (instanciado antes do `while True`) e `ASTSelfHealingFixer`.
-3. **Descoberta AST Podada & Concorrência (`eval/scorecard.py`, `eval/fixer.py`, `eval/holdout.py`, `rag/impact.py`, `rag/cached_ast_indexer.py`)**:
-   - Substituição de `rglob("*.py")` por `os.walk` ordenado podando `dirs[:]` (`.venv`, `.git`, `node_modules`, `__pycache__`, etc.).
-   - `CachedASTCodebaseIndexer`: `threading.RLock`, isolamento por `PYTEST_XDIST_WORKER` sanitizado, escrita atômica via `NamedTemporaryFile` + `os.replace()` e persistência em lote (`save=False` + flush único) em `get_all_symbol_names()` e `BlastRadiusAnalyzer`.
-   - `persist_eval_report()` com sufixo `{pid}_{uuid6}` para evitar colisões dentro do mesmo segundo.
-4. **Tiers, `pytest-xdist` & Canários Reais Preservados**:
-   - `pytest-xdist>=3.6.0` no grupo `dev` (`pyproject.toml`); `QualityGateRunner.run_tests(..., workers=None)` e CLI `audit --workers` + `pre-push` (`--workers auto`) + CI (`-n auto --dist loadgroup`), mantendo `ASTMutationEngine` isolado de `-n` e `tests/conftest.py` atômico.
-   - `tests/suite_tiers.py` inclui `test_imp0031_mutation_sandbox.py` e marcações pontuais `@pytest.mark.slow` em `test_eval_holdout_cli_and_mcp_tool` (`test_holdout.py`) e `test_handle_eval_holdout_runs_on_frozen_split` (`test_evaluation.py`).
-   - Injeção explícita de `SystemOneRouter(engine=HeuristicDecisionEngine())` apenas em testes puramente estruturais/FSM/concorrência/wiring, preservando 100% intactos todos os canários reais de ONNX, CLI padrão, MCP e Mutação (`tests/test_suite_acceleration_and_onnx_cache.py`: 8 testes Shift-Left TDD incluindo `CHAOS-001`).
+1. **Plugin OpenCode (`.opencode/plugins/corp-pipeline/index.js`)**:
+   - `toHookPayload()` traduz o evento V2 (`tool`, `input`) para o contrato dos hooks Python (`toolCall.name/args` com `Path`/`Content`/`Replacement`/`CommandLine`), incluindo `write -> write_file`, `edit/multiedit/patch -> edit_file`.
+   - `extractInjectedMessages()` lê `injectSteps[].systemMessage.systemMessage`.
+   - O hook `prompt` injeta o retorno em `event.prompt.text` (bootstrap do `session_start` só no 1º prompt; `proactive_advisor` a cada prompt, agora recebendo `lastUserInput`).
+   - O guard bloqueia também em `decision: deny`.
+2. **Adaptador universal (`.agents/orchestration/hooks/harness_hook.py`)**:
+   - Traduz o dialeto comum de Claude Code / Codex (`hook_event_name`, `tool_name`, `tool_input`, `prompt`, `cwd`) para o contrato Corp-Pipeline e converte a saída para `hookSpecificOutput.additionalContext` / `permissionDecision` / `systemMessage`.
+   - Mapeia `Write/Edit/MultiEdit/apply_patch/Bash` e extrai o path de patches Codex (`*** Update File:`).
+   - Stdlib-only; delega ao `run_hook.py` (que redireciona para a `.venv`).
+3. **Configs de harness**:
+   - `.claude/settings.json`: 5 hooks (SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Stop).
+   - `.codex/hooks.json`: os mesmos 5 hooks (project layer).
+   - `.mcp.json` (Claude Code) e `.codex/config.toml` (Codex): servidor MCP `corporate-engineer` via `launch_mcp.py`.
+4. **PreInvocation enriquecido (`orchestrator/hooks_runner.py`)**:
+   - `REF:<dominio>[<n>mod]` do `ContextAwarePromptRefiner` (bypass preservado; falha não quebra o hook).
+   - `PIPE:0->1.7->G1 <RT_STATUS>/<G1_ACTION>`: preview **read-only** das fases `PLANNING -> RED_TEAM -> TRANSCENDENCE -> REVERIFY` + parecer do Gate 1 (`FrontierStaffAdvisorEngine`), em memória, sem checkpoints nem mutação. Custo medido: `0.01s`.
+   - Saída sempre `<= 300` chars e ASCII-safe (o `→` quebrava o hook no console cp1252).
+5. **Comando `/pipeline`**:
+   - Fonte única `.agents/workflows/pipeline.md` (executa o `AutonomousEngineeringGraph` via `corporate-engineer run`, com `--interactive-gates`, `--dry-run`, `--strict-audit`).
+   - Adaptadores `.opencode/commands/pipeline.md` e `.claude/commands/pipeline.md`; no Codex a skill existente `$corp-pipeline` aponta para o workflow.
+6. **Registros e estado**: `.agents/orchestration/workflow-registry.md` (17 -> 18 workflows) e `state.md`.
+
+## 4. Evidências
+
+Exemplo de injeção automática (prompt MEDIUM):
+
+```text
+[CORP-PIPELINE / PROACTIVE INTELLIGENCE] MCP(MEDIUM)[security-reviewer,architect]
+RT:VERIFIED(v=0,c=1) MENTOR:FULL(tips=2,q=1) ADV:D3/CONFIRM REF:mcp[3mod]
+PIPE:0->1.7->G1 VERIFIED/CONFIRM: Definir modelos DTO Pydantic v2 ...
+```
+
+- Guard de segredo: `Write` com chave AWS -> `permissionDecision: deny` (`AKIA************MPLE`); `Write` limpo -> sem bloqueio.
+- TDD: `tests/test_harness_adapters.py` (12), `tests/test_opencode_wiring.py` (+1), `tests/test_runtime_honesty_and_wiring.py` (+3 refiner/preview).
+
+## 5. Riscos & Rollback
+
+- **Risco**: hooks de prompt adicionam latência. Mitigado: preview medido em `0.01s`, teto de 300 chars, timeout de 15s no plugin e falhas absorvidas (CHAOS-001).
+- **Risco**: hooks de projeto do Codex só rodam após confiança via `/hooks`.
+- **Rollback**: `git revert 326411e` (ou do commit desta PR).

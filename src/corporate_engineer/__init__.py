@@ -25,6 +25,7 @@ from corporate_engineer.quality.doctor import (
     register_windows_dll_directories,
 )
 from corporate_engineer.quality.gate import QualityGateRunner
+from corporate_engineer.quality.reality_auditor import RealityAuditEngine
 from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
 from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
 from corporate_engineer.quality.wiring_auditor import CapabilityWiringAuditor
@@ -51,6 +52,7 @@ __all__ = [
     "FrontierStaffAdvisorEngine",
     "ProactiveAnticipator",
     "QualityGateRunner",
+    "RealityAuditEngine",
     "RepoDatasetExtractor",
     "StaffMentorEngine",
     "SurgicalTestRunner",

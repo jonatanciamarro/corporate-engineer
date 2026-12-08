@@ -36,6 +36,23 @@ def _truncate_hook_message(message: str, limit: int = _MAX_TURN1_HOOK_CHARS) -> 
     return message[: limit - 3].rstrip() + "..."
 
 
+def _pipeline_preview(plan: Any) -> str:
+    """Summarize phases already exercised by the anticipator (no recomputation)."""
+    verdict = getattr(plan, "adversarial_verdict", None)
+    if verdict is None:
+        return ""
+    status = getattr(getattr(verdict, "status", None), "value", "UNKNOWN")
+    if getattr(verdict, "bypassed", False):
+        status = "BYPASS"
+    advisory = str(getattr(plan, "frontier_advisory_summary", "") or "")
+    action = "ADVISORY"
+    if "/" in advisory:
+        candidate = advisory.rsplit("/", 1)[1].strip().split()
+        if candidate:
+            action = candidate[0]
+    return f"PIPE:0->1.7->G1 {status}/{action}"
+
+
 def generate_pre_invocation_hook_output(
     payload: dict[str, Any],
     workspace_root: Path | str | None = None,
@@ -80,6 +97,22 @@ def generate_pre_invocation_hook_output(
             adv_part = (
                 f" {plan.frontier_advisory_summary}" if plan.frontier_advisory_summary else ""
             )
+            ref_part = ""
+            domain = str(plan.target_domain)
+            if domain and domain != "operational":
+                ref_part = f" REF:{domain}"
+            try:
+                preview = _pipeline_preview(plan)
+            except Exception as exc:  # noqa: BLE001
+                emit_fallback_event(
+                    component="orchestrator.hooks_runner",
+                    primary="_pipeline_preview",
+                    fallback="no-preview",
+                    reason=str(exc),
+                    action_required="Inspect AnticipationPlan adversarial fields",
+                )
+                preview = ""
+            pipe_part = f" {preview}" if preview else ""
             doc_part = (
                 f" {plan.doctor_summary}"
                 if plan.doctor_summary and plan.doctor_summary != "ENV:OK"
@@ -88,7 +121,7 @@ def generate_pre_invocation_hook_output(
             fb_part = f" [FALLBACK:{len(plan.fallback_warnings)}]" if plan.fallback_warnings else ""
             summary = (
                 f"{header} {plan.target_domain.upper()}({plan.risk_level})"
-                f"[{agents}]{rt_part}{mentor_part}{adv_part}{doc_part}{fb_part}: {action}"
+                f"[{agents}]{rt_part}{mentor_part}{adv_part}{ref_part}{pipe_part}{doc_part}{fb_part}: {action}"
             )
         except Exception as exc:  # noqa: BLE001
             emit_fallback_event(

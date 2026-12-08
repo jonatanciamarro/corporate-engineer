@@ -63,7 +63,16 @@ def test_opencode_config_wires_corporate_engineer_mcp_server() -> None:
 
     command = server.get("command")
     assert isinstance(command, list) and len(command) >= 2, "command do MCP invalido"
-    assert command[0] == "node", "Wrapper cross-platform launch_mcp.mjs exige node"
+    # O launcher e um .mjs: precisa de um Node. Aceita `node` resolvido pelo PATH
+    # ou um executavel Node absoluto (harness que sanitiza o PATH do servidor MCP).
+    node_cmd = str(command[0])
+    node_path = Path(node_cmd)
+    assert node_cmd == "node" or node_path.name.lower() in {
+        "node",
+        "node.exe",
+    }, f"Wrapper cross-platform launch_mcp.mjs exige node (recebido: {node_cmd!r})"
+    if node_path.is_absolute():
+        assert node_path.is_file(), f"Executavel Node absoluto nao existe: {node_path}"
     launcher = WORKSPACE_ROOT / str(command[1])
     assert launcher.is_file(), f"launch_mcp.mjs nao encontrado em {launcher}"
     assert "corporate_engineer.cli" in command, "Modulo MCP do framework ausente no comando"
@@ -121,3 +130,38 @@ def test_hooks_json_and_opencode_plugin_remain_in_parity() -> None:
         assert hook_name in source, (
             f"Hook '{hook_name}' existe em hooks.json mas nao no plugin OpenCode (prateleira)."
         )
+
+
+def test_opencode_plugin_normalizes_multiedit_edits() -> None:
+    """MultiEdit edits[] must be flattened before reaching the Python guard."""
+    source = _plugin_source()
+    assert "raw.edits" in source, "Plugin OpenCode nao le edits[] de MultiEdit."
+    assert "editText" in source, "Plugin OpenCode nao concatena o texto de edits[]."
+
+
+def test_opencode_plugin_consumes_hook_output_instead_of_discarding_it() -> None:
+    """O retorno dos hooks deve chegar ao loop: injeção no prompt e verdict no guard.
+
+    Regressao do IMP-0058: o plugin executava os hooks e descartava a saida, entao
+    o advisor nunca falava com o modelo e o guard/healer recebiam payload vazio.
+    """
+    source = _plugin_source()
+
+    # PreInvocation: a mensagem injetada precisa entrar no rascunho do prompt.
+    assert "extractInjectedMessages" in source, (
+        "Plugin nao interpreta o protojson injectSteps dos hooks (saida descartada)."
+    )
+    assert "event.prompt.text" in source, (
+        "Plugin nao injeta o contexto do hook no prompt do modelo (event.prompt.text)."
+    )
+
+    # Pre/PostToolUse: os hooks Python leem toolCall.name/args, nao tool/input.
+    assert "toHookPayload" in source, (
+        "Plugin nao traduz o evento OpenCode para o contrato toolCall do Corp-Pipeline."
+    )
+    assert "toolCall" in source, (
+        "Payload enviado aos hooks de tool nao segue o contrato toolCall.name/args."
+    )
+    assert 'verdict?.decision === "deny"' in source, (
+        "Veredito 'deny' do security guard nao bloqueia a execucao da tool."
+    )

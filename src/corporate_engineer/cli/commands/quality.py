@@ -16,6 +16,10 @@ from corporate_engineer.quality.gate import (
     resolve_test_timeout,
 )
 from corporate_engineer.quality.mutation import ASTMutationEngine
+from corporate_engineer.quality.reality_auditor import (
+    RealityAuditEngine,
+    format_reality_report,
+)
 
 
 def register_audit_parser(subparsers: Any) -> argparse.ArgumentParser:
@@ -32,6 +36,11 @@ def register_audit_parser(subparsers: Any) -> argparse.ArgumentParser:
         "--wiring",
         action="store_true",
         help="Run capability auto-wiring audit to detect unwired or orphan modules (IMP-0029)",
+    )
+    audit_parser.add_argument(
+        "--reality",
+        action="store_true",
+        help="Run the anti-theater reality audit across harnesses and capabilities (IMP-0058)",
     )
     audit_parser.add_argument(
         "--mutation",
@@ -226,6 +235,12 @@ def handle_audit(args: argparse.Namespace) -> int:
         if not wiring_res["passed"]:
             strict_passed = False
 
+    reality_report = None
+    if getattr(args, "reality", False):
+        reality_report = RealityAuditEngine(workspace_root=target).run()
+        if not reality_report.passed:
+            strict_passed = False
+
     overall_passed = bool(secret_res["passed"] and strict_passed)
 
     if args.format == "json":
@@ -236,6 +251,7 @@ def handle_audit(args: argparse.Namespace) -> int:
             "strict_mode": args.strict,
             "test_verification": test_res,
             "wiring_audit": wiring_res,
+            "reality_audit": reality_report.model_dump() if reality_report else None,
             "mutation_report": mutation_report.model_dump() if mutation_report else None,
         }
         print(json.dumps(payload, indent=2))
@@ -260,6 +276,9 @@ def handle_audit(args: argparse.Namespace) -> int:
                 print("✅ Strict Test Verification PASS: Todos os testes passaram.")
             else:
                 print("❌ Strict Test Verification FAIL.")
+
+        if reality_report:
+            print(format_reality_report(reality_report))
 
         if mutation_report:
             print("🧬 AST Mutation Testing:")

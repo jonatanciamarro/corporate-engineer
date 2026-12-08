@@ -1,0 +1,63 @@
+{
+  "description": "Corp-Pipeline lifecycle hooks for Codex (project layer; trust via /hooks).",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact|fork",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .agents/orchestration/hooks/harness_hook.py session_start",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .agents/orchestration/hooks/harness_hook.py proactive_advisor",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|apply_patch|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .agents/orchestration/hooks/harness_hook.py pre_tool_security_guard",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .agents/orchestration/hooks/harness_hook.py post_tool_auto_healer",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .agents/orchestration/hooks/harness_hook.py session_turnover_gate",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

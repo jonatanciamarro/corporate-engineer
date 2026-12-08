@@ -10,6 +10,53 @@ import path from "node:path";
 const HOOK_TIMEOUT_MS = 15_000;
 const WRITE_EDIT_TOOLS = /^(write|edit|patch|multiedit|write_file|edit_file)$/i;
 
+// OpenCode tool names/args -> Corp-Pipeline hook contract (toolCall.name/args).
+// Without this translation the security guard and the auto-healer receive an
+// empty payload and silently no-op (IMP-0058).
+const HOOK_TOOL_NAMES = {
+  write: "write_file",
+  edit: "edit_file",
+  multiedit: "edit_file",
+  patch: "edit_file",
+  write_file: "write_file",
+  edit_file: "edit_file",
+};
+
+export function toHookPayload(tool, input) {
+  const name = HOOK_TOOL_NAMES[String(tool).toLowerCase()] ?? String(tool);
+  const raw = input && typeof input === "object" ? input : {};
+  const edits = Array.isArray(raw.edits) ? raw.edits : [];
+  const editText = edits
+    .map((edit) => edit?.newString ?? edit?.new_string ?? edit?.content ?? "")
+    .filter(Boolean)
+    .join("\n");
+  const content = raw.content ?? raw.newString ?? raw.new_string ?? editText;
+  return {
+    toolCall: {
+      name,
+      args: {
+        Path: raw.filePath ?? raw.path ?? raw.file_path ?? "",
+        Content: content,
+        Replacement: raw.newString ?? raw.new_string ?? content,
+        CommandLine: raw.command ?? "",
+      },
+    },
+  };
+}
+
+// Corp-Pipeline hooks answer with protojson injectSteps[].systemMessage.systemMessage.
+// OpenCode has no such channel, so the text must be folded into the prompt draft.
+export function extractInjectedMessages(result) {
+  if (!result || typeof result !== "object") return "";
+  const steps = Array.isArray(result.injectSteps) ? result.injectSteps : [];
+  const messages = [];
+  for (const step of steps) {
+    const message = step?.systemMessage?.systemMessage;
+    if (typeof message === "string" && message.trim()) messages.push(message.trim());
+  }
+  return messages.join("\n");
+}
+
 function resolveWorkspacePython(root) {
   const candidates =
     process.platform === "win32"
@@ -57,24 +104,40 @@ export default {
   async setup(ctx) {
     const root = ctx?.location?.directory ?? process.cwd();
 
-    // SessionStart — bootstrap context injection on plugin load.
-    dispatch(root, "session_start", { source: "opencode-plugin" });
+    // SessionStart — bootstrap context, injected into the first prompt draft.
+    let bootstrapContext = extractInjectedMessages(
+      dispatch(root, "session_start", { source: "opencode-plugin" }),
+    );
 
     // PreInvocation — proactive advisor on prompt admission (once per prompt).
     await ctx.session.hook("prompt", (event) => {
-      dispatch(root, "proactive_advisor", { text: event?.prompt?.text ?? "" });
+      const promptText = event?.prompt?.text ?? "";
+      const advice = extractInjectedMessages(
+        dispatch(root, "proactive_advisor", {
+          text: promptText,
+          lastUserInput: promptText,
+        }),
+      );
+      const injected = [bootstrapContext, advice].filter(Boolean).join("\n\n");
+      bootstrapContext = "";
+      if (injected && typeof event?.prompt?.text === "string") {
+        event.prompt.text = `${event.prompt.text}\n\n${injected}`;
+      }
     });
 
     // PreToolUse — security guard before write/edit tools (mirrors hooks.json matcher).
     await ctx.tool.hook("execute.before", (event) => {
       const tool = String(event?.tool ?? "");
       if (!WRITE_EDIT_TOOLS.test(tool)) return;
-      const verdict = dispatch(root, "pre_tool_security_guard", {
-        tool,
-        input: event?.input ?? {},
-      });
+      const verdict = dispatch(
+        root,
+        "pre_tool_security_guard",
+        toHookPayload(tool, event?.input),
+      );
       const blocked =
-        verdict?.decision === "block" || verdict?.permissionDecision === "deny";
+        verdict?.decision === "block" ||
+        verdict?.decision === "deny" ||
+        verdict?.permissionDecision === "deny";
       if (blocked) {
         throw new Error(
           `[corp-pipeline] pre_tool_security_guard bloqueou ${tool}: ${verdict?.reason ?? "sem detalhes"}`,
@@ -86,7 +149,10 @@ export default {
     await ctx.tool.hook("execute.after", (event) => {
       const tool = String(event?.tool ?? "");
       if (!WRITE_EDIT_TOOLS.test(tool)) return;
-      dispatch(root, "post_tool_auto_healer", { tool, status: event?.status ?? "" });
+      dispatch(root, "post_tool_auto_healer", {
+        ...toHookPayload(tool, event?.input),
+        status: event?.status ?? "",
+      });
     });
 
     // Stop — session turnover gate when the turn goes idle.

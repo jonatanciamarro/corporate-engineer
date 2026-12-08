@@ -57,7 +57,7 @@ def _load_split(split_path: str | Path) -> tuple[list[EvalCase], str]:
 def _calibration(
     predictions: list[tuple[float, bool]],
 ) -> tuple[float, list[CalibrationBin]]:
-    """Compute ECE and per-bin reliability over (declared_confidence, correct) pairs."""
+    """Compute ECE and per-bin reliability over (confidence in the predicted class, correct)."""
     bins: list[list[tuple[float, bool]]] = [[] for _ in range(_CALIBRATION_BINS)]
     for confidence, correct in predictions:
         index = min(_CALIBRATION_BINS - 1, max(0, int(confidence * _CALIBRATION_BINS)))
@@ -90,10 +90,10 @@ def _as_positive(label: str) -> bool:
 
 
 def _roc_auc(predictions: list[tuple[float, bool]]) -> float | None:
-    """AUC of declared confidence ranking correct above incorrect predictions (IMP-0056).
+    """AUC of P(positive) ranking true positives above negatives (IMP-0056, ADR-048 §7).
 
-    Undefined (``None``) when one class is absent. ``< 0.5`` means confidence is
-    anti-correlated with correctness, i.e. the signal looks inverted.
+    Undefined (``None``) when one class is absent. ``< 0.5`` means the probability
+    is anti-correlated with the true label, i.e. the signal looks inverted.
     """
     positives = [confidence for confidence, ok in predictions if ok]
     negatives = [confidence for confidence, ok in predictions if not ok]
@@ -110,7 +110,7 @@ def _roc_auc(predictions: list[tuple[float, bool]]) -> float | None:
 
 
 def _brier(predictions: list[tuple[float, bool]]) -> float | None:
-    """Mean squared error between declared confidence and correctness (IMP-0056)."""
+    """Mean squared error between P(positive) and the true label (IMP-0056, ADR-048 §7)."""
     if not predictions:
         return None
     total = sum((confidence - (1.0 if ok else 0.0)) ** 2 for confidence, ok in predictions)
@@ -120,17 +120,28 @@ def _brier(predictions: list[tuple[float, bool]]) -> float | None:
 def _evaluate_engine(
     name: str, cases: list[EvalCase], decide: Callable[[str], tuple[str, float]]
 ) -> EngineEvalStats:
-    """Evaluate one decision function over the cases with calibration statistics."""
-    predictions: list[tuple[float, bool]] = []
+    """Evaluate one decision function over the cases with calibration statistics.
+
+    ``decide`` returns ``(predicted_label, score)`` where ``score`` is the
+    probability of the positive ("True") class. ECE measures confidence in the
+    label actually emitted; AUC and Brier score that probability against the
+    true label (ADR-048 §7) — never against correctness, which inverted the
+    ranking signal.
+    """
+    calibration_pairs: list[tuple[float, bool]] = []
+    ranking_pairs: list[tuple[float, bool]] = []
     correct = 0
     true_positive = false_positive = true_negative = false_negative = 0
     for case in cases:
         predicted, confidence = decide(case.case_input)
+        probability = max(0.0, min(1.0, float(confidence)))
         is_correct = str(predicted).strip().lower() == case.expected_output.strip().lower()
         correct += 1 if is_correct else 0
-        predictions.append((max(0.0, min(1.0, float(confidence))), is_correct))
         expected_positive = _as_positive(case.expected_output)
         predicted_positive = _as_positive(predicted)
+        class_confidence = probability if predicted_positive else 1.0 - probability
+        calibration_pairs.append((class_confidence, is_correct))
+        ranking_pairs.append((probability, expected_positive))
         if expected_positive and predicted_positive:
             true_positive += 1
         elif predicted_positive:
@@ -139,13 +150,13 @@ def _evaluate_engine(
             false_negative += 1
         else:
             true_negative += 1
-    ece, calibration = _calibration(predictions)
+    ece, calibration = _calibration(calibration_pairs)
     accuracy = correct / len(cases) if cases else 0.0
-    roc_auc = _roc_auc(predictions)
+    roc_auc = _roc_auc(ranking_pairs)
     orientation_warning = None
     if roc_auc is not None and roc_auc < 0.5:
         orientation_warning = (
-            f"Confidence is inverted: declared confidence anti-correlates with correctness "
+            f"Confidence is inverted: P(positive) anti-correlates with the true label "
             f"(AUC={roc_auc:.3f} < 0.5) — inspect threshold/label orientation before trusting it."
         )
     return EngineEvalStats(
@@ -159,7 +170,7 @@ def _evaluate_engine(
         true_negative=true_negative,
         false_negative=false_negative,
         roc_auc=roc_auc,
-        brier_score=_brier(predictions),
+        brier_score=_brier(ranking_pairs),
         orientation_warning=orientation_warning,
     )
 

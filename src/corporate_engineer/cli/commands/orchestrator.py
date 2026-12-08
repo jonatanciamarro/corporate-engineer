@@ -45,6 +45,16 @@ def register_run_parser(subparsers: Any) -> argparse.ArgumentParser:
         help="Prompt human at Gate 1 and Gate 2 after Frontier Staff Advisor brief (IMP-0059)",
     )
     run_parser.add_argument(
+        "--create-pr",
+        action="store_true",
+        help="Create the GitHub Pull Request automatically at DELIVER (requires gh auth)",
+    )
+    run_parser.add_argument(
+        "--allow-web-auth",
+        action="store_true",
+        help="Allow browser OAuth login (gh auth login --web) when no GitHub session exists",
+    )
+    run_parser.add_argument(
         "--format",
         choices=["text", "json", "markdown"],
         default="text",
@@ -279,6 +289,8 @@ def handle_run(args: argparse.Namespace) -> int:
         auto_deliver=True,
         strict_audit=strict_audit,
         gate_handler=gate_handler,
+        create_pr=getattr(args, "create_pr", False),
+        allow_web_auth=getattr(args, "allow_web_auth", False),
     )
 
     if fmt == "json":

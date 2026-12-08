@@ -462,7 +462,12 @@ def test_storage_cleaner_rejects_symlinks_in_is_path_safe_and_clean_target(
     cache_file.write_bytes(b"1234")
 
     link_path = tmp_path / "link_to_cache"
-    link_path.symlink_to(cache_dir, target_is_directory=True)
+    try:
+        link_path.symlink_to(cache_dir, target_is_directory=True)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 1314:
+            pytest.skip("Windows sandbox sem privilegio de symlink (WinError 1314)")
+        raise
 
     assert cleaner.is_path_safe(link_path) is False
 

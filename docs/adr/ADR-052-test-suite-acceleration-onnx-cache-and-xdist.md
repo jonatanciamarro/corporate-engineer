@@ -1,10 +1,10 @@
-# ADR-051: Aceleração da Suíte Pytest sem Perda de Qualidade (`IMP-0060`)
+# ADR-052: Aceleração da Suíte Pytest sem Perda de Qualidade (`IMP-0063`)
 
-- **Status**: Accepted / Implemented (`IMP-0060`)
+- **Status**: Accepted / Implemented (`IMP-0063`)
 - **Data**: 2026-12-06
-- **Ticket / Melhoria**: `IMP-0060`
+- **Ticket / Melhoria**: `IMP-0063`
 - **Autores**: Corp-Pipeline Master Orchestrator
-- **Branch**: `feat/IMP-0060-test-suite-acceleration` (derivada de `main` `cc891bf`, pós-merge `PR #60`)
+- **Branch**: `feat/IMP-0060-test-suite-acceleration` (originalmente derivada de `main` `cc891bf`, sincronizada com `origin/main` `c66740b`)
 
 ---
 

@@ -340,8 +340,8 @@ class CapabilityWiringAuditor:
             # 1. Test coverage check via genuine AST import/reference analysis
             direct_test_name = f"test_{mod_stem}"
             direct_refs = test_ast_index.get(direct_test_name)
-            has_direct_test = direct_refs is not None and (
-                direct_refs.has_test_defs or self._references_module(direct_refs, mod_stem, symbols)
+            has_direct_test = direct_refs is not None and self._references_module(
+                direct_refs, mod_stem, symbols
             )
             has_indirect_test = False
 
@@ -354,6 +354,16 @@ class CapabilityWiringAuditor:
             has_test = has_direct_test or has_indirect_test
             if not has_test:
                 missing_test_modules.append(rel_path)
+
+            for symbol in symbols:
+                if symbol not in known_exports:
+                    continue
+                referenced = any(
+                    symbol in refs.imported_names or symbol in refs.referenced_names
+                    for refs in test_ast_index.values()
+                )
+                if not referenced:
+                    orphan_symbols.append(f"{rel_path}:{symbol}")
 
             # 2. Export & CLI wiring check
             is_cli_cmd = "cli/commands" in rel_path or "cli\\commands" in rel_path

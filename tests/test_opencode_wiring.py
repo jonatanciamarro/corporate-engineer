@@ -63,7 +63,16 @@ def test_opencode_config_wires_corporate_engineer_mcp_server() -> None:
 
     command = server.get("command")
     assert isinstance(command, list) and len(command) >= 2, "command do MCP invalido"
-    assert command[0] == "node", "Wrapper cross-platform launch_mcp.mjs exige node"
+    # O launcher e um .mjs: precisa de um Node. Aceita `node` resolvido pelo PATH
+    # ou um executavel Node absoluto (harness que sanitiza o PATH do servidor MCP).
+    node_cmd = str(command[0])
+    node_path = Path(node_cmd)
+    assert node_cmd == "node" or node_path.name.lower() in {
+        "node",
+        "node.exe",
+    }, f"Wrapper cross-platform launch_mcp.mjs exige node (recebido: {node_cmd!r})"
+    if node_path.is_absolute():
+        assert node_path.is_file(), f"Executavel Node absoluto nao existe: {node_path}"
     launcher = WORKSPACE_ROOT / str(command[1])
     assert launcher.is_file(), f"launch_mcp.mjs nao encontrado em {launcher}"
     assert "corporate_engineer.cli" in command, "Modulo MCP do framework ausente no comando"

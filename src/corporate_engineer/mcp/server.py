@@ -385,6 +385,22 @@ _TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
             },
         },
     ),
+    MCPServerToolSpec(
+        name="reality_audit",
+        description=(
+            "Run the read-only anti-theater reality audit: exercises PreToolUse secret "
+            "blocking, the Stop turnover verdict, every harness lifecycle config and the "
+            "capability wiring oracle, classifying each capability as REAL_ENFORCED, "
+            "DETERMINISTIC_PROXY or COSMETIC_OR_NOOP."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "workspace_path": {"type": "string", "default": "."},
+            },
+        },
+    ),
 )
 
 ToolHandler = Callable[[dict[str, Any]], dict[str, Any]]
@@ -479,6 +495,7 @@ class CorporateEngineerMCPServer:
             "active_learning_report": self._tool_active_learning_report,
             "eval_holdout": self._tool_eval_holdout,
             "sysinit_probe": self._tool_sysinit_probe,
+            "reality_audit": self._tool_reality_audit,
         }
         return {spec.name: (spec, handlers[spec.name]) for spec in _TOOL_SPECS}
 
@@ -1197,3 +1214,14 @@ class CorporateEngineerMCPServer:
             skip_mcp_probe=skip_mcp_probe,
         )
         return report.model_dump()
+
+    def _tool_reality_audit(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Run the anti-theater reality audit strictly in read-only mode."""
+        from corporate_engineer.quality.reality_auditor import RealityAuditEngine
+
+        raw_workspace = args.get("workspace_path", ".")
+        safe_workspace = self._resolve_safe_path(
+            str(raw_workspace) if raw_workspace is not None else ".",
+            default_subpath=".",
+        )
+        return RealityAuditEngine(workspace_root=safe_workspace).run().model_dump()

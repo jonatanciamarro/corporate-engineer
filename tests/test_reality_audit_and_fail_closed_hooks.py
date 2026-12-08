@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 
@@ -58,3 +59,69 @@ def test_wiring_populates_orphan_symbols(tmp_path: Path, monkeypatch: pytest.Mon
     workspace = _make_workspace(tmp_path, "def test_placeholder():\n    assert True\n")
     report = _audit(workspace, monkeypatch)
     assert any("foo.py:alpha" in orphan for orphan in report.orphan_symbols)
+
+
+# --- RealityAuditEngine & wiring ---------------------------------------------
+
+
+def test_reality_audit_contracts_frozen() -> None:
+    from corporate_engineer.models import (
+        RealityAuditReport,
+        RealityCheckResult,
+        RealityClassification,
+        RealityProbeStatus,
+    )
+
+    check = RealityCheckResult(
+        probe_id="p",
+        harness="all",
+        capability="c",
+        status=RealityProbeStatus.PASS,
+        classification=RealityClassification.REAL_ENFORCED,
+    )
+    with pytest.raises(ValidationError):
+        check.status = RealityProbeStatus.FAIL  # type: ignore[misc]
+
+    report = RealityAuditReport(workspace_root=".", passed=True, checks=[check])
+    assert report.checks[0].probe_id == "p"
+
+
+def test_reality_audit_real_workspace_passes() -> None:
+    from corporate_engineer.quality.reality_auditor import RealityAuditEngine
+
+    report = RealityAuditEngine(workspace_root=WORKSPACE_ROOT).run()
+    not_passing = [
+        (c.probe_id, c.status.value, c.detail) for c in report.checks if c.status.value != "PASS"
+    ]
+    assert report.passed, not_passing
+    assert report.classification_counts.get("REAL_ENFORCED", 0) >= 5
+    assert report.classification_counts.get("DETERMINISTIC_PROXY", 0) >= 1
+    assert report.cosmetic_capabilities == []
+
+
+def test_reality_audit_flags_empty_workspace(tmp_path: Path) -> None:
+    from corporate_engineer.quality.reality_auditor import RealityAuditEngine
+
+    report = RealityAuditEngine(workspace_root=tmp_path).run()
+    assert report.passed is False
+    failed = {c.probe_id for c in report.checks if c.status.value == "FAIL"}
+    assert "harness_opencode" in failed
+    assert "stop_turnover_gate" in failed
+    assert "lifecycle hooks" in report.cosmetic_capabilities
+
+
+def test_reality_audit_cli_and_mcp_wiring() -> None:
+    from corporate_engineer.cli.parser import build_parser
+    from corporate_engineer.mcp.server import _TOOL_SPECS
+
+    args = build_parser().parse_args(["audit", "--reality"])
+    assert args.reality is True
+    spec = next(s for s in _TOOL_SPECS if s.name == "reality_audit")
+    assert spec.mutating is False
+
+
+def test_prompt_refiner_maps_reality_domain() -> None:
+    from corporate_engineer.prompt.refiner import ContextAwarePromptRefiner
+
+    domain = ContextAwarePromptRefiner.DOMAIN_KEYWORDS["reality"]
+    assert "src/corporate_engineer/quality/reality_auditor.py" in domain["modules"]

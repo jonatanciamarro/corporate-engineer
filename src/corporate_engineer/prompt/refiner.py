@@ -71,6 +71,22 @@ class ContextAwarePromptRefiner:
                 "src/corporate_engineer/eval/scorecard.py",
             ],
         },
+        "reality": {
+            "keywords": [
+                "reality",
+                "anti-theater",
+                "anti-teatro",
+                "teatro",
+                "cosmetic",
+                "cosmético",
+                "orphan symbol",
+                "wiring rigoroso",
+            ],
+            "modules": [
+                "src/corporate_engineer/quality/reality_auditor.py",
+                "src/corporate_engineer/quality/wiring_auditor.py",
+            ],
+        },
         "orchestrator": {
             "keywords": [
                 "dag",

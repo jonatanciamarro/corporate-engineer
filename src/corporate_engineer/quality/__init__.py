@@ -9,6 +9,7 @@ from corporate_engineer.quality.doctor import (
 from corporate_engineer.quality.gate import QualityGateRunner
 from corporate_engineer.quality.git_hooks_installer import install_git_hooks
 from corporate_engineer.quality.mutation import ASTMutationEngine
+from corporate_engineer.quality.reality_auditor import RealityAuditEngine
 from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
 from corporate_engineer.quality.storage_cleaner import SafeStorageCleaner
 from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
@@ -22,6 +23,7 @@ __all__ = [
     "CapabilityWiringAuditor",
     "EnvironmentDoctor",
     "QualityGateRunner",
+    "RealityAuditEngine",
     "SafeStorageCleaner",
     "SurgicalTestRunner",
     "evaluate_tool_security",

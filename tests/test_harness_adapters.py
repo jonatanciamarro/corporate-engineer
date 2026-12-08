@@ -120,6 +120,55 @@ def test_normalize_bash_payload() -> None:
     assert normalized["toolCall"]["args"]["CommandLine"] == "rm -rf /"
 
 
+def test_normalize_multiedit_payload_concatenates_all_edits() -> None:
+    """MultiEdit carries edits[]; all replacement texts must reach the guard."""
+    adapter = _load_adapter()
+    normalized = adapter.normalize_payload(
+        {
+            "hook_event_name": "PreToolUse",
+            "tool_name": "MultiEdit",
+            "tool_input": {
+                "file_path": "src/x.py",
+                "edits": [
+                    {"old_string": "a", "new_string": "TOKEN_A"},
+                    {"old_string": "b", "new_string": "TOKEN_B"},
+                ],
+            },
+        }
+    )
+    args = normalized["toolCall"]["args"]
+    assert args["Path"] == "src/x.py"
+    assert "TOKEN_A" in args["Content"] and "TOKEN_B" in args["Content"]
+    assert "TOKEN_A" in args["Replacement"] and "TOKEN_B" in args["Replacement"]
+
+
+def test_pre_tool_use_fails_closed_when_hook_errors(monkeypatch) -> None:
+    """A crashing/timing-out hook must deny by default, not silently allow."""
+    adapter = _load_adapter()
+    monkeypatch.delenv("CORP_HOOK_FAIL_OPEN", raising=False)
+    monkeypatch.setattr(adapter, "run_pipeline_hook", lambda *a, **k: None)
+
+    raw = adapter.build_output(
+        {"hook_event_name": "PreToolUse", "tool_name": "Write", "tool_input": {}},
+        "pre_tool_security_guard",
+    )
+    assert raw is not None
+    assert json.loads(raw)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def test_pre_tool_use_fail_open_escape_hatch(monkeypatch) -> None:
+    """CORP_HOOK_FAIL_OPEN=1 restores the legacy fail-open behaviour."""
+    adapter = _load_adapter()
+    monkeypatch.setenv("CORP_HOOK_FAIL_OPEN", "1")
+    monkeypatch.setattr(adapter, "run_pipeline_hook", lambda *a, **k: None)
+
+    raw = adapter.build_output(
+        {"hook_event_name": "PreToolUse", "tool_name": "Write", "tool_input": {}},
+        "pre_tool_security_guard",
+    )
+    assert raw is None
+
+
 def test_normalize_prompt_payload() -> None:
     adapter = _load_adapter()
     normalized = adapter.normalize_payload(
@@ -230,3 +279,69 @@ def test_codex_pipeline_skill_points_to_the_shared_workflow() -> None:
     assert skill_path.is_file()
     text = skill_path.read_text(encoding="utf-8")
     assert ".agents/workflows/pipeline.md" in text
+
+
+# --- Stop hook acionavel ------------------------------------------------------
+
+
+def _load_turnover_gate() -> ModuleType:
+    path = WORKSPACE_ROOT / ".agents" / "orchestration" / "hooks" / "session_turnover_gate.py"
+    spec = importlib.util.spec_from_file_location("session_turnover_gate", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _verdict(**overrides: Any) -> dict[str, Any]:
+    gate = _load_turnover_gate()
+    kwargs: dict[str, Any] = {
+        "quality_failures": [],
+        "dirty_count": 0,
+        "state_branch": "main",
+        "active_branch": "main",
+        "unpushed_count": 0,
+        "stop_hook_active": False,
+    }
+    kwargs.update(overrides)
+    return gate.build_turnover_verdict(**kwargs)
+
+
+def test_stop_hook_blocks_on_quality_failure() -> None:
+    verdict = _verdict(quality_failures=["secret_scan reprovado (1 achado(s))"])
+    assert verdict["decision"] == "block"
+    assert "secret_scan" in verdict["reason"]
+
+
+def test_stop_hook_does_not_block_twice() -> None:
+    verdict = _verdict(quality_failures=["wiring reprovado"], stop_hook_active=True)
+    assert "decision" not in verdict
+    message = verdict["injectSteps"][0]["systemMessage"]["systemMessage"]
+    assert "wiring reprovado" in message
+
+
+def test_stop_hook_warns_on_state_drift_and_unpushed() -> None:
+    verdict = _verdict(
+        dirty_count=2,
+        state_branch="main",
+        active_branch="feat/x",
+        unpushed_count=3,
+    )
+    assert "decision" not in verdict
+    message = verdict["injectSteps"][0]["systemMessage"]["systemMessage"]
+    assert "feat/x" in message
+    assert "2 arquivo" in message
+    assert "3 commit" in message
+
+
+def test_stop_hook_is_quiet_when_everything_is_clean() -> None:
+    assert _verdict() == {}
+
+
+def test_format_stop_propagates_block_decision() -> None:
+    adapter = _load_adapter()
+    raw = adapter.format_output("Stop", {"decision": "block", "reason": "quality failed"})
+    assert raw is not None
+    parsed = json.loads(raw)
+    assert parsed["decision"] == "block"
+    assert parsed["reason"] == "quality failed"

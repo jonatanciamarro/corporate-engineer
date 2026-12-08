@@ -1222,5 +1222,46 @@ class SysInitReport(_FrozenDTO):
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
+class RealityClassification(str, Enum):
+    """Evidence-based classification of a harness capability (IMP-0058)."""
+
+    REAL_ENFORCED = "REAL_ENFORCED"
+    DETERMINISTIC_PROXY = "DETERMINISTIC_PROXY"
+    COSMETIC_OR_NOOP = "COSMETIC_OR_NOOP"
+
+
+class RealityProbeStatus(str, Enum):
+    """Outcome of a single anti-theater probe."""
+
+    PASS = "PASS"
+    WARN = "WARN"
+    FAIL = "FAIL"
+
+
+class RealityCheckResult(_FrozenDTO):
+    """One capability probe result with harness, classification and evidence."""
+
+    probe_id: str
+    harness: str
+    capability: str
+    status: RealityProbeStatus
+    classification: RealityClassification
+    duration_ms: float = 0.0
+    detail: str = ""
+    evidence: dict[str, Any] = Field(default_factory=dict)
+
+
+class RealityAuditReport(_FrozenDTO):
+    """Aggregated anti-theater audit across harnesses and capabilities."""
+
+    workspace_root: str
+    passed: bool
+    checks: list[RealityCheckResult] = Field(default_factory=list)
+    classification_counts: dict[str, int] = Field(default_factory=dict)
+    cosmetic_capabilities: list[str] = Field(default_factory=list)
+    duration_ms: float = 0.0
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
 AgentState.model_rebuild()
 AnticipationPlan.model_rebuild()

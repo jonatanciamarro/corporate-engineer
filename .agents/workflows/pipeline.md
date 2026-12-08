@@ -31,3 +31,5 @@ Useful flags:
 
 ## 3. Report Honestly
 Report the fields from the `RunExecutionReport`: `status`, `final_phase`, `iterations`, `checkpoints_created`, `audit_passed`, `is_simulated` and `warnings`. Never claim `DELIVER` without the report. On failure, read the checkpoint (`cp_<ticket>_<phase>_<n>.json`) and feed the failure back into the next iteration.
+
+> **PR link utility (explicit offline tool)**: on a `feat/`/`fix/` branch, `python .agents/orchestration/hooks/pr_link_generator.py` prints the pre-filled GitHub PR link and push status. It is not registered as a lifecycle hook on purpose (it pushes the branch); use it only at Gate 2.

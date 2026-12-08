@@ -25,7 +25,12 @@ const HOOK_TOOL_NAMES = {
 export function toHookPayload(tool, input) {
   const name = HOOK_TOOL_NAMES[String(tool).toLowerCase()] ?? String(tool);
   const raw = input && typeof input === "object" ? input : {};
-  const content = raw.content ?? raw.newString ?? raw.new_string ?? "";
+  const edits = Array.isArray(raw.edits) ? raw.edits : [];
+  const editText = edits
+    .map((edit) => edit?.newString ?? edit?.new_string ?? edit?.content ?? "")
+    .filter(Boolean)
+    .join("\n");
+  const content = raw.content ?? raw.newString ?? raw.new_string ?? editText;
   return {
     toolCall: {
       name,

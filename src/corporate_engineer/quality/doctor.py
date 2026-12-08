@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import importlib
 import json
+import os
 import shutil
 import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from corporate_engineer.models import (
@@ -30,6 +31,35 @@ from corporate_engineer.telemetry.fallback import (
 
 _CACHE_LOCK = threading.RLock()
 _DOCTOR_CACHE: dict[tuple[str, str], EnvironmentDoctorReport] = {}
+
+
+def _default_node_candidates() -> list[Path]:
+    """Well-known Node.js install locations (PATH is not always inherited)."""
+    candidates: list[Path] = []
+    if os.name == "nt":
+        program_files = os.environ.get("ProgramFiles")
+        if program_files:
+            candidates.append(Path(program_files) / "nodejs" / "node.exe")
+        local_appdata = os.environ.get("LOCALAPPDATA")
+        if local_appdata:
+            candidates.append(Path(local_appdata) / "Programs" / "nodejs" / "node.exe")
+        program_files_x86 = os.environ.get("ProgramFiles(x86)")
+        if program_files_x86:
+            candidates.append(Path(program_files_x86) / "nodejs" / "node.exe")
+    else:
+        candidates.extend((Path("/usr/local/bin/node"), Path("/usr/bin/node")))
+    return candidates
+
+
+def _resolve_node_binary(candidates: Sequence[Path] | None = None) -> str | None:
+    """Resolve node from PATH, falling back to known install locations."""
+    found = shutil.which("node")
+    if found:
+        return found
+    for candidate in _default_node_candidates() if candidates is None else candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return None
 
 
 def clear_doctor_cache() -> None:
@@ -204,7 +234,7 @@ class EnvironmentDoctor:
         mjs = plugin_dir / "launch_mcp.mjs"
         py_launcher = plugin_dir / "launch_mcp.py"
         cfg = plugin_dir / "mcp_config.json"
-        node_bin = shutil.which("node")
+        node_bin = _resolve_node_binary()
 
         missing = [p.name for p in (mjs, py_launcher, cfg) if not p.is_file()]
         if node_bin and not missing:

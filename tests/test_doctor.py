@@ -28,6 +28,36 @@ from pydantic import ValidationError
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 
 
+def test_resolve_node_binary_prefers_path(monkeypatch) -> None:
+    """A node on PATH wins over fallback locations."""
+    from corporate_engineer.quality import doctor
+
+    monkeypatch.setattr(doctor.shutil, "which", lambda name: r"C:\nodejs\node.exe")
+    assert doctor._resolve_node_binary([]) == r"C:\nodejs\node.exe"
+
+
+def test_resolve_node_binary_falls_back_to_known_install(monkeypatch, tmp_path) -> None:
+    """Node installed but absent from the process PATH must still be found."""
+    from corporate_engineer.quality import doctor
+
+    fake_node = tmp_path / "node.exe"
+    fake_node.write_text("", encoding="utf-8")
+    monkeypatch.setattr(doctor.shutil, "which", lambda name: None)
+    assert doctor._resolve_node_binary([fake_node]) == str(fake_node)
+
+
+def test_mcp_wrapper_check_passes_with_resolved_node(monkeypatch) -> None:
+    """The doctor must not warn when node is resolvable outside PATH."""
+    from corporate_engineer.quality import doctor
+
+    monkeypatch.setattr(
+        doctor, "_resolve_node_binary", lambda candidates=None: r"C:\nodejs\node.exe"
+    )
+    result = doctor.EnvironmentDoctor(workspace_root=WORKSPACE_ROOT)._check_mcp_wrapper()
+    assert result.status == doctor.DoctorCheckStatus.PASS
+    assert "node.exe" in result.detail
+
+
 # =============================================================================
 # 1. DTO Contracts & Exports
 # =============================================================================

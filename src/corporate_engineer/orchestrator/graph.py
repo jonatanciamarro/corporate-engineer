@@ -493,6 +493,8 @@ class AutonomousEngineeringGraph:
         code_executor: Callable[[str, RevisedPromptSpec], list[CodeDiff] | str] | None = None,
         gate_handler: Callable[[GateAdvisoryReport], GateHumanDecision] | None = None,
         max_reprompts: int = 2,
+        create_pr: bool = False,
+        allow_web_auth: bool = False,
     ) -> RunExecutionReport:
         """Executa o ciclo de vida completo de engenharia corporativa autônoma:
 
@@ -874,24 +876,70 @@ class AutonomousEngineeringGraph:
             import corporate_engineer.git_utils
 
             pr_url: str | None = None
+            pr_result: dict[str, Any] | None = None
+            delivery: dict[str, Any] = {"auth": "skipped", "pr_created": False}
+            wants_delivery = create_pr and not dry_run and auto_deliver
+
+            # Auth preflight runs BEFORE the push so automatic delivery never
+            # pushes a branch it cannot open a PR for. Existing gh sessions
+            # (keyring) are reused; the browser OAuth flow needs explicit consent.
+            if wants_delivery:
+                try:
+                    delivery["auth"] = corporate_engineer.git_utils.ensure_github_auth(
+                        self.workspace_path, allow_web_login=allow_web_auth
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    delivery["auth"] = "none"
+                    delivery["reason"] = f"auth error: {exc}"
+                if delivery["auth"] == "none":
+                    warnings.append(
+                        "GitHub auth unavailable: run `gh auth login` or pass --allow-web-auth."
+                    )
+
+            auth_ok = delivery["auth"] != "none"
             try:
-                pr_result = corporate_engineer.git_utils.generate_pr_url(
+                raw_pr_result = corporate_engineer.git_utils.generate_pr_url(
                     repo_path=self.workspace_path,
-                    ensure_pushed=not dry_run,
+                    ensure_pushed=not dry_run and auth_ok,
                 )
-                if isinstance(pr_result, dict):
+                if isinstance(raw_pr_result, dict):
+                    pr_result = raw_pr_result
                     raw_url = pr_result.get("url")
                     pr_url = str(raw_url) if raw_url else None
                     if not pr_url:
                         warnings.append("generate_pr_url returned no PR URL; pr_url set to None.")
-                elif isinstance(pr_result, str) and pr_result.strip():
-                    pr_url = pr_result.strip()
+                elif isinstance(raw_pr_result, str) and raw_pr_result.strip():
+                    pr_url = raw_pr_result.strip()
                 else:
                     warnings.append("generate_pr_url returned empty result; pr_url set to None.")
             except Exception as exc:  # noqa: BLE001
                 pr_url = None
                 warnings.append(f"Failed to generate PR URL during DELIVER: {exc}")
 
+            if wants_delivery and auth_ok:
+                try:
+                    branch = corporate_engineer.git_utils.get_current_branch(self.workspace_path)
+                    pr_doc = corporate_engineer.git_utils.find_pr_document(
+                        self.workspace_path, branch
+                    )
+                    title = pr_result.get("title") if pr_result else None
+                    created = corporate_engineer.git_utils.create_pull_request(
+                        repo_path=self.workspace_path,
+                        base="main",
+                        branch=branch,
+                        title=str(title) if title else None,
+                        body_file=pr_doc if pr_doc else None,
+                    )
+                    delivery.update(created)
+                    if created.get("url"):
+                        pr_url = str(created["url"])
+                    else:
+                        warnings.append(f"PR not created: {created.get('reason')}")
+                except Exception as exc:  # noqa: BLE001
+                    delivery["reason"] = f"delivery error: {exc}"
+                    warnings.append(f"Automatic delivery failed: {exc}")
+
+            details["delivery"] = delivery
             details["pr_url"] = pr_url
 
             return RunExecutionReport(

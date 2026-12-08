@@ -135,6 +135,14 @@ def format_output(event_name: str, hook_result: Any) -> str | None:
             ensure_ascii=False,
         )
 
+    if event_name in {"Stop", "SubagentStop"}:
+        if decision in {"deny", "block"}:
+            reason = str(result.get("reason") or message or "Corp-Pipeline Stop gate blocked.")
+            return json.dumps({"decision": "block", "reason": reason}, ensure_ascii=False)
+        if message:
+            return json.dumps({"systemMessage": message}, ensure_ascii=False)
+        return None
+
     if not message:
         return None
     if event_name in _CONTEXT_EVENTS:
@@ -147,8 +155,6 @@ def format_output(event_name: str, hook_result: Any) -> str | None:
             },
             ensure_ascii=False,
         )
-    if event_name in {"Stop", "SubagentStop"}:
-        return json.dumps({"systemMessage": message}, ensure_ascii=False)
     return None
 
 

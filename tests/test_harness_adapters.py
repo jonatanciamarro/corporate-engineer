@@ -279,3 +279,69 @@ def test_codex_pipeline_skill_points_to_the_shared_workflow() -> None:
     assert skill_path.is_file()
     text = skill_path.read_text(encoding="utf-8")
     assert ".agents/workflows/pipeline.md" in text
+
+
+# --- Stop hook acionavel ------------------------------------------------------
+
+
+def _load_turnover_gate() -> ModuleType:
+    path = WORKSPACE_ROOT / ".agents" / "orchestration" / "hooks" / "session_turnover_gate.py"
+    spec = importlib.util.spec_from_file_location("session_turnover_gate", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _verdict(**overrides: Any) -> dict[str, Any]:
+    gate = _load_turnover_gate()
+    kwargs: dict[str, Any] = {
+        "quality_failures": [],
+        "dirty_count": 0,
+        "state_branch": "main",
+        "active_branch": "main",
+        "unpushed_count": 0,
+        "stop_hook_active": False,
+    }
+    kwargs.update(overrides)
+    return gate.build_turnover_verdict(**kwargs)
+
+
+def test_stop_hook_blocks_on_quality_failure() -> None:
+    verdict = _verdict(quality_failures=["secret_scan reprovado (1 achado(s))"])
+    assert verdict["decision"] == "block"
+    assert "secret_scan" in verdict["reason"]
+
+
+def test_stop_hook_does_not_block_twice() -> None:
+    verdict = _verdict(quality_failures=["wiring reprovado"], stop_hook_active=True)
+    assert "decision" not in verdict
+    message = verdict["injectSteps"][0]["systemMessage"]["systemMessage"]
+    assert "wiring reprovado" in message
+
+
+def test_stop_hook_warns_on_state_drift_and_unpushed() -> None:
+    verdict = _verdict(
+        dirty_count=2,
+        state_branch="main",
+        active_branch="feat/x",
+        unpushed_count=3,
+    )
+    assert "decision" not in verdict
+    message = verdict["injectSteps"][0]["systemMessage"]["systemMessage"]
+    assert "feat/x" in message
+    assert "2 arquivo" in message
+    assert "3 commit" in message
+
+
+def test_stop_hook_is_quiet_when_everything_is_clean() -> None:
+    assert _verdict() == {}
+
+
+def test_format_stop_propagates_block_decision() -> None:
+    adapter = _load_adapter()
+    raw = adapter.format_output("Stop", {"decision": "block", "reason": "quality failed"})
+    assert raw is not None
+    parsed = json.loads(raw)
+    assert parsed["decision"] == "block"
+    assert parsed["reason"] == "quality failed"

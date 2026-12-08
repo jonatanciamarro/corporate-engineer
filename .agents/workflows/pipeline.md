@@ -25,6 +25,8 @@ Useful flags:
 - `--interactive-gates`: approve Gates 1/2 (the `o-que-voce-faria` frontier advisor and the Staff Mentor run there). Without it the gates stay fail-closed.
 - `--dry-run`: simulate every phase without mutating sources or pushing.
 - `--strict-audit`: fail closed when the adversarial re-verification returns `HARDEN_REQUIRED`.
+- `--create-pr`: at DELIVER, push the branch and open the GitHub PR automatically (requires an authenticated `gh` session).
+- `--allow-web-auth`: when no `gh` session exists, allow the browser OAuth login (`gh auth login --web`). Existing keyring sessions are always reused first; browser cookies are never read.
 - `--max-turns <N>`: bound the loop.
 
 ## 3. Report Honestly

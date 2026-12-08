@@ -436,3 +436,140 @@ def generate_pr_url(
         "url": pr_url,
         "pushed": pushed,
     }
+
+
+def check_github_auth(
+    repo_path: Path | str = ".",
+    timeout: float | None = None,
+) -> bool:
+    """Return True when `gh` already has an authenticated session (keyring/token).
+
+    This inspects the GitHub CLI session only: browser cookies are never read.
+    """
+    resolved_path = Path(repo_path).resolve()
+    try:
+        proc = subprocess.run(
+            ["gh", "auth", "status", "--hostname", "github.com"],
+            check=False,
+            capture_output=True,
+            text=True,
+            cwd=str(resolved_path),
+            timeout=_resolve_git_timeout(timeout),
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return proc.returncode == 0
+
+
+def ensure_github_auth(
+    repo_path: Path | str = ".",
+    allow_web_login: bool = False,
+    timeout: float = 300.0,
+) -> str:
+    """Ensure a GitHub session, returning `keyring`, `web-login` or `none`.
+
+    An active session is always reused first. When absent, the browser OAuth
+    device flow (`gh auth login --web`) only runs with explicit consent; it never
+    extracts cookies from Chrome/Edge/Firefox.
+    """
+    if check_github_auth(repo_path):
+        return "keyring"
+    if not allow_web_login:
+        return "none"
+
+    resolved_path = Path(repo_path).resolve()
+    cmd = [
+        "gh",
+        "auth",
+        "login",
+        "--hostname",
+        "github.com",
+        "--git-protocol",
+        "https",
+        "--web",
+    ]
+    try:
+        proc = subprocess.run(
+            cmd,
+            check=False,
+            cwd=str(resolved_path),
+            timeout=timeout,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return "none"
+    if proc.returncode == 0 and check_github_auth(repo_path):
+        return "web-login"
+    return "none"
+
+
+def create_pull_request(
+    repo_path: Path | str = ".",
+    base: str = "main",
+    branch: str | None = None,
+    title: str | None = None,
+    body: str | None = None,
+    body_file: Path | str | None = None,
+    timeout: float | None = None,
+) -> dict[str, Any]:
+    """Create (idempotently) a GitHub PR for the current branch via `gh`.
+
+    Returns `{created, url, reason}`. Never runs from the base branch, never
+    guesses credentials, and returns the existing PR URL when one already exists.
+    """
+    resolved_path = Path(repo_path).resolve()
+    active_branch = branch or get_current_branch(resolved_path)
+    if not active_branch or active_branch in {base, "HEAD"}:
+        return {
+            "created": False,
+            "url": None,
+            "reason": f"branch '{active_branch}' cannot target base '{base}'",
+        }
+
+    effective_timeout = _resolve_git_timeout(timeout)
+    try:
+        existing = subprocess.run(
+            ["gh", "pr", "list", "--head", active_branch, "--json", "url", "--jq", ".[0].url"],
+            check=False,
+            capture_output=True,
+            text=True,
+            cwd=str(resolved_path),
+            timeout=effective_timeout,
+        )
+        existing_url = existing.stdout.strip() if existing.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        existing_url = ""
+    if existing_url:
+        return {"created": False, "url": existing_url, "reason": "pull request already exists"}
+
+    cmd = ["gh", "pr", "create", "--base", base, "--head", active_branch]
+    if title:
+        cmd.extend(["--title", title])
+    if body_file:
+        cmd.extend(["--body-file", str(body_file)])
+    elif body:
+        cmd.extend(["--body", body])
+    else:
+        cmd.append("--fill")
+
+    try:
+        proc = subprocess.run(
+            cmd,
+            check=False,
+            capture_output=True,
+            text=True,
+            cwd=str(resolved_path),
+            timeout=effective_timeout,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return {"created": False, "url": None, "reason": f"gh pr create failed: {exc}"}
+
+    if proc.returncode != 0:
+        return {
+            "created": False,
+            "url": None,
+            "reason": _summarize_git_stderr(proc.stderr) or "gh pr create failed",
+        }
+
+    lines = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+    url = next((line for line in lines if line.startswith("https://")), None)
+    return {"created": True, "url": url, "reason": "created"}

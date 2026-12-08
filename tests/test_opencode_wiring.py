@@ -130,3 +130,31 @@ def test_hooks_json_and_opencode_plugin_remain_in_parity() -> None:
         assert hook_name in source, (
             f"Hook '{hook_name}' existe em hooks.json mas nao no plugin OpenCode (prateleira)."
         )
+
+
+def test_opencode_plugin_consumes_hook_output_instead_of_discarding_it() -> None:
+    """O retorno dos hooks deve chegar ao loop: injeção no prompt e verdict no guard.
+
+    Regressao do IMP-0058: o plugin executava os hooks e descartava a saida, entao
+    o advisor nunca falava com o modelo e o guard/healer recebiam payload vazio.
+    """
+    source = _plugin_source()
+
+    # PreInvocation: a mensagem injetada precisa entrar no rascunho do prompt.
+    assert "extractInjectedMessages" in source, (
+        "Plugin nao interpreta o protojson injectSteps dos hooks (saida descartada)."
+    )
+    assert "event.prompt.text" in source, (
+        "Plugin nao injeta o contexto do hook no prompt do modelo (event.prompt.text)."
+    )
+
+    # Pre/PostToolUse: os hooks Python leem toolCall.name/args, nao tool/input.
+    assert "toHookPayload" in source, (
+        "Plugin nao traduz o evento OpenCode para o contrato toolCall do Corp-Pipeline."
+    )
+    assert "toolCall" in source, (
+        "Payload enviado aos hooks de tool nao segue o contrato toolCall.name/args."
+    )
+    assert 'verdict?.decision === "deny"' in source, (
+        "Veredito 'deny' do security guard nao bloqueia a execucao da tool."
+    )

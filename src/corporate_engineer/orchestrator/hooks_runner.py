@@ -11,6 +11,7 @@ from typing import Any
 
 from corporate_engineer import git_utils
 from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
+from corporate_engineer.prompt.refiner import ContextAwarePromptRefiner
 from corporate_engineer.telemetry.fallback import emit_fallback_event
 from corporate_engineer.telemetry.tracer import AgentTracer
 
@@ -34,6 +35,31 @@ def _truncate_hook_message(message: str, limit: int = _MAX_TURN1_HOOK_CHARS) -> 
     if len(message) <= limit:
         return message
     return message[: limit - 3].rstrip() + "..."
+
+
+def _pipeline_preview(prompt: str, root: Path, risk_level: str) -> str:
+    """Run phases 0->1.7 + Gate 1 advisory in memory (read-only, no checkpoints)."""
+    try:
+        from corporate_engineer.models import TaskInput
+        from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph
+
+        graph = AutonomousEngineeringGraph(
+            task=TaskInput(
+                ticket_id="PREVIEW",
+                description=prompt,
+                workspace_path=str(root),
+            )
+        )
+        graph.step_plan(prompt, include_adversarial=True)
+        graph.step_red_team()
+        graph.step_transcend()
+        state = graph.step_reverify()
+        verdict = state.adversarial_verdict
+        status = verdict.status.value if verdict is not None else "UNKNOWN"
+        advisory = graph.step_gate_1(topic=prompt, risk_level=risk_level)
+        return f"PIPE:0->1.7->G1 {status}/{advisory.recommended_action.value}"
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def generate_pre_invocation_hook_output(
@@ -80,6 +106,16 @@ def generate_pre_invocation_hook_output(
             adv_part = (
                 f" {plan.frontier_advisory_summary}" if plan.frontier_advisory_summary else ""
             )
+            ref_part = ""
+            try:
+                spec = ContextAwarePromptRefiner(workspace_path=root).refine(last_user_input)
+            except Exception:  # noqa: BLE001
+                spec = None
+            if spec is not None and not spec.is_bypassed:
+                ref_part = f" REF:{spec.target_domain}[{len(spec.affected_modules)}mod]"
+            risk_level = getattr(plan.risk_level, "value", plan.risk_level)
+            preview = _pipeline_preview(last_user_input, root, str(risk_level))
+            pipe_part = f" {preview}" if preview else ""
             doc_part = (
                 f" {plan.doctor_summary}"
                 if plan.doctor_summary and plan.doctor_summary != "ENV:OK"
@@ -88,7 +124,7 @@ def generate_pre_invocation_hook_output(
             fb_part = f" [FALLBACK:{len(plan.fallback_warnings)}]" if plan.fallback_warnings else ""
             summary = (
                 f"{header} {plan.target_domain.upper()}({plan.risk_level})"
-                f"[{agents}]{rt_part}{mentor_part}{adv_part}{doc_part}{fb_part}: {action}"
+                f"[{agents}]{rt_part}{mentor_part}{adv_part}{ref_part}{pipe_part}{doc_part}{fb_part}: {action}"
             )
         except Exception as exc:  # noqa: BLE001
             emit_fallback_event(

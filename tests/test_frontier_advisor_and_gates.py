@@ -186,13 +186,17 @@ def test_graph_run_pipeline_executes_gates_1_and_2_with_confirm_and_deny(
         seen_gates.append(advisory.gate_phase)
         return GateHumanDecision(gate_phase=advisory.gate_phase, action=HumanGateAction.CONFIRM)
 
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
+
+    router = SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path)
     task = TaskInput(
         ticket_id="IMP-0059-OK",
         description="Adicionar gate advisor ao pipeline principal",
         workspace_path=str(tmp_path),
         max_iterations=20,
     )
-    graph = AutonomousEngineeringGraph(task=task)
+    graph = AutonomousEngineeringGraph(task=task, router=router)
     ok_report = graph.run_pipeline(dry_run=True, strict_audit=False, gate_handler=confirm_all)
     assert ok_report.status == "SUCCESS"
     assert seen_gates == [GatePhase.GATE_1, GatePhase.GATE_2]
@@ -217,7 +221,8 @@ def test_graph_run_pipeline_executes_gates_1_and_2_with_confirm_and_deny(
             description="Negar Gate 1",
             workspace_path=str(tmp_path),
             max_iterations=20,
-        )
+        ),
+        router=router,
     )
     rep_g1 = g1_deny.run_pipeline(dry_run=True, strict_audit=False, gate_handler=deny_gate_1)
     assert rep_g1.status == "GATE_1_DENIED"
@@ -242,7 +247,8 @@ def test_graph_run_pipeline_executes_gates_1_and_2_with_confirm_and_deny(
             description="Negar Gate 2",
             workspace_path=str(tmp_path),
             max_iterations=20,
-        )
+        ),
+        router=router,
     )
     rep_g2 = g2_deny.run_pipeline(dry_run=True, strict_audit=False, gate_handler=deny_gate_2)
     assert rep_g2.status == "GATE_2_DENIED"
@@ -278,13 +284,18 @@ def test_graph_gate_reprompt_bounded_and_chaos_handler_exception_fail_closed(
             )
         return GateHumanDecision(gate_phase=advisory.gate_phase, action=HumanGateAction.CONFIRM)
 
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
+
+    router = SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path)
     g_reprompt = AutonomousEngineeringGraph(
         task=TaskInput(
             ticket_id="IMP-0059-RP",
             description="Prompt inicial",
             workspace_path=str(tmp_path),
             max_iterations=25,
-        )
+        ),
+        router=router,
     )
     rep_ok = g_reprompt.run_pipeline(
         dry_run=True, strict_audit=False, gate_handler=reprompt_once, max_reprompts=2
@@ -306,7 +317,8 @@ def test_graph_gate_reprompt_bounded_and_chaos_handler_exception_fail_closed(
             description="Loop reprompt",
             workspace_path=str(tmp_path),
             max_iterations=25,
-        )
+        ),
+        router=router,
     )
     rep_lim = g_limit.run_pipeline(
         dry_run=True, strict_audit=False, gate_handler=always_reprompt, max_reprompts=2
@@ -324,7 +336,8 @@ def test_graph_gate_reprompt_bounded_and_chaos_handler_exception_fail_closed(
             description="Chaos gate crash",
             workspace_path=str(tmp_path),
             max_iterations=20,
-        )
+        ),
+        router=router,
     )
     rep_crash = g_crash.run_pipeline(
         dry_run=True, strict_audit=False, gate_handler=crashing_handler
@@ -355,8 +368,13 @@ def test_pre_invocation_hook_and_anticipator_include_frontier_advisory(tmp_path:
     """ProactiveAnticipator and PreInvocation turn 1 hook must include compact frontier advisory."""
     from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
     from corporate_engineer.orchestrator.hooks_runner import generate_pre_invocation_hook_output
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
 
-    anticipator = ProactiveAnticipator(workspace_path=tmp_path)
+    anticipator = ProactiveAnticipator(
+        workspace_path=tmp_path,
+        router=SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path),
+    )
     plan = anticipator.anticipate("Implementar circuit breaker no servidor MCP")
     assert plan.frontier_advisory is not None
     assert plan.frontier_advisory_summary.startswith("ADV:")

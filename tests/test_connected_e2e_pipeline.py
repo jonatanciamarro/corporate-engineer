@@ -146,7 +146,13 @@ def test_autonomous_engineering_graph_full_connected_pipeline(tmp_path: Path):
         description="Conectar pipeline e executar auditoria de segurança completa",
         workspace_path=str(tmp_path),
     )
-    graph = AutonomousEngineeringGraph(task=task)
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
+
+    graph = AutonomousEngineeringGraph(
+        task=task,
+        router=SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path),
+    )
 
     with (
         patch.object(

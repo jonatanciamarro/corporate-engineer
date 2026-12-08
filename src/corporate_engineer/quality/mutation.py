@@ -468,6 +468,19 @@ class ASTMutationEngine:
                 pythonpath_parts.append(entry)
 
         env["PYTHONPATH"] = os.pathsep.join(pythonpath_parts)
+        raw_addopts = env.get("PYTEST_ADDOPTS", "")
+        if "-n" in raw_addopts or "--dist" in raw_addopts or "--numprocesses" in raw_addopts:
+            import re
+
+            cleaned_addopts = re.sub(
+                r"(?:^|\s)(?:-n|--numprocesses|--dist)(?:=|\s+)\S+",
+                " ",
+                raw_addopts,
+            ).strip()
+            if cleaned_addopts:
+                env["PYTEST_ADDOPTS"] = cleaned_addopts
+            else:
+                env.pop("PYTEST_ADDOPTS", None)
 
         for idx, pt in enumerate(points):
             mutant_id = f"MUT-{idx + 1}"

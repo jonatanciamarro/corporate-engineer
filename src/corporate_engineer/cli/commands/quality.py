@@ -47,6 +47,11 @@ def register_audit_parser(subparsers: Any) -> argparse.ArgumentParser:
         default=None,
         help="Pytest -m marker expression scoping the strict test tier (e.g. 'not slow') (IMP-0054)",
     )
+    audit_parser.add_argument(
+        "--workers",
+        default=None,
+        help="Optional pytest-xdist worker count (e.g. 'auto' or '4') when --strict is enabled (IMP-0060)",
+    )
     return audit_parser
 
 
@@ -186,10 +191,14 @@ def handle_audit(args: argparse.Namespace) -> int:
     test_res: dict[str, Any] | None = None
     strict_passed = True
     if args.strict:
-        test_res = runner.run_tests(
-            timeout=resolve_test_timeout(default_timeout=DEFAULT_FULL_SUITE_TIMEOUT_SECONDS),
-            marker=getattr(args, "test_marker", None),
-        )
+        run_kwargs: dict[str, Any] = {
+            "timeout": resolve_test_timeout(default_timeout=DEFAULT_FULL_SUITE_TIMEOUT_SECONDS),
+            "marker": getattr(args, "test_marker", None),
+        }
+        workers_val = getattr(args, "workers", None)
+        if workers_val not in (None, ""):
+            run_kwargs["workers"] = workers_val
+        test_res = runner.run_tests(**run_kwargs)
         strict_passed = bool(test_res.get("passed", False))
 
     mutation_report = None

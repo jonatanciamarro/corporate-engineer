@@ -25,25 +25,23 @@ class BlastRadiusAnalyzer:
 
     def _discover_python_files(self) -> list[Path]:
         """Find all Python source and test files, ignoring virtual environments."""
+        import os
+
+        ignored = {
+            "venv",
+            ".venv",
+            "__pycache__",
+            "build",
+            "dist",
+            ".git",
+            "node_modules",
+        }
         files: list[Path] = []
-        for p in self.root.rglob("*.py"):
-            parts = p.parts
-            if any(
-                part.startswith(".")
-                or part
-                in (
-                    "venv",
-                    ".venv",
-                    "__pycache__",
-                    "build",
-                    "dist",
-                    ".git",
-                    "node_modules",
-                )
-                for part in parts
-            ):
-                continue
-            files.append(p)
+        for walk_root, dirs, filenames in os.walk(self.root):
+            dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in ignored)
+            for fname in sorted(filenames):
+                if fname.endswith(".py"):
+                    files.append(Path(walk_root) / fname)
         return files
 
     def _parse_file(self, file_path: Path) -> ast.AST | None:
@@ -70,8 +68,8 @@ class BlastRadiusAnalyzer:
 
         for f in py_files:
             rel_path = str(f.relative_to(self.root)).replace("\\", "/")
-            symbols = self.indexer.index_file(f)
-            imports_data = self.indexer.extract_imports(f)
+            symbols = self.indexer.index_file(f, save=False)
+            imports_data = self.indexer.extract_imports(f, save=False)
 
             defined_symbols: list[str] = []
             for s in symbols:
@@ -102,6 +100,8 @@ class BlastRadiusAnalyzer:
                             {"caller_symbol": caller_name, "file_path": rel_path}
                         )
 
+        if py_files:
+            self.indexer.save_cache()
         return reverse_calls, reverse_imports, file_to_symbols
 
     def _identify_affected_tests(
@@ -119,7 +119,7 @@ class BlastRadiusAnalyzer:
                     affected_tests_set.add(rel)
                     continue
 
-                imports_info = self.indexer.extract_imports(f)
+                imports_info = self.indexer.extract_imports(f, save=False)
                 if any(
                     any(sym in m for sym in impacted_symbol_names)
                     for m in imports_info.get("modules", [])
@@ -143,7 +143,7 @@ class BlastRadiusAnalyzer:
                 if matched:
                     continue
 
-                symbols = self.indexer.index_file(f)
+                symbols = self.indexer.index_file(f, save=False)
                 for s in symbols:
                     for callee in s.get("calls", []):
                         if callee in impacted_symbol_names:

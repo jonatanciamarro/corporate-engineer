@@ -323,10 +323,14 @@ def run_default_evaluation(
 
 def persist_eval_report(report: EvalReport, workspace_root: str | Path = ".") -> Path:
     """Persist the report under data/evals (git-ignored) and return the written path."""
+    import os
+    import uuid
+
     root = Path(workspace_root).resolve()
     out_dir = root / EVAL_REPORTS_SUBPATH
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-    out_path = out_dir / f"eval_report_{stamp}.json"
+    suffix = f"{os.getpid()}_{uuid.uuid4().hex[:6]}"
+    out_path = out_dir / f"eval_report_{stamp}_{suffix}.json"
     out_path.write_text(report.model_dump_json(indent=2), encoding="utf-8")
     return out_path

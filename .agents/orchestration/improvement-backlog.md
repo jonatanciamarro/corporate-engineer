@@ -945,7 +945,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0057: Comando Universal `/sysinit` & Wake-Up Real Multi-Harness (`ADR-050`)
 - **Categoria**: `ORCHESTRATION` | `AUTOMATION` | `CAPABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-050`, `PR-CORP-057.md`, branch `feat/IMP-0057-universal-sysinit`)
+- **Status**: `VERIFIED` (Ref: `ADR-050`, `PR #60` — merge `cc891bf`, `PR-CORP-057.md`, branch `feat/IMP-0057-universal-sysinit`)
 - **Data de Descoberta**: 2026-12-06
 - **Problema / Limitação Atual**: A inicialização do framework depende de hooks passivos específicos por harness (`.agents/hooks.json` para Antigravity, `.opencode/plugins/corp-pipeline/index.js` para OpenCode), que falham silenciosamente após reinícios do servidor ou são ignorados em outros harnesses (Claude Code, Codex, etc.). Além disso, `session_start.py` apenas extrai texto da tabela do `state.md` sem sondar se `.venv`, ONNX, hooks e servidor MCP estão realmente operacionais.
 - **Solução Implementada**: `UniversalSysInitEngine` (`orchestrator/sysinit.py`) + DTOs `_FrozenDTO` (`SysInitProbeStatus`, `SysInitCheckResult`, `SysInitReport` em `models.py`) executando 6 sondas reais (`state_and_git`, `environment_doctor`, `onnx_nli_probe`, `mcp_stdio_handshake` com cleanup de árvore de processo em `finally` e detecção de cache stale, `fast_quality_gate`, `harness_adapters`); CLI `sysinit` (`cli/commands/sysinit.py`, `SAFE_LOCAL` `--fix` padrão), tool MCP read-only `sysinit_probe` (`fix=False`, `mutating=False`), domínio `sysinit` em `ContextAwarePromptRefiner`, exports `__all__`, e adaptadores `.agents/workflows/sysinit.md`, `.opencode/commands/sysinit.md`, `.claude/commands/sysinit.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` + atualização de `workflow-registry.md`/`capability-registry.md`/`tool-registry.md`.
@@ -974,4 +974,14 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Data de Descoberta**: 2026-12-06
 - **Solução Implementada**: Instalada skill `DAILY` `.agents/skills/o-que-voce-faria/` (`23 DAILY / 310 LIBRARY`), criado subagente `.agents/agents/frontier-staff-advisor.md`, implementado `FrontierStaffAdvisorEngine` (`orchestrator/frontier_advisor.py`) + DTOs `_FrozenDTO` em `models.py`, e acoplado automaticamente nos Gates 1 e 2 de `AutonomousEngineeringGraph`, `PreInvocation` (`ADV:`), `SwarmCoordinator`, MCP `frontier_advise`, CLI `gate-advise`, `ContextAwarePromptRefiner` e regras `corp-pipeline`.
 - **Evidências (2026-12-06)**: Pre-Flight `576/576 PASS`, Ruff `0` (`247`), Mypy `0` (`138`), `0` secrets, `audit --wiring` `59/59 PASS` + reachability `46` (`25 LIVE_HOOK + 13 LIVE_MCP + 8 OFFLINE_TOOL`).
+
+---
+
+### 🔹 IMP-0060: Aceleração da Suíte Pytest sem Perda de Qualidade (ADR-051)
+- **Categoria**: `EFFICIENCY` | `OPTIMIZATION` | `RELIABILITY`
+- **Status**: `IMPLEMENTED` (Ref: `ADR-051`, `PR-CORP-058.md`, branch `feat/IMP-0060-test-suite-acceleration`)
+- **Data de Descoberta**: 2026-12-06
+- **Problema / Limitação Atual**: A suíte integral havia atingido `657.99s` (`587` testes) e o smoke `102.60s` (`379` testes), com `95.7%` do custo de `run_pipeline()` preso em recargas e chamadas redundantes do modelo ONNX DeBERTa em CPU, além de `rglob` não-podado percorrendo `.venv/`, gravação `O(N^2)` do cache AST, ausência de paralelismo e sub-sandboxes sem calibração de tier.
+- **Solução Implementada**: Cache em processo thread-safe (`threading.RLock`) em `ONNXNLIDecisionEngine` com invalidação por path resolvido/`size`/`mtime_ns`/identidade de loader + kill-switch `CORP_DISABLE_ONNX_CACHE` + `clear_onnx_runtime_cache()` exportada e limite de `1` thread intra/inter-op sob `pytest-xdist`; eliminação da dupla chamada `refiner.refine()` em `graph.py` via `anticipate_with_spec()` e injeção `self._router`; `os.walk` podado em `scorecard.py`, `impact.py` e `fixer.py`; escrita atômica + batch + isolamento `PYTEST_XDIST_WORKER` em `CachedASTCodebaseIndexer`; sufixo único em `persist_eval_report()`; `pytest-xdist` em `pyproject.toml`/`gate.py`/`audit --workers`/`pre-push`/`ci.yml`; recalibração de `tests/suite_tiers.py` + canários ONNX reais 100% preservados.
+- **Evidências (`2026-12-06`/`2026-12-08`)**: Smoke `-m "not slow" -n auto --dist loadgroup` caiu de `102.60s` → **`26.96s`** (`378 passed`); Suíte completa com `--cov=src` (`87%`) caiu de `657.99s` → **`180.42s`** (`595/595 PASS`); Ruff `0` (`258`), Mypy Win/Linux `0` (`142`/`74`), secrets `0`, `audit --wiring --strict` (`61/61` wiring, `47/47` reachability).
 

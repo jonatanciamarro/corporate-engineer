@@ -35,6 +35,7 @@ SLOW_TEST_FILES: frozenset[str] = frozenset(
         "test_self_heal_workflow.py",
         "test_p3_immutability_and_skills_curation.py",
         "test_impact.py",
+        "test_imp0031_mutation_sandbox.py",
         "test_swarm_coordinator.py",
     }
 )

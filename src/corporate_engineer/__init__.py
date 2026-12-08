@@ -30,6 +30,7 @@ from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
 from corporate_engineer.quality.wiring_auditor import CapabilityWiringAuditor
 from corporate_engineer.rag.cached_ast_indexer import CachedASTCodebaseIndexer
 from corporate_engineer.rag.impact import BlastRadiusAnalyzer
+from corporate_engineer.system_one.nli_engine import clear_onnx_runtime_cache
 from corporate_engineer.system_one.repo_extractor import RepoDatasetExtractor
 from corporate_engineer.telemetry.fallback import emit_fallback_event
 
@@ -55,6 +56,7 @@ __all__ = [
     "SurgicalTestRunner",
     "UniversalSysInitEngine",
     "__version__",
+    "clear_onnx_runtime_cache",
     "emit_fallback_event",
     "generate_pr_url",
     "is_branch_pushed",

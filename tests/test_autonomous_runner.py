@@ -50,7 +50,11 @@ def test_graph_run_pipeline_dry_run(tmp_path: Path) -> None:
         workspace_path=str(tmp_path),
         max_iterations=10,
     )
-    graph = AutonomousEngineeringGraph(task=task)
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
+
+    router = SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path)
+    graph = AutonomousEngineeringGraph(task=task, router=router)
 
     report = graph.run_pipeline(dry_run=True, strict_audit=False)
 
@@ -83,7 +87,11 @@ def test_graph_run_pipeline_audit_failure_handling(tmp_path: Path) -> None:
         workspace_path=str(tmp_path),
         max_iterations=6,
     )
-    graph = AutonomousEngineeringGraph(task=task)
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
+
+    router = SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path)
+    graph = AutonomousEngineeringGraph(task=task, router=router)
 
     report = graph.run_pipeline(dry_run=True, strict_audit=False)
 
@@ -178,7 +186,11 @@ def test_graph_run_pipeline_execution_mode_and_custom_executor(tmp_path: Path) -
         workspace_path=str(tmp_path),
         max_iterations=10,
     )
-    graph_det = AutonomousEngineeringGraph(task=task_det)
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
+
+    router = SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path)
+    graph_det = AutonomousEngineeringGraph(task=task_det, router=router)
     report_det = graph_det.run_pipeline(dry_run=True, strict_audit=False)
 
     assert report_det.status == "SUCCESS"
@@ -210,7 +222,7 @@ def test_graph_run_pipeline_execution_mode_and_custom_executor(tmp_path: Path) -
         workspace_path=str(tmp_path),
         max_iterations=10,
     )
-    graph_custom = AutonomousEngineeringGraph(task=task_custom)
+    graph_custom = AutonomousEngineeringGraph(task=task_custom, router=router)
     report_custom = graph_custom.run_pipeline(
         dry_run=True,
         strict_audit=False,
@@ -233,7 +245,8 @@ def test_graph_run_pipeline_execution_mode_and_custom_executor(tmp_path: Path) -
             description="Executar executor retornando string",
             workspace_path=str(tmp_path),
             max_iterations=10,
-        )
+        ),
+        router=router,
     )
     report_str = graph_str.run_pipeline(
         dry_run=True,

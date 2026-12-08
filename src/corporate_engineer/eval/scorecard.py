@@ -152,16 +152,14 @@ class SemanticCodeEvaluator:
         if root.is_file() and root.suffix == ".py":
             py_files = [root]
         elif root.is_dir():
-            for p in root.rglob("*.py"):
-                parts = p.parts
-                # Skip virtualenvs, hidden dirs, caches
-                if any(
-                    part.startswith(".")
-                    or part in ("venv", ".venv", "__pycache__", "build", "dist")
-                    for part in parts
-                ):
-                    continue
-                py_files.append(p)
+            import os
+
+            ignored = {"venv", ".venv", "__pycache__", "build", "dist"}
+            for walk_root, dirs, files in os.walk(root):
+                dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in ignored)
+                for fname in sorted(files):
+                    if fname.endswith(".py"):
+                        py_files.append(Path(walk_root) / fname)
 
         all_functions: list[dict[str, Any]] = []
         all_globals: list[str] = []

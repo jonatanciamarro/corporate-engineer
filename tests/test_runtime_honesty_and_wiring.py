@@ -257,6 +257,8 @@ def test_session_start_reads_live_state_metrics_under_600_chars(
         "| **Wiring & Scorecard EDD** | 100% Wired | Scorecard 92.5/100 |\n",
         encoding="utf-8",
     )
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "HEAD").write_text("ref: refs/heads/feat/real-branch\n", encoding="utf-8")
 
     session_start_mod = _load_module("session_start_under_test", SESSION_START_PATH)
     monkeypatch.chdir(tmp_path)
@@ -270,6 +272,9 @@ def test_session_start_reads_live_state_metrics_under_600_chars(
     sys_msg = data["injectSteps"][0]["systemMessage"]["systemMessage"]
     assert len(sys_msg) <= 600
     assert "412/412" in sys_msg
+    assert "snapshot" in sys_msg.lower()
+    assert "feat/real-branch" in sys_msg
+    assert "drift" in sys_msg.lower()
     assert "dubious ownership" not in sys_msg.lower()
 
 

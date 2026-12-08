@@ -117,11 +117,15 @@ def build_session_summary(root: Path) -> str:
         metric_bits.append(f"Wiring: {metrics['wiring']}")
 
     if metric_bits:
-        parts.append("State: " + " | ".join(metric_bits))
+        parts.append("State(snapshot): " + " | ".join(metric_bits))
     elif state_file.exists():
         parts.append("State: state.md synced")
     else:
         parts.append("State: state.md missing")
+
+    state_branch = metrics.get("branch", "")
+    if state_branch and branch and state_branch != branch:
+        parts.append(f"State.md lists: {state_branch} (drift)")
 
     parts.append(
         "Protocol: read state.md first; use Shift-Left TDD, registries in .agents/orchestration/, "

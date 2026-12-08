@@ -16,6 +16,7 @@ from __future__ import annotations
 import concurrent.futures
 import threading
 import time
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -25,6 +26,8 @@ from corporate_engineer.mcp.circuit_breaker import (
     CircuitState,
 )
 from corporate_engineer.orchestrator.swarm import SwarmCoordinator
+from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+from corporate_engineer.system_one.router import SystemOneRouter
 from corporate_engineer.telemetry.tracer import AgentTracer
 
 # ============================================================================
@@ -343,17 +346,21 @@ def test_agent_tracer_token_aggregation_across_distinct_spans() -> None:
 
 def test_swarm_coordinator_has_lock() -> None:
     """Verifica que o SwarmCoordinator inicializa uma trava para proteção de despacho."""
-    coordinator = SwarmCoordinator()
+    coordinator = SwarmCoordinator(router=SystemOneRouter(engine=HeuristicDecisionEngine()))
     assert hasattr(coordinator, "_lock"), "SwarmCoordinator deve possuir atributo de trava `_lock`"
 
 
-def test_swarm_coordinator_run_fan_out_concurrency_and_status() -> None:
+def test_swarm_coordinator_run_fan_out_concurrency_and_status(tmp_path: Path) -> None:
     """
     Executa `run_fan_out` sob paralelismo real (8 tarefas, max_workers=4).
     Verifica que o status de todos os membros e a agregação dos resultados
     ocorrem de maneira thread-safe e determinística.
     """
-    coordinator = SwarmCoordinator()
+    (tmp_path / "app.py").write_text("def ok() -> int:\n    return 1\n", encoding="utf-8")
+    coordinator = SwarmCoordinator(
+        workspace_path=tmp_path,
+        router=SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path),
+    )
 
     subtasks = [
         {"role": "architect", "task": f"Validação estrutural da tarefa {i}"} for i in range(4)
@@ -382,12 +389,16 @@ def test_swarm_coordinator_run_fan_out_concurrency_and_status() -> None:
         assert res.role in ("architect", "code-reviewer")
 
 
-def test_swarm_coordinator_concurrent_dispatch_task() -> None:
+def test_swarm_coordinator_concurrent_dispatch_task(tmp_path: Path) -> None:
     """
     Múltiplas threads disparando `dispatch_task` simultaneamente.
     Verifica que as mutações no membro ocorrem sem erros de concorrência.
     """
-    coordinator = SwarmCoordinator()
+    (tmp_path / "app.py").write_text("def ok() -> int:\n    return 1\n", encoding="utf-8")
+    coordinator = SwarmCoordinator(
+        workspace_path=tmp_path,
+        router=SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path),
+    )
     members = coordinator.create_swarm(
         name="test-swarm",
         roles=["architect", "security-reviewer", "tdd-guide", "code-reviewer"],

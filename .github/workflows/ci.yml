@@ -41,7 +41,7 @@ jobs:
 
       - name: 4. Automated Tests & Regressions (Pytest)
         run: |
-          pytest tests/ -v
+          pytest tests/ -n auto --dist loadgroup -v
 
   slow-tier:
     name: Slow Tier (E2E/Pipeline, IMP-0054)
@@ -65,4 +65,4 @@ jobs:
 
       - name: Slow Tier Tests (E2E/Pipeline)
         run: |
-          pytest tests/ -m slow -v
+          pytest tests/ -m slow -n auto --dist loadgroup -v

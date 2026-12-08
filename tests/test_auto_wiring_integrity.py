@@ -16,6 +16,9 @@ from unittest.mock import patch
 
 import pytest
 
+from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+from corporate_engineer.system_one.router import SystemOneRouter
+
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -130,7 +133,10 @@ def test_autonomous_pipeline_executes_wiring_audit():
         description="Verify wiring audit integration in pipeline",
         workspace_path=str(WORKSPACE_ROOT),
     )
-    graph = AutonomousEngineeringGraph(task=task)
+    graph = AutonomousEngineeringGraph(
+        task=task,
+        router=SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=WORKSPACE_ROOT),
+    )
 
     with (
         patch.object(

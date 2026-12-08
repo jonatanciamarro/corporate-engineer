@@ -55,8 +55,13 @@ def test_proactive_anticipator_runs_redteam_and_transcendence_for_medium_high_ri
     """Medium/high risk prompts must trigger Red Team 1.5 -> Transcendence 1.6 -> Re-Verify 1.7."""
     from corporate_engineer.models import RedTeamVerdictStatus
     from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
 
-    anticipator = ProactiveAnticipator(workspace_path=tmp_path)
+    anticipator = ProactiveAnticipator(
+        workspace_path=tmp_path,
+        router=SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path),
+    )
     plan = anticipator.anticipate(
         "Criar pool de workers com threads sem controle de lock e endpoint MCP sem timeout"
     )
@@ -75,8 +80,13 @@ def test_proactive_anticipator_runs_redteam_and_transcendence_for_medium_high_ri
 def test_proactive_anticipator_bypasses_redteam_for_low_risk(tmp_path: Path) -> None:
     """Low-risk operational commands must fast-path bypass the adversarial loop."""
     from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
 
-    anticipator = ProactiveAnticipator(workspace_path=tmp_path)
+    anticipator = ProactiveAnticipator(
+        workspace_path=tmp_path,
+        router=SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path),
+    )
     plan = anticipator.anticipate("pytest")
 
     assert plan.risk_level == "LOW"

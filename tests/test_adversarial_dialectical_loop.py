@@ -168,13 +168,18 @@ def test_graph_run_pipeline_integrates_adversarial_loop(tmp_path: Path):
     """Verify AutonomousEngineeringGraph.run_pipeline triggers adversarial loop and populates details."""
     from corporate_engineer.models import TaskInput
     from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
 
     task = TaskInput(
         ticket_id="CORP-CHAOS-01",
         description="Refatoração concorrente com pool de workers assíncronos e acesso a arquivos",
         workspace_path=str(tmp_path),
     )
-    graph = AutonomousEngineeringGraph(task=task)
+    graph = AutonomousEngineeringGraph(
+        task=task,
+        router=SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path),
+    )
     report = graph.run_pipeline(dry_run=True, auto_deliver=True)
 
     assert report.ticket_id == "CORP-CHAOS-01"

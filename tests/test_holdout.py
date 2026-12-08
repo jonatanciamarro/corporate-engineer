@@ -121,6 +121,7 @@ def test_persist_eval_report_roundtrip(tmp_path: Path) -> None:
     assert reloaded["total_cases"] == report.total_cases
 
 
+@pytest.mark.slow
 def test_eval_holdout_cli_and_mcp_tool(capsys: Any) -> None:
     """CLI eval-holdout runs on the real frozen split; MCP tool is registered read-only."""
     from corporate_engineer.cli.main import main as cli_main

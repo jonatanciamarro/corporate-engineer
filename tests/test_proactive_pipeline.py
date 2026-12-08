@@ -93,8 +93,13 @@ def test_anticipation_plan_serialization():
 
 def test_proactive_anticipator_domain_and_steps(tmp_path: Path):
     from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
 
-    anticipator = ProactiveAnticipator(workspace_path=tmp_path)
+    anticipator = ProactiveAnticipator(
+        workspace_path=tmp_path,
+        router=SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path),
+    )
     plan = anticipator.anticipate("Implementar novo cliente MCP com suporte a SSE e reconexão")
 
     assert plan.target_domain == "mcp"
@@ -106,8 +111,13 @@ def test_proactive_anticipator_domain_and_steps(tmp_path: Path):
 
 def test_proactive_anticipator_fast_path_bypass(tmp_path: Path):
     from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
 
-    anticipator = ProactiveAnticipator(workspace_path=tmp_path)
+    anticipator = ProactiveAnticipator(
+        workspace_path=tmp_path,
+        router=SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path),
+    )
     plan = anticipator.anticipate("pytest")
 
     assert plan.target_domain in ["operational", "quality"]
@@ -120,8 +130,13 @@ def test_proactive_anticipator_fast_path_bypass(tmp_path: Path):
 
 def test_proactive_anticipator_format_markdown(tmp_path: Path):
     from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
 
-    anticipator = ProactiveAnticipator(workspace_path=tmp_path)
+    anticipator = ProactiveAnticipator(
+        workspace_path=tmp_path,
+        router=SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path),
+    )
     plan = anticipator.anticipate("Adicionar validação AST no gerador de dataset LoRA")
     md = anticipator.format_markdown(plan)
 

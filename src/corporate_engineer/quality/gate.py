@@ -4,6 +4,7 @@ Quality Gate Runner executing Secret Audits, Testing verification and static che
 
 from __future__ import annotations
 
+import importlib.util
 import logging
 import os
 import shlex
@@ -91,6 +92,7 @@ class QualityGateRunner:
         command: str | list[str] = "pytest",
         timeout: float = DEFAULT_TEST_TIMEOUT_SECONDS,
         marker: str | None = None,
+        workers: int | str | None = None,
     ) -> dict[str, Any]:
         """Run automated test suite with timeout and security boundaries.
 
@@ -104,6 +106,12 @@ class QualityGateRunner:
             cmd_list = list(command)
         if marker:
             cmd_list += ["-m", marker]
+        if (
+            workers is not None
+            and str(workers).strip() not in ("", "0")
+            and importlib.util.find_spec("xdist") is not None
+        ):
+            cmd_list += ["-n", str(workers).strip(), "--dist", "loadgroup"]
 
         if cmd_list and cmd_list[0] == "pytest":
             venv_pytest = self.project_root / ".venv" / "Scripts" / "pytest.exe"

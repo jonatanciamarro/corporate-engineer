@@ -132,6 +132,13 @@ def test_hooks_json_and_opencode_plugin_remain_in_parity() -> None:
         )
 
 
+def test_opencode_plugin_normalizes_multiedit_edits() -> None:
+    """MultiEdit edits[] must be flattened before reaching the Python guard."""
+    source = _plugin_source()
+    assert "raw.edits" in source, "Plugin OpenCode nao le edits[] de MultiEdit."
+    assert "editText" in source, "Plugin OpenCode nao concatena o texto de edits[]."
+
+
 def test_opencode_plugin_consumes_hook_output_instead_of_discarding_it() -> None:
     """O retorno dos hooks deve chegar ao loop: injeção no prompt e verdict no guard.
 

@@ -120,6 +120,55 @@ def test_normalize_bash_payload() -> None:
     assert normalized["toolCall"]["args"]["CommandLine"] == "rm -rf /"
 
 
+def test_normalize_multiedit_payload_concatenates_all_edits() -> None:
+    """MultiEdit carries edits[]; all replacement texts must reach the guard."""
+    adapter = _load_adapter()
+    normalized = adapter.normalize_payload(
+        {
+            "hook_event_name": "PreToolUse",
+            "tool_name": "MultiEdit",
+            "tool_input": {
+                "file_path": "src/x.py",
+                "edits": [
+                    {"old_string": "a", "new_string": "TOKEN_A"},
+                    {"old_string": "b", "new_string": "TOKEN_B"},
+                ],
+            },
+        }
+    )
+    args = normalized["toolCall"]["args"]
+    assert args["Path"] == "src/x.py"
+    assert "TOKEN_A" in args["Content"] and "TOKEN_B" in args["Content"]
+    assert "TOKEN_A" in args["Replacement"] and "TOKEN_B" in args["Replacement"]
+
+
+def test_pre_tool_use_fails_closed_when_hook_errors(monkeypatch) -> None:
+    """A crashing/timing-out hook must deny by default, not silently allow."""
+    adapter = _load_adapter()
+    monkeypatch.delenv("CORP_HOOK_FAIL_OPEN", raising=False)
+    monkeypatch.setattr(adapter, "run_pipeline_hook", lambda *a, **k: None)
+
+    raw = adapter.build_output(
+        {"hook_event_name": "PreToolUse", "tool_name": "Write", "tool_input": {}},
+        "pre_tool_security_guard",
+    )
+    assert raw is not None
+    assert json.loads(raw)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def test_pre_tool_use_fail_open_escape_hatch(monkeypatch) -> None:
+    """CORP_HOOK_FAIL_OPEN=1 restores the legacy fail-open behaviour."""
+    adapter = _load_adapter()
+    monkeypatch.setenv("CORP_HOOK_FAIL_OPEN", "1")
+    monkeypatch.setattr(adapter, "run_pipeline_hook", lambda *a, **k: None)
+
+    raw = adapter.build_output(
+        {"hook_event_name": "PreToolUse", "tool_name": "Write", "tool_input": {}},
+        "pre_tool_security_guard",
+    )
+    assert raw is None
+
+
 def test_normalize_prompt_payload() -> None:
     adapter = _load_adapter()
     normalized = adapter.normalize_payload(

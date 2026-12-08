@@ -13,6 +13,7 @@ both directions. It is stdlib-only: `run_hook.py` forwards to the workspace venv
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -57,6 +58,17 @@ def normalize_payload(payload: dict[str, Any]) -> dict[str, Any]:
 
     content = args_in.get("content")
     replacement = args_in.get("new_string")
+    edits = args_in.get("edits")
+    if isinstance(edits, list):
+        edit_parts = [
+            str(edit.get("new_string") or edit.get("content") or "")
+            for edit in edits
+            if isinstance(edit, dict)
+        ]
+        edit_text = "\n".join(part for part in edit_parts if part)
+        if edit_text:
+            content = edit_text if content is None else content
+            replacement = edit_text if replacement is None else replacement
     if replacement is None:
         replacement = content
 
@@ -141,7 +153,11 @@ def format_output(event_name: str, hook_result: Any) -> str | None:
 
 
 def run_pipeline_hook(hook_name: str, payload: dict[str, Any]) -> Any:
-    """Dispatch to the canonical run_hook.py launcher and parse its protojson."""
+    """Dispatch to the canonical run_hook.py launcher and parse its protojson.
+
+    Returns ``None`` when the hook could not produce a trustworthy answer
+    (spawn error, timeout or malformed JSON); callers fail closed on that.
+    """
     runner = _workspace_root() / ".agents" / "orchestration" / "hooks" / "run_hook.py"
     try:
         completed = subprocess.run(
@@ -154,14 +170,41 @@ def run_pipeline_hook(hook_name: str, payload: dict[str, Any]) -> Any:
             check=False,
         )
     except (OSError, subprocess.TimeoutExpired):
-        return {}
+        return None
     stdout = completed.stdout.strip()
     if not stdout:
         return {}
     try:
         return json.loads(stdout)
     except json.JSONDecodeError:
-        return {}
+        return None
+
+
+def failure_output(event_name: str) -> str | None:
+    """Fail closed on PreToolUse unless CORP_HOOK_FAIL_OPEN=1 is set."""
+    if event_name != "PreToolUse" or os.environ.get("CORP_HOOK_FAIL_OPEN") == "1":
+        return None
+    return json.dumps(
+        {
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": (
+                    "Corp-Pipeline hook failed closed (set CORP_HOOK_FAIL_OPEN=1 to bypass)."
+                ),
+            }
+        },
+        ensure_ascii=False,
+    )
+
+
+def build_output(payload: dict[str, Any], hook_name: str) -> str | None:
+    """Run a hook for one harness event and render its output."""
+    event_name = str(payload.get("hook_event_name") or "")
+    result = run_pipeline_hook(hook_name, normalize_payload(payload))
+    if result is None:
+        return failure_output(event_name)
+    return format_output(event_name, result)
 
 
 def main(argv: list[str]) -> int:
@@ -178,9 +221,7 @@ def main(argv: list[str]) -> int:
     if not isinstance(payload, dict):
         payload = {}
 
-    event_name = str(payload.get("hook_event_name") or "")
-    result = run_pipeline_hook(hook_name, normalize_payload(payload))
-    output = format_output(event_name, result)
+    output = build_output(payload, hook_name)
     if output:
         sys.stdout.write(output)
         sys.stdout.flush()

@@ -170,68 +170,26 @@ def test_hooks_runner_invocation_num_gt_1_returns_empty_dict(tmp_path: Path) -> 
 
 
 def test_pre_invocation_injects_prompt_refiner_summary(tmp_path: Path) -> None:
-    """PreInvocation must surface the ContextAwarePromptRefiner domain."""
-    from corporate_engineer.models import RevisedPromptSpec
+    """The anticipator's refined domain must surface as a REF tag."""
     from corporate_engineer.orchestrator import hooks_runner
 
-    refined = RevisedPromptSpec(
-        raw_prompt="x",
-        target_domain="mcp",
-        affected_modules=["a.py", "b.py"],
-        confidence_score=0.9,
+    output = hooks_runner.generate_pre_invocation_hook_output(
+        {"lastUserInput": "Adicionar timeout no cliente MCP"},
+        workspace_root=tmp_path,
     )
 
-    class _FakeRefiner:
-        def __init__(self, *args: Any, **kwargs: Any) -> None:
-            pass
-
-        def refine(
-            self,
-            prompt: str,
-            bypass_gate: bool = False,
-            extra_context: Any = None,
-        ) -> RevisedPromptSpec:
-            return refined
-
-    with patch.object(hooks_runner, "ContextAwarePromptRefiner", _FakeRefiner):
-        output = hooks_runner.generate_pre_invocation_hook_output(
-            {"lastUserInput": "Adicionar timeout no cliente MCP"},
-            workspace_root=tmp_path,
-        )
-
     message = output["injectSteps"][0]["systemMessage"]["systemMessage"]
-    assert "REF:mcp[2mod]" in message
+    assert "REF:mcp" in message
 
 
 def test_pre_invocation_skips_refiner_when_prompt_bypassed(tmp_path: Path) -> None:
     """Operational/short prompts must not add a REF tag (fast-path preserved)."""
-    from corporate_engineer.models import RevisedPromptSpec
     from corporate_engineer.orchestrator import hooks_runner
 
-    bypassed = RevisedPromptSpec(
-        raw_prompt="ls",
-        target_domain="operational",
-        is_bypassed=True,
-        bypass_reason="short",
+    output = hooks_runner.generate_pre_invocation_hook_output(
+        {"lastUserInput": "ls"},
+        workspace_root=tmp_path,
     )
-
-    class _FakeRefiner:
-        def __init__(self, *args: Any, **kwargs: Any) -> None:
-            pass
-
-        def refine(
-            self,
-            prompt: str,
-            bypass_gate: bool = False,
-            extra_context: Any = None,
-        ) -> RevisedPromptSpec:
-            return bypassed
-
-    with patch.object(hooks_runner, "ContextAwarePromptRefiner", _FakeRefiner):
-        output = hooks_runner.generate_pre_invocation_hook_output(
-            {"lastUserInput": "ls"},
-            workspace_root=tmp_path,
-        )
 
     message = output["injectSteps"][0]["systemMessage"]["systemMessage"]
     assert "REF:" not in message

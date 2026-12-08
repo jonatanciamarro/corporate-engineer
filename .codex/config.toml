@@ -1,0 +1,7 @@
+# Codex project configuration (loaded only when the project is trusted).
+# MCP server: forwards stdio to the workspace .venv via launch_mcp.py.
+
+[mcp_servers.corporate-engineer]
+command = "python"
+args = [".agents/plugins/corporate-engineer/launch_mcp.py"]
+env = { PYTHONIOENCODING = "utf-8" }

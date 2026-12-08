@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "corporate-engineer": {
+      "command": "python",
+      "args": [".agents/plugins/corporate-engineer/launch_mcp.py"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8"
+      }
+    }
+  }
+}

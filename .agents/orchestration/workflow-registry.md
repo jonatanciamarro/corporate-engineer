@@ -1,7 +1,7 @@
 # Registro de Workflows Operacionais (`workflow-registry.md`)
 
 > **Catálogo de Workflows Determinísticos do Workspace**  
-> *Mapeamento dos 17 workflows padronizados disponíveis em `.agents/workflows/`, alinhados aos harnesses (Antigravity, OpenCode, Claude Code, Codex) e à CLI/MCP `corporate-engineer`.*
+> *Mapeamento dos 18 workflows padronizados disponíveis em `.agents/workflows/`, alinhados aos harnesses (Antigravity, OpenCode, Claude Code, Codex) e à CLI/MCP `corporate-engineer`.*
 
 ---
 
@@ -27,6 +27,7 @@
 | `orch-refine-code` | Refatoração arquitetural com garantia matemática de não-regressão. | Testes verdes antes da refatoração → alteração estrutural → testes verdes mantidos. | [.agents/workflows/orch-refine-code.md](../workflows/orch-refine-code.md) |
 | `build-fix` | Recuperação cirúrgica e autocorreção de falhas de build/lint/testes. | Diagnóstico de traceback → isolamento → máximo de 3 tentativas cirúrgicas. | [.agents/workflows/build-fix.md](../workflows/build-fix.md) |
 | `checkpoint` | Inspeção de checkpoints FSM do DAG e snapshots Git / `state.md`. | CLI `dag --checkpoints`, `run --dry-run` e `git -c "safe.directory=*" stash`. | [.agents/workflows/checkpoint.md](../workflows/checkpoint.md) |
+| `pipeline` | `/pipeline` (Codex: `$corp-pipeline`): executa o grafo completo `AutonomousEngineeringGraph`. | Fases `0→6` + Red Team/Transcendência/Re-Verificação → Gates 1/2 (`o-que-voce-faria` + Staff Mentor) → TDD → Pre-Flight → entrega; CLI `run [--interactive-gates|--dry-run|--strict-audit]`. | [.agents/workflows/pipeline.md](../workflows/pipeline.md) |
 
 ---
 

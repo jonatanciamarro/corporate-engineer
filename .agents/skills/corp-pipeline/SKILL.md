@@ -20,6 +20,16 @@ This skill automates and governs the complete software delivery lifecycle for co
 
 ---
 
+## ▶️ Executar o grafo completo (`/pipeline` / Codex `$corp-pipeline`)
+
+Para rodar as fases de forma executável (checkpoints, Gates 1/2, frontier advisor `o-que-voce-faria`, Staff Mentor, Pre-Flight), siga `.agents/workflows/pipeline.md`:
+
+- Windows: `.venv\Scripts\python.exe -m corporate_engineer.cli run --ticket <TICKET> --task "<TASK>" --format markdown`
+- POSIX: `.venv/bin/python -m corporate_engineer.cli run --ticket <TICKET> --task "<TASK>" --format markdown`
+- `--interactive-gates` aprova os Gates 1/2; `--dry-run` simula; `--strict-audit` falha fechado em `HARDEN_REQUIRED`.
+
+---
+
 ## 🧭 The Complete Deterministic Pipeline (Phases 0–6 + 1.5–1.7)
 
 ```text

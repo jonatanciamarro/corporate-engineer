@@ -954,16 +954,16 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ---
 
-### 🔹 IMP-0058: Anti-Theater Reality Audit & Verificador Automático de Contrato Harness-Handler
+### 🔹 IMP-0058: Anti-Theater Reality Audit & Verificador Automático de Contrato Harness-Handler (Sprint 1)
 - **Categoria**: `QUALITY` | `RELIABILITY` | `GOVERNANCE`
-- **Status**: `SAVED_NOT_APPROVED`
-- **Data de Descoberta**: 2026-12-06
+- **Status**: `APPROVED` (Sprint 1 do Roadmap Anti-Teatro — [PLAN-ANTI-THEATER-SPRINTS](docs/plans/PLAN-ANTI-THEATER-SPRINTS.md))
+- **Data de Descoberta**: 2026-12-06 (Auditado em 2026-12-08)
 - **Problema / Limitação Atual**: `RuntimeReachabilityAudit` (`IMP-0052`/`IMP-0055`) comprova apenas alcançabilidade AST (que um hook ou tool MCP importa/chama um módulo), mas **não garante entrega de efeito real no harness**. Auditoria direta identificou lacunas teatrais concretas:
-  1. **Mismatch de payload no OpenCode plugin vs handlers Python**: `.opencode/plugins/corp-pipeline/index.js` envia `{"tool": "write", "input": ...}` para `pre_tool_security_guard` e `post_tool_auto_healer`, enquanto `evaluate_tool_security()` (`tool_security_guard.py`) e `handle_post_tool_use()` (`tool_auto_healer.py`) lêem `payload["toolCall"]["name"]` e `args["Path"|"Content"|"CommandLine"]` — causando no-op silencioso (`allow` / `{}`) em produção apesar dos testes unitários passarem com payloads sintéticos.
-  2. **Fail-open e fallbacks silenciosos nos hooks**: `pre_tool_security_guard.py` retorna `allow` em caso de erro interno e `session_start.py` reporta métricas antigas do `state.md` sem validar o ambiente vivo.
-  3. **Execuções parcialmente cosméticas sem provedor LLM**: `StaffMentorEngine` usa perfis estáticos por keyword (`_PROFILES`), `AdversarialRedTeam` sem `judge_engine` usa regex, `SwarmCoordinator` sem `role_executor` faz apenas análise estática em 5 papéis (e `SKIPPED` nos demais), e `hooks_runner.py` trunca toda a inteligência do `PreInvocation` a `<= 300` chars.
-- **Solução Proposta**: Implementar um **Anti-Theater Reality Verifier** automático (executável via CLI `audit --reality` e integrado à suíte de testes/CI) que: (1) execute testes de contrato ponta a ponta usando os **formatos exatos de payload emitidos por cada harness** (Antigravity `toolCall/args` e OpenCode `tool/input`, validando bloqueio real de segredo em `PreToolUse` e auto-heal real em `PostToolUse`); (2) detecte e falhe quando hooks entrarem em fallback/no-op durante smoke probes; e (3) classifique explicitamente cada capacidade entre `REAL_ENFORCED`, `DETERMINISTIC_PROXY` e `COSMETIC_OR_NOOP`.
-- **Componentes Afetados**: `src/corporate_engineer/quality/tool_security_guard.py`, `src/corporate_engineer/quality/tool_auto_healer.py`, `.opencode/plugins/corp-pipeline/index.js`, `src/corporate_engineer/quality/wiring_auditor.py`, `src/corporate_engineer/cli/commands/quality.py`, `tests/`.
+  1. **Mismatch de payload no OpenCode plugin vs handlers Python**: `.opencode/plugins/corp-pipeline/index.js` enviava `{"tool": "write", "input": ...}` (corrigido em 2026-12-07 via `toHookPayload`), porém `MultiEdit` (`edits[]`) ainda passa texto vazio em OpenCode e `harness_hook.py` (Claude/Codex), e `.agents/hooks.json` não cobre comandos shell/bash no Antigravity.
+  2. **Fail-open, `Stop` consultivo e redundância nos hooks**: `pre_tool_security_guard.py`, `harness_hook.py` e o plugin OpenCode fazem fail-open (`allow`/`null`) em erro/timeout; `session_turnover_gate.py` (`Stop`) sempre retorna `{}`/`exit 0`, não checa sync de `state.md` nem branch sem push e escreve só em `stderr` (descartado por `harness_hook.py`); `session_start.py` lê métricas antigas do `state.md` sem validação; `hooks_runner.py` duplica trabalho (`Refiner`/`_pipeline_preview`) e silencia falhas no preview antes de truncar a 300 chars.
+  3. **Auditoria de wiring permissiva & sandbox Windows**: `CapabilityWiringAuditor` aceita qualquer menção AST de nome como `has_test` e deixa `orphan_symbols` vazio; `test_storage_cleaner_rejects_symlinks_in_is_path_safe_and_clean_target` falha com `WinError 1314` e `test_agent_tracer_async_context_isolation` trava em `asyncio.run` no sandbox Windows.
+- **Solução Proposta (Sprint 1)**: Implementar o **Anti-Theater Reality Verifier** (`audit --reality`), fechar `MultiEdit` e política fail-closed nos hooks, transformar `session_turnover_gate.py` (`Stop`) e `session_start.py` em verificadores reais sem descarte de `stderr`, remover redundância/silenciamento de `hooks_runner.py`, endurecer `CapabilityWiringAuditor` e proteger testes sensíveis a privilégio/IOCP do sandbox sem mascarar falhas reais.
+- **Componentes Afetados**: `src/corporate_engineer/quality/tool_security_guard.py`, `src/corporate_engineer/quality/tool_auto_healer.py`, `.agents/orchestration/hooks/*`, `.opencode/plugins/corp-pipeline/index.js`, `.agents/hooks.json`, `src/corporate_engineer/orchestrator/hooks_runner.py`, `src/corporate_engineer/quality/wiring_auditor.py`, `src/corporate_engineer/cli/commands/quality.py`, `tests/`.
 - **Complexidade**: Média (M).
 
 ---
@@ -974,4 +974,37 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Data de Descoberta**: 2026-12-06
 - **Solução Implementada**: Instalada skill `DAILY` `.agents/skills/o-que-voce-faria/` (`23 DAILY / 310 LIBRARY`), criado subagente `.agents/agents/frontier-staff-advisor.md`, implementado `FrontierStaffAdvisorEngine` (`orchestrator/frontier_advisor.py`) + DTOs `_FrozenDTO` em `models.py`, e acoplado automaticamente nos Gates 1 e 2 de `AutonomousEngineeringGraph`, `PreInvocation` (`ADV:`), `SwarmCoordinator`, MCP `frontier_advise`, CLI `gate-advise`, `ContextAwarePromptRefiner` e regras `corp-pipeline`.
 - **Evidências (2026-12-06)**: Pre-Flight `576/576 PASS`, Ruff `0` (`247`), Mypy `0` (`138`), `0` secrets, `audit --wiring` `59/59 PASS` + reachability `46` (`25 LIVE_HOOK + 13 LIVE_MCP + 8 OFFLINE_TOOL`).
+
+---
+
+### 🔹 IMP-0060: Dialética Adversarial Real & Anti-Auto-Certificação (Sprint 2)
+- **Categoria**: `SECURITY` | `RELIABILITY` | `ORCHESTRATION`
+- **Status**: `APPROVED_QUEUED` (Sprint 2 do Roadmap Anti-Teatro — [PLAN-ANTI-THEATER-SPRINTS](docs/plans/PLAN-ANTI-THEATER-SPRINTS.md))
+- **Data de Descoberta**: 2026-12-08
+- **Problema / Limitação Atual**: `AdversarialLoopCoordinator` (`orchestrator/adversarial.py`) opera com `enable_semantic_judge=False` por padrão, usa `_THREAT_RULES` majoritariamente em português (planos em inglês caem em `UNKNOWN` e retornam `VERIFIED` com `confidence=0.0`), e `ArchitectureTranscender.transcend()` gera templates fixos com as mesmas palavras-chave buscadas por `re_verify()`, garantindo auto-certificação determinística na iteração 1. Além disso, `ChaosTestCase` contém apenas texto descritivo sem execução.
+- **Solução Proposta (Sprint 2)**: Regras bilíngues (PT/EN) + análise AST estrutural, ativação padrão do juiz semântico (`ONNXNLIDecisionEngine` quando disponível com fallback explícito), separação estrita entre proposta de hardening e oráculo de re-verificação, proibição de `VERIFIED` com 5/5 `UNKNOWN`, e execução/geração verificável de `ChaosTestCase`.
+- **Componentes Afetados**: `src/corporate_engineer/orchestrator/adversarial.py`, `src/corporate_engineer/models.py`, `src/corporate_engineer/cli/commands/orchestrator.py`, `src/corporate_engineer/mcp/server.py`, `tests/`.
+- **Complexidade**: Média (M).
+
+---
+
+### 🔹 IMP-0061: Swarm Real & MCP Hub Conectado sem Stubs (Sprint 3)
+- **Categoria**: `ARCHITECTURE` | `CAPABILITY` | `RELIABILITY`
+- **Status**: `APPROVED_QUEUED` (Sprint 3 do Roadmap Anti-Teatro — [PLAN-ANTI-THEATER-SPRINTS](docs/plans/PLAN-ANTI-THEATER-SPRINTS.md))
+- **Data de Descoberta**: 2026-12-08
+- **Problema / Limitação Atual**: `MCPEnterpriseHub.load_config()` (`mcp/hub.py`) registra `_default_handler` stub (`{"status": "ok"}`) sem conectar `StdioMCPClient` ou `RemoteMCPSSEClient`. No `SwarmCoordinator` (`orchestrator/swarm.py`), `role_executor=None` faz papéis centrais (`tdd-guide`, `build-error-resolver`, `refactor-cleaner`) retornarem `SKIPPED`, 5 de 6 analisadores determinísticos ignoram `prompt` e o hub do swarm começa vazio.
+- **Solução Proposta (Sprint 3)**: Conectar transportes reais (stdio/SSE/in-process) no `MCPEnterpriseHub` (falhando explicitamente sem transporte válido em vez de retornar stub `ok`), respeitar escopo do `prompt` nos analisadores do `SwarmCoordinator`, habilitar `role_executor` real plugável e expor transparência entre `AGENT_EXECUTED`, `STATIC_PROXY` e `SKIPPED` no consenso.
+- **Componentes Afetados**: `src/corporate_engineer/mcp/hub.py`, `src/corporate_engineer/mcp/client.py`, `src/corporate_engineer/orchestrator/swarm.py`, `src/corporate_engineer/models.py`, `src/corporate_engineer/cli/commands/orchestrator.py`, `tests/`.
+- **Complexidade**: Alta (L).
+
+---
+
+### 🔹 IMP-0062: Orquestrador Principal Honesto & Loop Real de Execução (Sprint 4)
+- **Categoria**: `ARCHITECTURE` | `ORCHESTRATION` | `RELIABILITY`
+- **Status**: `APPROVED_QUEUED` (Sprint 4 do Roadmap Anti-Teatro — [PLAN-ANTI-THEATER-SPRINTS](docs/plans/PLAN-ANTI-THEATER-SPRINTS.md))
+- **Data de Descoberta**: 2026-12-08
+- **Problema / Limitação Atual**: `AutonomousEngineeringGraph` (`orchestrator/graph.py`) auto-aprova Gates 1 e 2 quando `gate_handler=None` (ignorando até `DENY` do `FrontierStaffAdvisor`), `step_tdd()` apenas registra string em `test_files` sem rodar teste RED, `dry_run=True` + `strict_audit=False` retorna `status="SUCCESS"` cosmético, não existe retry real `AUDIT -> IMPLEMENT` apesar do diagrama FSM, e `execute_step()`/`ExecutionGraph` permanecem stubs/mortos.
+- **Solução Proposta (Sprint 4)**: Tornar Gates 1/2 fail-closed por padrão (exigindo handler ou `--auto-approve-gates` explícito), executar validação RED real no `step_tdd()`, retornar `DRY_RUN_SIMULATED` explícito em `dry_run`, implementar retry `AUDIT -> IMPLEMENT` (teto 3 tentativas) e eliminar/substituir stubs mortos (`execute_step`, `ExecutionGraph`).
+- **Componentes Afetados**: `src/corporate_engineer/orchestrator/graph.py`, `src/corporate_engineer/models.py`, `src/corporate_engineer/cli/commands/orchestrator.py`, `src/corporate_engineer/mcp/server.py`, `tests/`.
+- **Complexidade**: Alta (L).
 

@@ -179,7 +179,9 @@ def test_session_turnover_gate_reports_quality_problems(
     module.run_session_turnover_gate_hook()
 
     captured = capsys.readouterr()
-    assert captured.out.strip() == "{}"
+    verdict = json.loads(captured.out)
+    assert verdict["decision"] == "block"
+    assert "secret_scan" in verdict["reason"]
     assert "quality gate" in captured.err.lower()
 
 
@@ -197,4 +199,6 @@ def test_chaos_001_turnover_gate_survives_cancellation_and_timeout(
     module.run_session_turnover_gate_hook()
 
     captured = capsys.readouterr()
-    assert captured.out.strip() == "{}"
+    verdict = json.loads(captured.out)
+    assert verdict["decision"] == "block"
+    assert "quality gate" in verdict["reason"].lower()

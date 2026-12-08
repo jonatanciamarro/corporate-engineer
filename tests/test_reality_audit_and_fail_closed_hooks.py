@@ -125,3 +125,18 @@ def test_prompt_refiner_maps_reality_domain() -> None:
 
     domain = ContextAwarePromptRefiner.DOMAIN_KEYWORDS["reality"]
     assert "src/corporate_engineer/quality/reality_auditor.py" in domain["modules"]
+
+
+def test_chaos_001_concurrent_reality_audit_is_thread_safe() -> None:
+    """CHAOS-001: 8 concurrent audits must not corrupt shared state."""
+    import concurrent.futures
+
+    from corporate_engineer.quality.reality_auditor import RealityAuditEngine
+
+    engine = RealityAuditEngine(workspace_root=WORKSPACE_ROOT)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        reports = list(pool.map(lambda _: engine.run(), range(8)))
+
+    assert all(report.passed for report in reports)
+    assert all(report.classification_counts.get("REAL_ENFORCED", 0) >= 5 for report in reports)
+    assert all(report.cosmetic_capabilities == [] for report in reports)

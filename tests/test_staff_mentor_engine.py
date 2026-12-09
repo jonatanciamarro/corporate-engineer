@@ -217,8 +217,13 @@ def test_proactive_anticipator_and_preinvocation_auto_attach_staff_brief(
     from corporate_engineer.models import StaffMentorDepth
     from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
     from corporate_engineer.orchestrator.hooks_runner import generate_pre_invocation_hook_output
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
 
-    anticipator = ProactiveAnticipator(workspace_path=tmp_path)
+    anticipator = ProactiveAnticipator(
+        workspace_path=tmp_path,
+        router=SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path),
+    )
 
     high_plan = anticipator.anticipate(
         "Criar pool de workers com threads sem controle de lock e endpoint MCP sem timeout"

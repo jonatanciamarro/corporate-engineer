@@ -17,6 +17,7 @@ from corporate_engineer.models import (
     AnticipationStep,
     DialecticalLoopResult,
     FallbackEvent,
+    RevisedPromptSpec,
 )
 from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
 from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
@@ -47,29 +48,55 @@ _MEDIUM_RISK_KEYWORDS: tuple[str, ...] = (
 class ProactiveAnticipator:
     """Orquestrador de inteligência antecipatória proativa (2 passos à frente)."""
 
-    def __init__(self, workspace_path: Path | str | None = None) -> None:
+    def __init__(
+        self,
+        workspace_path: Path | str | None = None,
+        router: SystemOneRouter | None = None,
+    ) -> None:
         self.workspace_path = Path(workspace_path) if workspace_path else Path.cwd()
-        self.router = SystemOneRouter(workspace_root=self.workspace_path)
+        self.router = (
+            router if router is not None else SystemOneRouter(workspace_root=self.workspace_path)
+        )
         self.refiner = ContextAwarePromptRefiner(
             workspace_path=self.workspace_path,
             router=self.router,
         )
         self.adversarial = AdversarialLoopCoordinator()
-        self.staff_mentor = StaffMentorEngine(workspace_root=self.workspace_path)
+        self.staff_mentor = StaffMentorEngine(
+            workspace_root=self.workspace_path,
+            router=self.router,
+        )
         self.frontier_advisor = FrontierStaffAdvisorEngine(workspace_root=self.workspace_path)
         self.doctor = EnvironmentDoctor(workspace_root=self.workspace_path)
 
     def anticipate(self, prompt: str) -> AnticipationPlan:
         """Analisa a intenção e gera um plano antecipatório completo de 2 passos."""
+        plan, _spec = self.anticipate_with_spec(prompt)
+        return plan
+
+    def anticipate_with_spec(self, prompt: str) -> tuple[AnticipationPlan, RevisedPromptSpec]:
+        """Execute anticipation and return both AnticipationPlan and RevisedPromptSpec."""
+        spec_holder: list[RevisedPromptSpec] = []
         with capture_fallback_events() as captured_fallbacks:
-            return self._anticipate_impl(prompt, captured_fallbacks)
+            plan = self._anticipate_impl(
+                prompt,
+                captured_fallbacks,
+                spec_sink=spec_holder,
+            )
+        spec = spec_holder[0] if spec_holder else self.refiner.refine(prompt)
+        return plan, spec
 
     def _anticipate_impl(
-        self, prompt: str, captured_fallbacks: list[FallbackEvent]
+        self,
+        prompt: str,
+        captured_fallbacks: list[FallbackEvent],
+        spec_sink: list[RevisedPromptSpec] | None = None,
     ) -> AnticipationPlan:
         """Execute anticipation steps while collecting observable fallback events."""
         # 1. Refinamento de contexto semântico e extração de AST
         spec = self.refiner.refine(prompt)
+        if spec_sink is not None:
+            spec_sink.append(spec)
         domain = spec.target_domain
 
         # Suporte a domínios especializados como lora

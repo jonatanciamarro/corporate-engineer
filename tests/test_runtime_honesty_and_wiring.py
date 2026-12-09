@@ -294,7 +294,11 @@ def test_run_pipeline_live_without_executor_blocks_delivery(tmp_path: Path) -> N
         workspace_path=str(tmp_path),
         max_iterations=10,
     )
-    graph = AutonomousEngineeringGraph(task=task)
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
+
+    router = SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path)
+    graph = AutonomousEngineeringGraph(task=task, router=router)
     report = graph.run_pipeline(dry_run=False, strict_audit=False, code_executor=None)
 
     assert report.status == "SIMULATED_NO_EXECUTOR"
@@ -337,7 +341,11 @@ def test_run_pipeline_dry_run_marks_is_simulated_and_warns(tmp_path: Path) -> No
         workspace_path=str(tmp_path),
         max_iterations=10,
     )
-    graph = AutonomousEngineeringGraph(task=task)
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
+
+    router = SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path)
+    graph = AutonomousEngineeringGraph(task=task, router=router)
     report = graph.run_pipeline(dry_run=True, strict_audit=False)
 
     assert report.status == "SUCCESS"
@@ -369,7 +377,11 @@ def test_run_pipeline_live_with_executor_and_git_error_never_fabricates_pr_url(
         workspace_path=str(tmp_path),
         max_iterations=10,
     )
-    graph = AutonomousEngineeringGraph(task=task)
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
+
+    router = SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path)
+    graph = AutonomousEngineeringGraph(task=task, router=router)
 
     with patch(
         "corporate_engineer.git_utils.generate_pr_url",

@@ -199,7 +199,13 @@ def test_run_pipeline_records_adversarial_phases_checkpoints_and_chaos_tdd(tmp_p
         workspace_path=str(tmp_path),
         max_iterations=15,
     )
-    graph = AutonomousEngineeringGraph(task=task)
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
+
+    graph = AutonomousEngineeringGraph(
+        task=task,
+        router=SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path),
+    )
     report = graph.run_pipeline(dry_run=True, strict_audit=False)
 
     assert report.status == "SUCCESS"

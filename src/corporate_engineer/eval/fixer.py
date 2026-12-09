@@ -7,6 +7,7 @@ to automatically resolve structural violations and type-hinting omissions.
 from __future__ import annotations
 
 import ast
+import os
 from pathlib import Path
 
 from corporate_engineer.models import FixDetail, FixReport
@@ -167,8 +168,8 @@ class RedundantPassCleaner(ast.NodeTransformer):
 class ASTSelfHealingFixer:
     """Enterprise self-healing AST auto-refactoring engine with System-One risk guardrails."""
 
-    def __init__(self) -> None:
-        self.router = SystemOneRouter()
+    def __init__(self, router: SystemOneRouter | None = None) -> None:
+        self.router = router if router is not None else SystemOneRouter()
 
     def fix_code(self, code: str, file_path: str = "snippet.py") -> tuple[str, list[FixDetail]]:
         """Parses, applies transformations and returns refactored code and fix details."""
@@ -254,10 +255,11 @@ class ASTSelfHealingFixer:
         if root.is_file():
             files_to_scan.append(root)
         else:
-            for p in root.rglob("*.py"):
-                if any(part in ignored_dirs for part in p.parts):
-                    continue
-                files_to_scan.append(p)
+            for walk_root, dirs, files in os.walk(root):
+                dirs[:] = sorted(d for d in dirs if d not in ignored_dirs and not d.startswith("."))
+                for fname in sorted(files):
+                    if fname.endswith(".py"):
+                        files_to_scan.append(Path(walk_root) / fname)
 
         all_details: list[FixDetail] = []
         files_modified = 0

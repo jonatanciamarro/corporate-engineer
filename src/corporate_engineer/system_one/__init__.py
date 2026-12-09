@@ -17,7 +17,10 @@ from corporate_engineer.system_one.benchmark import (
 )
 from corporate_engineer.system_one.dataset import SystemOneDatasetGenerator
 from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
-from corporate_engineer.system_one.nli_engine import ONNXNLIDecisionEngine
+from corporate_engineer.system_one.nli_engine import (
+    ONNXNLIDecisionEngine,
+    clear_onnx_runtime_cache,
+)
 from corporate_engineer.system_one.outlines_engine import OutlinesDecisionEngine
 from corporate_engineer.system_one.repo_extractor import RepoDatasetExtractor
 from corporate_engineer.system_one.router import SystemOneRouter
@@ -38,5 +41,6 @@ __all__ = [
     "SystemOneSkillRouter",
     "SystemOneTrainer",
     "calculate_latency_stats",
+    "clear_onnx_runtime_cache",
     "summarize_active_learning",
 ]

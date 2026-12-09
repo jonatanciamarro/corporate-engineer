@@ -55,8 +55,9 @@ PIPELINE_TRANSITIONS: tuple[dict[str, str], ...] = (
 
 
 class AutonomousEngineeringGraph:
-    def __init__(self, task: TaskInput) -> None:
+    def __init__(self, task: TaskInput, router: Any | None = None) -> None:
         self.task = task
+        self._router: Any | None = router
         self.state = AgentState(task=task)
         self.tracer = AgentTracer(service_name="corporate-engineer")
         from corporate_engineer.quality.gate import QualityGateRunner
@@ -426,7 +427,7 @@ class AutonomousEngineeringGraph:
         """Execute Phase 3 (IMPLEMENT) via custom code_executor or deterministic AST pipeline."""
         from corporate_engineer.eval.fixer import ASTSelfHealingFixer
 
-        fixer = ASTSelfHealingFixer()
+        fixer = ASTSelfHealingFixer(router=self._router)
         src_dir = self.workspace_path / "src"
         if src_dir.exists():
             fix_report = fixer.fix_workspace(src_dir, dry_run=dry_run)
@@ -540,11 +541,22 @@ class AutonomousEngineeringGraph:
             from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
             from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
 
+            anticipator = ProactiveAnticipator(
+                workspace_path=self.workspace_path,
+                router=self._router,
+            )
             while True:
                 # Fase 1: Planejamento & Antecipação Proativa
-                anticipator = ProactiveAnticipator(workspace_path=self.workspace_path)
-                anticipation_plan = anticipator.anticipate(current_prompt)
-                spec = anticipator.refiner.refine(current_prompt, bypass_gate=False)
+                if (
+                    type(anticipator).anticipate is not ProactiveAnticipator.anticipate
+                    or "anticipate" in anticipator.__dict__
+                ):
+                    anticipation_plan = anticipator.anticipate(current_prompt)
+                    spec = anticipator.refiner.refine(current_prompt, bypass_gate=False)
+                else:
+                    anticipation_plan, spec = anticipator.anticipate_with_spec(current_prompt)
+                    if spec.is_bypassed:
+                        spec = anticipator.refiner.refine(current_prompt, bypass_gate=False)
 
                 plan_dict = anticipation_plan.model_dump()
                 plan_dict["step_1"] = plan_dict.get("step_immediate_1")

@@ -66,7 +66,7 @@ else
     PYTHON_CMD="python"
 fi
 
-CORP_TEST_TIMEOUT=900 $PYTHON_CMD -m corporate_engineer.cli audit --strict --test-marker "not slow"
+CORP_TEST_TIMEOUT=900 $PYTHON_CMD -m corporate_engineer.cli audit --strict --test-marker "not slow" --workers auto
 if [ $? -ne 0 ]; then
     echo "❌ [PRE-PUSH REJECTED] Pre-Flight Audit failed! Fix all errors before pushing."
     exit 1

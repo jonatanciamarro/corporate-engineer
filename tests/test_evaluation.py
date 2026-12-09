@@ -11,6 +11,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from corporate_engineer.cli.commands.evaluation import (
     handle_eval_holdout,
     register_eval_holdout_parser,
@@ -63,6 +65,7 @@ def test_handle_eval_holdout_persists_report(tmp_path: Path, capsys: Any) -> Non
     assert payload["total_cases"] >= 40
 
 
+@pytest.mark.slow
 def test_handle_eval_holdout_runs_on_frozen_split(capsys: Any) -> None:
     """Handler runs the real battery over the repository's frozen split."""
     args = _parse(["eval-holdout", "--workspace", str(REPO_ROOT), "--format", "json"])

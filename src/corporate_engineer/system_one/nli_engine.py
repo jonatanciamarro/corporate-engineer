@@ -126,6 +126,45 @@ def _unwrap_logits(raw_output: Any) -> list[float]:
     return [float(x) for x in data]
 
 
+_ONNX_CACHE_LOCK = threading.RLock()
+_ONNX_RUNTIME_CACHE: dict[tuple[Any, ...], tuple[Any, Any, Any, Any]] = {}
+
+
+def _is_onnx_cache_enabled() -> bool:
+    """Return True unless CORP_DISABLE_ONNX_CACHE disables process-wide caching."""
+    import os
+
+    raw = os.environ.get("CORP_DISABLE_ONNX_CACHE", "").strip().lower()
+    return raw not in {"1", "true", "yes"}
+
+
+def clear_onnx_runtime_cache() -> None:
+    """Clear the process-wide cached ONNX sessions and tokenizers cleanly."""
+    with _ONNX_CACHE_LOCK:
+        _ONNX_RUNTIME_CACHE.clear()
+
+
+def _create_onnx_session(ort_mod: Any, ort_cls: Any, model_path: str) -> Any:
+    """Instantiate InferenceSession with a 1-thread cap under xdist to avoid CPU thrashing."""
+    import inspect
+    import os
+
+    if "PYTEST_XDIST_WORKER" in os.environ:
+        session_opts_cls = getattr(ort_mod, "SessionOptions", None)
+        if session_opts_cls is not None:
+            has_sess_options = False
+            try:
+                has_sess_options = "sess_options" in inspect.signature(ort_cls).parameters
+            except (TypeError, ValueError):
+                has_sess_options = False
+            if has_sess_options:
+                opts = session_opts_cls()
+                opts.intra_op_num_threads = 1
+                opts.inter_op_num_threads = 1
+                return ort_cls(model_path, sess_options=opts)
+    return ort_cls(model_path)
+
+
 class ONNXNLIDecisionEngine(SystemOneEngine):
     """Motor de decisão System One baseado em inferência de linguagem natural (NLI) via ONNX."""
 
@@ -218,12 +257,12 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
                 return None, mismatch
 
             try:
-                if self._session is None:
+                use_global_cache = (
+                    self._session is None and self._tokenizer is None and _is_onnx_cache_enabled()
+                )
+                if use_global_cache:
                     import onnxruntime as ort  # type: ignore[import-untyped,unused-ignore]
 
-                    self._session = ort.InferenceSession(str(self.model_path))
-
-                if self._tokenizer is None:
                     tokenizer_path = self.model_path.parent / "tokenizer.json"
                     if not tokenizer_path.exists():
                         raise FileNotFoundError(
@@ -231,7 +270,56 @@ class ONNXNLIDecisionEngine(SystemOneEngine):
                         )
                     from tokenizers import Tokenizer  # type: ignore[import-untyped,unused-ignore]
 
-                    self._tokenizer = Tokenizer.from_file(str(tokenizer_path))
+                    resolved_model = self.model_path.resolve()
+                    resolved_tok = tokenizer_path.resolve()
+                    model_stat = resolved_model.stat()
+                    tok_stat = resolved_tok.stat()
+                    ort_cls = ort.InferenceSession
+                    tok_cls = Tokenizer
+                    cache_key = (
+                        str(resolved_model),
+                        int(model_stat.st_size),
+                        int(model_stat.st_mtime_ns),
+                        str(resolved_tok),
+                        int(tok_stat.st_size),
+                        int(tok_stat.st_mtime_ns),
+                        id(ort_cls),
+                        id(tok_cls),
+                    )
+                    with _ONNX_CACHE_LOCK:
+                        cached = _ONNX_RUNTIME_CACHE.get(cache_key)
+                        if cached is not None and cached[2] is ort_cls and cached[3] is tok_cls:
+                            self._session, self._tokenizer = cached[0], cached[1]
+                        else:
+                            session_obj = _create_onnx_session(ort, ort_cls, str(self.model_path))
+                            tokenizer_obj = tok_cls.from_file(str(tokenizer_path))
+                            _ONNX_RUNTIME_CACHE[cache_key] = (
+                                session_obj,
+                                tokenizer_obj,
+                                ort_cls,
+                                tok_cls,
+                            )
+                            self._session = session_obj
+                            self._tokenizer = tokenizer_obj
+                else:
+                    if self._session is None:
+                        import onnxruntime as ort  # type: ignore[import-untyped,unused-ignore]
+
+                        self._session = _create_onnx_session(
+                            ort, ort.InferenceSession, str(self.model_path)
+                        )
+
+                    if self._tokenizer is None:
+                        tokenizer_path = self.model_path.parent / "tokenizer.json"
+                        if not tokenizer_path.exists():
+                            raise FileNotFoundError(
+                                f"ONNX tokenizer artifact not found at '{tokenizer_path}'."
+                            )
+                        from tokenizers import (
+                            Tokenizer,  # type: ignore[import-untyped,unused-ignore]
+                        )
+
+                        self._tokenizer = Tokenizer.from_file(str(tokenizer_path))
 
                 return (self._session, self._tokenizer), None
             except (ImportError, FileNotFoundError, RuntimeError, OSError, AttributeError) as exc:

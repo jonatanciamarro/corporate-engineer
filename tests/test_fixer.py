@@ -16,6 +16,12 @@ import pytest
 
 from corporate_engineer.cli import main
 from corporate_engineer.eval.fixer import ASTSelfHealingFixer
+from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+from corporate_engineer.system_one.router import SystemOneRouter
+
+
+def _heuristic_fixer() -> ASTSelfHealingFixer:
+    return ASTSelfHealingFixer(router=SystemOneRouter(engine=HeuristicDecisionEngine()))
 
 
 def test_fix_init_return_annotation() -> None:
@@ -26,7 +32,7 @@ def test_fix_init_return_annotation() -> None:
     def execute(self) -> int:
         return 42
 """
-    fixer = ASTSelfHealingFixer()
+    fixer = _heuristic_fixer()
     fixed_code, details = fixer.fix_code(code, file_path="service.py")
 
     assert "def __init__(self, name: str) -> None:" in fixed_code
@@ -40,7 +46,7 @@ def test_init_already_typed_not_modified() -> None:
     def __init__(self, name: str) -> None:
         self.name = name
 """
-    fixer = ASTSelfHealingFixer()
+    fixer = _heuristic_fixer()
     fixed_code, details = fixer.fix_code(code, file_path="service.py")
 
     assert fixed_code.strip() == code.strip()
@@ -52,7 +58,7 @@ def test_fix_mutable_default_arguments() -> None:
     \"\"\"Docstring description.\"\"\"
     return len(items)
 """
-    fixer = ASTSelfHealingFixer()
+    fixer = _heuristic_fixer()
     fixed_code, details = fixer.fix_code(code, file_path="registry.py")
 
     # Arguments converted to None
@@ -76,7 +82,7 @@ def compute():
     return 100
     pass
 """
-    fixer = ASTSelfHealingFixer()
+    fixer = _heuristic_fixer()
     fixed_code, details = fixer.fix_code(code, file_path="data.py")
 
     assert "pass" not in fixed_code
@@ -94,7 +100,7 @@ def test_fixer_dry_run_vs_auto(tmp_path: Path) -> None:
 """
     target_file.write_text(original_code, encoding="utf-8")
 
-    fixer = ASTSelfHealingFixer()
+    fixer = _heuristic_fixer()
 
     # 1. Dry run
     report_dry = fixer.fix_file(target_file, dry_run=True)
@@ -119,7 +125,7 @@ def test_fixer_workspace_scan(tmp_path: Path) -> None:
     (pkg / "b.py").write_text("def fn(lst=[]):\n    return lst\n", encoding="utf-8")
     (pkg / "c.py").write_text("def fn() -> int:\n    return 1\n", encoding="utf-8")
 
-    fixer = ASTSelfHealingFixer()
+    fixer = _heuristic_fixer()
     report = fixer.fix_workspace(pkg, dry_run=False)
 
     assert report.total_files_analyzed == 3

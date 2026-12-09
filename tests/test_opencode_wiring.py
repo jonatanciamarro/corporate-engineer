@@ -165,3 +165,38 @@ def test_opencode_plugin_consumes_hook_output_instead_of_discarding_it() -> None
     assert 'verdict?.decision === "deny"' in source, (
         "Veredito 'deny' do security guard nao bloqueia a execucao da tool."
     )
+
+
+def test_hooks_json_and_plugin_guard_shell_commands() -> None:
+    """Shell tools must reach the PreToolUse guard (destructive command protection)."""
+    config = _load_json(HOOKS_JSON_PATH)
+    orchestrator = config["corp-pipeline-orchestrator"]
+    pre_tool_use = orchestrator["PreToolUse"]
+    matchers = " ".join(str(entry.get("matcher", "")) for entry in pre_tool_use)
+    assert "bash" in matchers or "run_command" in matchers, (
+        f"PreToolUse nao cobre execucao de shell no Antigravity: {matchers!r}"
+    )
+
+    source = _plugin_source()
+    assert "bash" in source and "run_command" in source, (
+        "Plugin OpenCode nao envia tools de shell ao security guard."
+    )
+
+
+def test_opencode_plugin_fails_closed_when_guard_dispatch_returns_null() -> None:
+    """A dead/timed-out guard must deny in OpenCode unless the escape hatch is set."""
+    source = _plugin_source()
+    assert "verdict === null" in source, "Plugin nao detecta dispatch nulo (fail-open silencioso)."
+    assert "CORP_HOOK_FAIL_OPEN" in source, "Plugin nao respeita o escape hatch documentado."
+
+
+def test_opencode_plugin_delivers_stop_verdict_to_next_prompt() -> None:
+    """Stop verdicts must reach the model on the next prompt instead of being discarded."""
+    source = _plugin_source()
+    assert "stopVerdictMessage" in source, "Plugin descarta o veredito do Stop."
+    assert "pendingStopContext = stopVerdictMessage(verdict)" in source, (
+        "Veredito do session.idle nao e retido para entrega."
+    )
+    assert "bootstrapContext, pendingStopContext, advice" in source, (
+        "Aviso do Stop nao e injetado no proximo prompt."
+    )

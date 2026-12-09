@@ -50,7 +50,7 @@ def _run_fast_quality_gate(root: Path) -> list[str]:
         if not secret_res.get("passed", False):
             count = len(secret_res.get("findings", []))
             failures.append(f"secret_scan reprovado ({count} achado(s))")
-        wiring_res = runner.run_wiring_audit(strict_reachability=False)
+        wiring_res = runner.run_wiring_audit(strict_reachability=True)
         if not wiring_res.get("passed", False):
             failures.append("wiring/reachability reprovado")
     except Exception as exc:  # noqa: BLE001

@@ -130,8 +130,26 @@ def main() -> int:
             stdout=sys.stdout,
             stderr=sys.stderr,
             cwd=str(workspace_root),
+            timeout=float(os.environ.get("CORP_HOOK_TIMEOUT_SECONDS", "60")),
         )
         return proc.returncode
+    except subprocess.TimeoutExpired:
+        sys.stderr.write(
+            json.dumps(
+                {
+                    "event": "fallback_triggered",
+                    "component": "run_hook.py",
+                    "primary": str(venv_python),
+                    "fallback": "none (fail-closed)",
+                    "reason": "Subprocess forwarding timed out and was terminated",
+                    "action_required": "Raise CORP_HOOK_TIMEOUT_SECONDS or fix the hook",
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                }
+            )
+            + "\n"
+        )
+        sys.stderr.flush()
+        return 1
     except Exception as exc:  # noqa: BLE001
         sys.stderr.write(
             json.dumps(

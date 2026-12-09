@@ -181,7 +181,7 @@
 16. `[x]` ~~**`IMP-0057` / `ADR-050`** ([ADR-050](docs/adr/ADR-050-universal-sysinit-multi-harness-wakeup.md)): comando universal `/sysinit` multi-harness com sondas reais, CLI `sysinit`, MCP `sysinit_probe` read-only e adaptadores OpenCode/Claude/Codex/Gemini~~ — **IMPLEMENTED** ([PR-CORP-057](docs/pull_requests/PR-CORP-057.md)).
 17. `[x]` ~~**`IMP-0059` / `ADR-049`** ([PLAN-IMP-0059](docs/plans/PLAN-IMP-0059-frontier-advisor-and-gates.md)): instalar skill `DAILY` `o-que-voce-faria`, criar subagente `frontier-staff-advisor` e integrá-lo automaticamente nos Gates 1 e 2 do pipeline principal~~ — **VERIFIED** (`PR #59` / `31acccd`, [PR-CORP-056](docs/pull_requests/PR-CORP-056.md)).
 18. `[ ]` **Roadmap Anti-Teatro (4 Sprints — [PLAN-ANTI-THEATER-SPRINTS](docs/plans/PLAN-ANTI-THEATER-SPRINTS.md))**:
-    - **Sprint 1 (`IMP-0058`, ATIVA — Fase 1 `/grill-me_v2`)**: Hooks Multi-Harness Reais (`PreToolUse` `MultiEdit`/fail-closed, `Stop` real, `SessionStart`/`PreInvocation` limpos) + `audit --reality` + hardening `CapabilityWiringAuditor` + compatibilidade sandbox Windows.
+    - **Sprint 1 (`IMP-0058`, IMPLEMENTED — [PR-CORP-058](docs/pull_requests/PR-CORP-058.md))**: Hooks Multi-Harness Reais (`PreToolUse` `MultiEdit`/fail-closed, `Stop` real, `SessionStart`/`PreInvocation` limpos) + `audit --reality` + hardening `CapabilityWiringAuditor` + compatibilidade sandbox Windows.
     - **Sprint 2 (`IMP-0060`, `APPROVED_QUEUED`)**: Dialética Adversarial Real & Anti-Auto-Certificação (`adversarial.py`).
     - **Sprint 3 (`IMP-0061`, `APPROVED_QUEUED`)**: Swarm Real & MCP Hub Conectado sem Stubs (`hub.py`, `swarm.py`).
     - **Sprint 4 (`IMP-0062`, `APPROVED_QUEUED`)**: Orquestrador Principal Honesto & Loop Real de Execução (`graph.py`).

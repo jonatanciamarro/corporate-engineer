@@ -956,7 +956,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0058: Anti-Theater Reality Audit & Verificador Automático de Contrato Harness-Handler (Sprint 1)
 - **Categoria**: `QUALITY` | `RELIABILITY` | `GOVERNANCE`
-- **Status**: `APPROVED` (Sprint 1 do Roadmap Anti-Teatro — [PLAN-ANTI-THEATER-SPRINTS](docs/plans/PLAN-ANTI-THEATER-SPRINTS.md))
+- **Status**: `IMPLEMENTED` (Ref: `ADR-051`, `PR-CORP-058.md`, branch `feat/IMP-0058-anti-theater-sprint-1`; Pre-Flight 2026-12-09 verde: smoke 433 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-12-06 (Auditado em 2026-12-08)
 - **Problema / Limitação Atual**: `RuntimeReachabilityAudit` (`IMP-0052`/`IMP-0055`) comprova apenas alcançabilidade AST (que um hook ou tool MCP importa/chama um módulo), mas **não garante entrega de efeito real no harness**. Auditoria direta identificou lacunas teatrais concretas:
   1. **Mismatch de payload no OpenCode plugin vs handlers Python**: `.opencode/plugins/corp-pipeline/index.js` enviava `{"tool": "write", "input": ...}` (corrigido em 2026-12-07 via `toHookPayload`), porém `MultiEdit` (`edits[]`) ainda passa texto vazio em OpenCode e `harness_hook.py` (Claude/Codex), e `.agents/hooks.json` não cobre comandos shell/bash no Antigravity.

@@ -9,6 +9,9 @@ import path from "node:path";
 
 const HOOK_TIMEOUT_MS = 15_000;
 const WRITE_EDIT_TOOLS = /^(write|edit|patch|multiedit|write_file|edit_file)$/i;
+// PreToolUse guard also covers shell tools: destructive commands and secrets
+// piped through bash must be blocked before execution (IMP-0058).
+const GUARDED_TOOLS = /^(write|edit|patch|multiedit|write_file|edit_file|bash|run_command|shell)$/i;
 
 // OpenCode tool names/args -> Corp-Pipeline hook contract (toolCall.name/args).
 // Without this translation the security guard and the auto-healer receive an
@@ -55,6 +58,19 @@ export function extractInjectedMessages(result) {
     if (typeof message === "string" && message.trim()) messages.push(message.trim());
   }
   return messages.join("\n");
+}
+
+// Stop verdicts cannot block `session.idle` in OpenCode, so they are folded into
+// the next prompt draft instead of being discarded (turnover warnings stay real).
+export function stopVerdictMessage(verdict) {
+  if (!verdict || typeof verdict !== "object") return "";
+  const parts = [];
+  if (typeof verdict.reason === "string" && verdict.reason.trim()) {
+    parts.push(verdict.reason.trim());
+  }
+  const injected = extractInjectedMessages(verdict);
+  if (injected) parts.push(injected);
+  return parts.join("\n");
 }
 
 function resolveWorkspacePython(root) {
@@ -108,6 +124,8 @@ export default {
     let bootstrapContext = extractInjectedMessages(
       dispatch(root, "session_start", { source: "opencode-plugin" }),
     );
+    // Stop verdicts are delivered on the next prompt (no idle-block channel here).
+    let pendingStopContext = "";
 
     // PreInvocation — proactive advisor on prompt admission (once per prompt).
     await ctx.session.hook("prompt", (event) => {
@@ -118,22 +136,30 @@ export default {
           lastUserInput: promptText,
         }),
       );
-      const injected = [bootstrapContext, advice].filter(Boolean).join("\n\n");
+      const injected = [bootstrapContext, pendingStopContext, advice]
+        .filter(Boolean)
+        .join("\n\n");
       bootstrapContext = "";
+      pendingStopContext = "";
       if (injected && typeof event?.prompt?.text === "string") {
         event.prompt.text = `${event.prompt.text}\n\n${injected}`;
       }
     });
 
-    // PreToolUse — security guard before write/edit tools (mirrors hooks.json matcher).
+    // PreToolUse — security guard before write/edit/shell tools (mirrors hooks.json matcher).
     await ctx.tool.hook("execute.before", (event) => {
       const tool = String(event?.tool ?? "");
-      if (!WRITE_EDIT_TOOLS.test(tool)) return;
+      if (!GUARDED_TOOLS.test(tool)) return;
       const verdict = dispatch(
         root,
         "pre_tool_security_guard",
         toHookPayload(tool, event?.input),
       );
+      if (verdict === null && process.env.CORP_HOOK_FAIL_OPEN !== "1") {
+        throw new Error(
+          `[corp-pipeline] pre_tool_security_guard indisponivel (timeout/erro) para ${tool}: fail-closed. Defina CORP_HOOK_FAIL_OPEN=1 para o comportamento legado.`,
+        );
+      }
       const blocked =
         verdict?.decision === "block" ||
         verdict?.decision === "deny" ||
@@ -163,7 +189,8 @@ export default {
           types: ["session.idle"],
           signal: controller.signal,
         })) {
-          dispatch(root, "session_turnover_gate", { event: "session.idle" });
+          const verdict = dispatch(root, "session_turnover_gate", { event: "session.idle" });
+          pendingStopContext = stopVerdictMessage(verdict);
         }
       } catch (error) {
         console.error(

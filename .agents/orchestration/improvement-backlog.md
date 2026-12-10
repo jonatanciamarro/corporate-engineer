@@ -1027,3 +1027,18 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Evidência**: `tests/test_phase_contract_auditor.py` (10 testes), smoke **451 passed**, Ruff `0`, Mypy `0`, `audit --wiring --strict` PASS (`phase_contract` em `connected_modules`), MCP com 22 tools read-only.
 - **Complexidade**: Média (M).
 
+### 🔹 IMP-0065: Auto-Pipeline Enforcement — Contratos Executáveis para Fases, Gates e Registros
+- **Categoria**: `GOVERNANCE` | `ORCHESTRATION` | `QUALITY`
+- **Status**: `APPROVED` (recorte inicial acordado em 2026-12-09 via `grill-me_v2`; executar após a Sprint 4 / `IMP-0062`)
+- **Data de Descoberta**: 2026-12-09
+- **Problema / Limitação Atual**: O protocolo Corp-Pipeline (`Fase 0 -> 1 -> 1.5 -> 1.6 -> 1.7 -> Gate 1 -> TDD -> Pre-Flight -> Gate 2 -> PR`) depende de o agente "lembrar" das skills no contexto. `grill-me_v2`, `plan_v2`, geração de ADR, decisão de Gates, TDD e abertura de PR não têm contrato executável; o `PhaseContractAuditor` audita a ordem, mas não dirige nem bloqueia. Nesta sessão isso já produziu: commit em branch errada, colisão de numeração de ADR, registro de integração mentindo (`StdioMCPClient` inexistente) e `state.md` defasado.
+- **Solução Proposta (recorte inicial aprovado)**:
+  1. Bloquear commit em `main`/`master` e exigir branch `feat|fix|docs|perf|.../<slug>` (pre-commit).
+  2. Validar Conventional Commits (commit-msg).
+  3. Exigir `docs/pull_requests/PR-CORP-*.md` atualizado e branch pushada antes de `gh pr create` (pre-push / `pr_automator`).
+  4. `Stop` bloqueia quando `state.md` divergir da branch ou as métricas forem mais antigas que o último commit.
+  5. `audit --docs`: numeração única de ADR, seções obrigatórias, status `Proposto -> Aceito` após Gate, e registros (`.agents/orchestration/`) validados contra o AST real.
+  6. Reachability de `.agents`: toda skill `DAILY`, subagente e comando referenciado por workflow/hook/CLI.
+- **Componentes Afetados**: `.agents/orchestration/hooks/`, `src/corporate_engineer/quality/`, `src/corporate_engineer/cli/commands/quality.py`, `src/corporate_engineer/mcp/server.py`, `src/corporate_engineer/orchestrator/graph.py`, `models.py`, `tests/`.
+- **Complexidade**: Alta (L).
+

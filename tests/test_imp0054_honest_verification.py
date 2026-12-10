@@ -109,17 +109,17 @@ def test_full_axis_coverage_yields_full_confidence() -> None:
     assert set(result.initial_attack.axes_report.values()) == {"VULNERABLE"}
 
 
-def test_self_certification_warning_for_thin_coverage() -> None:
-    """A VERIFIED verdict over thin coverage must carry an explicit machine-readable warning."""
+def test_thin_coverage_is_not_verified() -> None:
+    """IMP-0060: a 1/5-coverage plan must block instead of receiving a seal."""
     result = AdversarialLoopCoordinator().run_dialectical_loop(
         plan_id="T", plan_text=_RACE_PLAN, risk_level="HIGH", force_attack=True
     )
 
-    assert result.verdict.status.value == "VERIFIED"
+    assert result.verdict.status.value == "HARDEN_REQUIRED"
     assert result.verdict.confidence_score < 0.4
     re_verification = result.re_verification
     assert re_verification is not None
-    assert "SELF-CERTIFICATION RISK" in re_verification.attack_narrative
+    assert re_verification.is_blocked is True
 
 
 def test_evidence_justifies_non_applicable_axes() -> None:

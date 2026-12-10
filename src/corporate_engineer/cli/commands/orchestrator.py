@@ -205,6 +205,11 @@ def register_dialectic_parser(subparsers: Any) -> argparse.ArgumentParser:
         help="Collect objective git working-tree evidence to justify NON_APPLICABLE axes (IMP-0054)",
     )
     dialectic_parser.add_argument(
+        "--execute-chaos",
+        action="store_true",
+        help="Execute the generated Chaos Matrix probes (AST/pytest with timeout) (IMP-0060)",
+    )
+    dialectic_parser.add_argument(
         "--output",
         "-o",
         default=None,
@@ -572,6 +577,7 @@ def handle_dialectic(args: argparse.Namespace) -> int:
     from corporate_engineer.models import RedTeamVerdictStatus
     from corporate_engineer.orchestrator.adversarial import (
         AdversarialLoopCoordinator,
+        ChaosMatrixExecutor,
         collect_git_evidence,
     )
 
@@ -587,9 +593,18 @@ def handle_dialectic(args: argparse.Namespace) -> int:
         evidence=evidence,
     )
 
+    chaos_execution = []
+    if getattr(args, "execute_chaos", False):
+        chaos_execution = ChaosMatrixExecutor(workspace_root=Path.cwd()).execute_matrix(
+            res.verdict.chaos_matrix
+        )
+
     fmt = getattr(args, "format", "text")
     if fmt == "json":
-        output_text = res.model_dump_json(indent=2)
+        payload = res.model_dump()
+        if chaos_execution:
+            payload["chaos_execution"] = [item.model_dump() for item in chaos_execution]
+        output_text = json.dumps(payload, indent=2, ensure_ascii=False, default=str)
     elif fmt == "markdown":
         lines = [
             "# Tri-Phase Adversarial Loop Report (IMP-0026 / ADR-028)",
@@ -603,6 +618,13 @@ def handle_dialectic(args: argparse.Namespace) -> int:
         ]
         for c in res.verdict.chaos_matrix:
             lines.append(f"- **[{c.case_id}]** `{c.tdd_scenario}`: {c.expected_behavior}")
+        if chaos_execution:
+            lines.append("")
+            lines.append("## Execução da Chaos Matrix (IMP-0060)")
+            lines.extend(
+                f"- **[{item.case_id}]** `{item.status.value}`: {item.detail}"
+                for item in chaos_execution
+            )
         output_text = "\n".join(lines)
     else:
         lines = [
@@ -621,6 +643,10 @@ def handle_dialectic(args: argparse.Namespace) -> int:
             lines.append(f"   • [{c.case_id}] {c.tdd_scenario}")
             lines.append(f"     👉 Gatilho : {c.injection_trigger}")
             lines.append(f"     👉 Esperado: {c.expected_behavior}")
+        if chaos_execution:
+            lines.append(f"⚙️  EXECUÇÃO DA CHAOS MATRIX ({len(chaos_execution)} probes):")
+            for item in chaos_execution:
+                lines.append(f"   • [{item.case_id}] {item.status.value}: {item.detail}")
         lines.append(f"{'=' * 70}\n")
         output_text = "\n".join(lines)
 

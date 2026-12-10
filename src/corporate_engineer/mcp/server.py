@@ -26,7 +26,10 @@ from corporate_engineer.models import (
     MCPServerCapabilitiesReport,
     MCPServerToolSpec,
 )
-from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
+from corporate_engineer.orchestrator.adversarial import (
+    AdversarialLoopCoordinator,
+    ChaosMatrixExecutor,
+)
 from corporate_engineer.orchestrator.frontier_advisor import (
     FrontierStaffAdvisorEngine,
     format_advisor_payload,
@@ -166,6 +169,7 @@ _TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
                 "plan_id": {"type": "string", "default": "MCP-DIALECTIC"},
                 "risk_level": {"type": "string", "default": "MEDIUM"},
                 "force_attack": {"type": "boolean", "default": False},
+                "execute_chaos": {"type": "boolean", "default": False},
             },
             "required": ["plan_text"],
         },
@@ -886,6 +890,7 @@ class CorporateEngineerMCPServer:
         plan_id = str(args.get("plan_id", "MCP-DIALECTIC")).strip() or "MCP-DIALECTIC"
         risk_level = str(args.get("risk_level", "MEDIUM")).strip().upper() or "MEDIUM"
         force_attack = bool(args.get("force_attack", False))
+        execute_chaos = bool(args.get("execute_chaos", False))
 
         coordinator = AdversarialLoopCoordinator()
         result = coordinator.run_dialectical_loop(
@@ -894,7 +899,13 @@ class CorporateEngineerMCPServer:
             risk_level=risk_level,
             force_attack=force_attack,
         )
-        return result.model_dump()
+        payload = result.model_dump()
+        if execute_chaos:
+            executions = ChaosMatrixExecutor(workspace_root=self.workspace_root).execute_matrix(
+                result.verdict.chaos_matrix
+            )
+            payload["chaos_execution"] = [item.model_dump() for item in executions]
+        return payload
 
     def _tool_staff_brief(self, args: dict[str, Any]) -> dict[str, Any]:
         """Generate adaptive Staff Tech Lead & Mentor brief with strict path confinement."""

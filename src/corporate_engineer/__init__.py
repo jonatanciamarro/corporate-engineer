@@ -14,6 +14,7 @@ from corporate_engineer.orchestrator.adversarial import (
     AdversarialLoopCoordinator,
     AdversarialRedTeam,
     ArchitectureTranscender,
+    ChaosMatrixExecutor,
 )
 from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
 from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
@@ -47,6 +48,7 @@ __all__ = [
     "CachedASTCodebaseIndexer",
     "CanonicalSecretScanner",
     "CapabilityWiringAuditor",
+    "ChaosMatrixExecutor",
     "CorporateEngineerMCPServer",
     "EnvironmentDoctor",
     "FrontierStaffAdvisorEngine",

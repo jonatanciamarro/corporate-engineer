@@ -28,6 +28,15 @@ from corporate_engineer.models import (
     TranscendencePlan,
 )
 from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
+from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
+from corporate_engineer.quality.phase_contract import (
+    ENGINE_ADVISORY,
+    ENGINE_AUDIT,
+    ENGINE_MENTOR,
+    GATE_1,
+    GATE_2,
+    PhaseEventRecorder,
+)
 from corporate_engineer.telemetry.tracer import AgentTracer
 
 PIPELINE_PHASES: tuple[str, ...] = (
@@ -60,6 +69,7 @@ class AutonomousEngineeringGraph:
         self._router: Any | None = router
         self.state = AgentState(task=task)
         self.tracer = AgentTracer(service_name="corporate-engineer")
+        self.staff_mentor = StaffMentorEngine(workspace_root=self.workspace_path)
         from corporate_engineer.quality.gate import QualityGateRunner
 
         self.quality_runner = QualityGateRunner(project_root=self.workspace_path)
@@ -317,7 +327,23 @@ class AutonomousEngineeringGraph:
                 adversarial_verdict=adversarial_verdict or self.state.adversarial_verdict,
                 plan_text=self.state.plan or "",
             )
-            contracts = {**self.state.contracts, "gate_1_advisory": report.model_dump()}
+            PhaseEventRecorder.record(GATE_1, ENGINE_ADVISORY)
+            mentor_brief = self.staff_mentor.build_brief(
+                topic=topic or self.task.description,
+                risk_level=risk_level,
+                domain="architecture",
+                target_files=target_files,
+                adversarial_verdict=adversarial_verdict or self.state.adversarial_verdict,
+            )
+            report = report.model_copy(
+                update={"mentor_summary": self.staff_mentor.format_compact_hook_tag(mentor_brief)}
+            )
+            PhaseEventRecorder.record(GATE_1, ENGINE_MENTOR)
+            contracts = {
+                **self.state.contracts,
+                "gate_1_advisory": report.model_dump(),
+                "gate_1_mentor": mentor_brief.model_dump(),
+            }
             self.state = self.state.model_copy(
                 update={
                     "gate_1_advisory": report,
@@ -351,7 +377,23 @@ class AutonomousEngineeringGraph:
                 wiring_passed=wiring_passed,
                 code_changes_count=len(self.state.code_changes),
             )
-            contracts = {**self.state.contracts, "gate_2_advisory": report.model_dump()}
+            PhaseEventRecorder.record(GATE_2, ENGINE_ADVISORY)
+            mentor_brief = self.staff_mentor.build_brief(
+                topic=topic or self.task.description,
+                risk_level=risk_level,
+                domain="quality",
+                target_files=target_files,
+                adversarial_verdict=self.state.adversarial_verdict,
+            )
+            report = report.model_copy(
+                update={"mentor_summary": self.staff_mentor.format_compact_hook_tag(mentor_brief)}
+            )
+            PhaseEventRecorder.record(GATE_2, ENGINE_MENTOR)
+            contracts = {
+                **self.state.contracts,
+                "gate_2_advisory": report.model_dump(),
+                "gate_2_mentor": mentor_brief.model_dump(),
+            }
             self.state = self.state.model_copy(
                 update={
                     "gate_2_advisory": report,
@@ -782,17 +824,6 @@ class AutonomousEngineeringGraph:
                 cp4 = self.save_checkpoint()
                 checkpoints_created.append(cp4.name)
 
-                # GATE 2 automático (Frontier Staff Advisor sobre resultados reais de auditoria)
-                g2_advisory = self.step_gate_2(
-                    topic=current_prompt,
-                    audit_passed=audit_passed,
-                    risk_level=getattr(anticipation_plan, "risk_level", "MEDIUM"),
-                    target_files=list(anticipation_plan.blast_radius_estimate),
-                    secret_scan_passed=secret_ok,
-                    wiring_passed=(wiring_ok if strict_audit else True),
-                )
-                details["gate_2_advisory"] = g2_advisory.model_dump()
-
                 if no_executor or not audit_passed:
                     t1 = time.perf_counter()
                     blocked_status = "SIMULATED_NO_EXECUTOR" if no_executor else "AUDIT_FAILED"
@@ -814,6 +845,17 @@ class AutonomousEngineeringGraph:
                         details=details,
                     )
 
+                # GATE 2 automático (Advisor + Mentor) somente após auditoria aprovada.
+                PhaseEventRecorder.record(GATE_2, ENGINE_AUDIT)
+                g2_advisory = self.step_gate_2(
+                    topic=current_prompt,
+                    audit_passed=audit_passed,
+                    risk_level=getattr(anticipation_plan, "risk_level", "MEDIUM"),
+                    target_files=list(anticipation_plan.blast_radius_estimate),
+                    secret_scan_passed=secret_ok,
+                    wiring_passed=wiring_ok,
+                )
+                details["gate_2_advisory"] = g2_advisory.model_dump()
                 g2_decision = self._evaluate_gate_handler(g2_advisory, gate_handler, warnings)
                 details["gate_history"] = [d.model_dump() for d in self.state.gate_history]
 

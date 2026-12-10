@@ -38,7 +38,7 @@ Every request must flow through this unified end-to-end pipeline (mirrored by `A
       │
       ▼
 ┌──────────────────────────────────────────────────────────┐
-│ PHASE 0: Context Initialization                          │ ◄── Read state.md, check workspace, disk & git
+│ PHASE 0: Context Initialization                          │ ◄── (a) Prompt Refiner → (b) state.md/sysinit/doctor → (c) o-que-voce-faria
 └────────────────────────────┬─────────────────────────────┘
                              │
                              ▼

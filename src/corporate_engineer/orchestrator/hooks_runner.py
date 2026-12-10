@@ -50,7 +50,7 @@ def _pipeline_preview(plan: Any) -> str:
         candidate = advisory.rsplit("/", 1)[1].strip().split()
         if candidate:
             action = candidate[0]
-    return f"PIPE:0->1.7->G1 {status}/{action}"
+    return f"PIPE:0(ref->ctx->oqvf)->1.7->G1 {status}/{action}"
 
 
 def generate_pre_invocation_hook_output(
@@ -121,7 +121,7 @@ def generate_pre_invocation_hook_output(
             fb_part = f" [FALLBACK:{len(plan.fallback_warnings)}]" if plan.fallback_warnings else ""
             summary = (
                 f"{header} {plan.target_domain.upper()}({plan.risk_level})"
-                f"[{agents}]{rt_part}{mentor_part}{adv_part}{ref_part}{pipe_part}{doc_part}{fb_part}: {action}"
+                f"[{agents}]{doc_part}{ref_part}{rt_part}{adv_part}{mentor_part}{pipe_part}{fb_part}: {action}"
             )
         except Exception as exc:  # noqa: BLE001
             emit_fallback_event(

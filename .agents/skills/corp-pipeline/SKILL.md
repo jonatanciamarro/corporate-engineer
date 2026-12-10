@@ -72,8 +72,14 @@ Para rodar as fases de forma executável (checkpoints, Gates 1/2, frontier advis
 ---
 
 ## 🔹 Fase 0: Context Initialization (`state.md` & Ambiente)
-- Leia `state.md` na raiz para recuperar estado vivo, testes, pendências e branch ativa.
-- Verifique status do repositório e restrições do ambiente antes de planejar alterações.
+
+A Fase 0 executa **nesta ordem exata** antes de planejar ou entrevistar o usuário:
+
+- **0.a) Prompt Refiner (primeiro de tudo)**: passe o input original do usuário pelo `ContextAwarePromptRefiner` (MCP/CLI `prompt`, ou o `REF:` do `PreInvocation`) para normalizar intenção, domínio e módulos afetados. Nada é planejado antes disso.
+- **0.b) Injeção de Contexto**: leia `state.md` na raiz (estado vivo, testes, pendências, branch ativa), rode `sysinit` / `EnvironmentDoctor` (`doctor`) e verifique status do repositório e restrições do ambiente.
+- **0.c) `o-que-voce-faria`**: execute a skill `o-que-voce-faria` (via subagente `frontier-staff-advisor` / MCP `frontier_advise`) sobre o **prompt original + prompt refinado + contexto injetado**, produzindo o diagnóstico de especialista Staff+ × PhD antes de qualquer plano ou pergunta ao usuário.
+
+Somente após `0.a → 0.b → 0.c` o fluxo segue para a Fase 1 (Discovery, `/grill-me_v2`, `/plan_v2`).
 
 ---
 

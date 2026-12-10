@@ -161,11 +161,14 @@ class ContextAwarePromptRefiner:
                 "auto-fix",
                 "dll",
                 "ambiente",
+                "phase contract",
+                "contrato de fase",
             ],
             "modules": [
                 "src/corporate_engineer/quality/gate.py",
                 "src/corporate_engineer/quality/storage_cleaner.py",
                 "src/corporate_engineer/quality/doctor.py",
+                "src/corporate_engineer/quality/phase_contract.py",
             ],
         },
         "cli": {
@@ -472,6 +475,13 @@ class ContextAwarePromptRefiner:
         ]
         if symbol_info:
             metaprompt_lines.append(symbol_info)
+
+        # ADR-053: consume the injected runtime context instead of silently dropping it.
+        if extra_context:
+            context_bullets = "\n".join(
+                f"- **{key}**: {value}" for key, value in extra_context.items()
+            )
+            metaprompt_lines.extend(["", "## Injected Context", context_bullets])
 
         metaprompt_lines.extend(
             [

@@ -16,6 +16,7 @@ from corporate_engineer.quality.gate import (
     resolve_test_timeout,
 )
 from corporate_engineer.quality.mutation import ASTMutationEngine
+from corporate_engineer.quality.phase_contract import PhaseContractAuditor
 from corporate_engineer.quality.reality_auditor import (
     RealityAuditEngine,
     format_reality_report,
@@ -41,6 +42,11 @@ def register_audit_parser(subparsers: Any) -> argparse.ArgumentParser:
         "--reality",
         action="store_true",
         help="Run the anti-theater reality audit across harnesses and capabilities (IMP-0058)",
+    )
+    audit_parser.add_argument(
+        "--phases",
+        action="store_true",
+        help="Run the executable phase-order contract audit (IMP-0064)",
     )
     audit_parser.add_argument(
         "--mutation",
@@ -241,6 +247,12 @@ def handle_audit(args: argparse.Namespace) -> int:
         if not reality_report.passed:
             strict_passed = False
 
+    phase_report = None
+    if getattr(args, "phases", False):
+        phase_report = PhaseContractAuditor(workspace_root=target).run_full_probe()
+        if not phase_report.passed:
+            strict_passed = False
+
     overall_passed = bool(secret_res["passed"] and strict_passed)
 
     if args.format == "json":
@@ -252,6 +264,7 @@ def handle_audit(args: argparse.Namespace) -> int:
             "test_verification": test_res,
             "wiring_audit": wiring_res,
             "reality_audit": reality_report.model_dump() if reality_report else None,
+            "phase_contract": phase_report.model_dump() if phase_report else None,
             "mutation_report": mutation_report.model_dump() if mutation_report else None,
         }
         print(json.dumps(payload, indent=2))
@@ -279,6 +292,17 @@ def handle_audit(args: argparse.Namespace) -> int:
 
         if reality_report:
             print(format_reality_report(reality_report))
+
+        if phase_report:
+            if phase_report.passed:
+                print("✅ Phase Contract PASS: ordem das fases e pré-condições dos Gates íntegras.")
+            else:
+                print("❌ Phase Contract FAIL: violações detectadas:")
+                for violation in phase_report.violations:
+                    print(
+                        f" - [{violation.rule_id}] {violation.phase}: esperado "
+                        f"{violation.expected} | observado {violation.observed}"
+                    )
 
         if mutation_report:
             print("🧬 AST Mutation Testing:")

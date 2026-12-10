@@ -7,8 +7,13 @@ from corporate_engineer.mcp.circuit_breaker import (
     CircuitBreakerOpenError,
     CircuitState,
 )
-from corporate_engineer.mcp.client import LocalMCPToolAdapter, RemoteMCPSSEClient
-from corporate_engineer.mcp.hub import MCPEnterpriseHub
+from corporate_engineer.mcp.client import (
+    LocalMCPToolAdapter,
+    MCPProtocolError,
+    RemoteMCPSSEClient,
+    StdioMCPClient,
+)
+from corporate_engineer.mcp.hub import MCPEnterpriseHub, MCPTransportUnavailableError
 from corporate_engineer.mcp.server import CorporateEngineerMCPServer
 
 __all__ = [
@@ -18,5 +23,8 @@ __all__ = [
     "CorporateEngineerMCPServer",
     "LocalMCPToolAdapter",
     "MCPEnterpriseHub",
+    "MCPProtocolError",
+    "MCPTransportUnavailableError",
     "RemoteMCPSSEClient",
+    "StdioMCPClient",
 ]

@@ -2,16 +2,21 @@
 Local and Remote MCP Tool Adapters for sandboxed execution and remote SSE connectivity.
 """
 
+from __future__ import annotations
+
 import json
 import os
+import queue
 import shlex
 import shutil
 import subprocess
 import sys
+import threading
 import urllib.error
 import urllib.request
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 from corporate_engineer.mcp.circuit_breaker import CircuitBreaker, CircuitBreakerOpenError
 from corporate_engineer.models import MCPToolCall, MCPToolResult
@@ -485,3 +490,207 @@ class RemoteMCPSSEClient:
                 is_error=True,
                 content=f"Connection error calling remote tool '{tool_name}': {e}",
             )
+
+
+class MCPProtocolError(RuntimeError):
+    """Raised when a JSON-RPC peer returns malformed data or breaks the contract."""
+
+
+class StdioMCPClient:
+    """Minimal MCP client speaking JSON-RPC 2.0 over a child process (IMP-0061 / ADR-056).
+
+    No shell is ever used: the command is split with ``shlex`` (or taken as a list),
+    the working directory is caller-confined, and a hung server is killed together
+    with its process tree instead of blocking the swarm forever.
+    """
+
+    def __init__(
+        self,
+        command: str | Sequence[str],
+        args: Sequence[str] | None = None,
+        env: Mapping[str, str] | None = None,
+        cwd: str | Path | None = None,
+        timeout: float = 30.0,
+    ) -> None:
+        if isinstance(command, str):
+            # A Windows executable path contains backslashes that POSIX shlex
+            # would eat as escapes: keep it intact when it names a real file.
+            argv = [command] if Path(command).is_file() else shlex.split(command)
+        else:
+            argv = [str(part) for part in command]
+        if args:
+            argv.extend(str(arg) for arg in args)
+        if not argv:
+            raise ValueError("StdioMCPClient requires a non-empty command")
+
+        self.argv: list[str] = argv
+        self.cwd: Path = Path(cwd).resolve() if cwd is not None else Path.cwd().resolve()
+        self.timeout = float(timeout)
+        self.env: dict[str, str] = {**os.environ, **dict(env or {})}
+
+        self._lock = threading.RLock()
+        self._next_id = 0
+        self._proc: subprocess.Popen[str] | None = None
+        self._lines: queue.Queue = queue.Queue()
+        self._reader: threading.Thread | None = None
+        self._closed = False
+
+        try:
+            self._start()
+        except Exception:
+            self.close()
+            raise
+
+    @property
+    def closed(self) -> bool:
+        return self._closed
+
+    def _start(self) -> None:
+        creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0
+        self._proc = subprocess.Popen(
+            self.argv,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            cwd=str(self.cwd),
+            env=self.env,
+            shell=False,
+            creationflags=creationflags,
+        )
+        self._reader = threading.Thread(
+            target=self._read_loop, name="stdio-mcp-reader", daemon=True
+        )
+        self._reader.start()
+        self._request(
+            "initialize",
+            {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {},
+                "clientInfo": {"name": "corporate-engineer", "version": "0.1.0"},
+            },
+        )
+        self._notify("notifications/initialized")
+
+    def _read_loop(self) -> None:
+        proc = self._proc
+        if proc is None or proc.stdout is None:
+            self._lines.put(None)
+            return
+        try:
+            for line in proc.stdout:
+                self._lines.put(line)
+        finally:
+            self._lines.put(None)
+
+    def _readline(self) -> str:
+        try:
+            line = self._lines.get(timeout=self.timeout)
+        except queue.Empty:
+            self.close()
+            raise MCPProtocolError(
+                f"Timeout de {self.timeout}s aguardando resposta do servidor stdio"
+            ) from None
+        if line is None:
+            raise MCPProtocolError("Servidor stdio encerrou a conexão sem resposta")
+        return str(line)
+
+    def _send(self, payload: dict[str, Any]) -> None:
+        proc = self._proc
+        if proc is None or proc.stdin is None or proc.poll() is not None:
+            raise MCPProtocolError("Servidor stdio não está em execução")
+        proc.stdin.write(json.dumps(payload, ensure_ascii=False) + "\n")
+        proc.stdin.flush()
+
+    def _notify(self, method: str, params: dict[str, Any] | None = None) -> None:
+        payload: dict[str, Any] = {"jsonrpc": "2.0", "method": method}
+        if params is not None:
+            payload["params"] = params
+        with self._lock:
+            self._send(payload)
+
+    def _request(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        with self._lock:
+            self._next_id += 1
+            request_id = self._next_id
+            payload: dict[str, Any] = {"jsonrpc": "2.0", "id": request_id, "method": method}
+            if params is not None:
+                payload["params"] = params
+            self._send(payload)
+            raw = self._readline()
+
+        try:
+            response = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            self.close()
+            raise MCPProtocolError(f"Resposta JSON-RPC inválida: {raw[:120]!r}") from exc
+        if not isinstance(response, dict) or response.get("jsonrpc") != "2.0":
+            self.close()
+            raise MCPProtocolError(f"Resposta JSON-RPC fora do contrato: {response!r}")
+        if response.get("id") != request_id:
+            self.close()
+            raise MCPProtocolError(
+                f"Resposta com id inesperado ({response.get('id')!r} != {request_id!r})"
+            )
+        if "error" in response:
+            raise MCPProtocolError(f"Erro JSON-RPC em {method}: {response['error']}")
+        result = response.get("result")
+        return result if isinstance(result, dict) else {}
+
+    def ping(self) -> dict[str, Any]:
+        return self._request("ping")
+
+    def list_tools(self) -> list[dict[str, Any]]:
+        tools = self._request("tools/list").get("tools", [])
+        return [tool for tool in tools if isinstance(tool, dict)]
+
+    def call_tool(self, tool_name: str, arguments: dict[str, Any] | None = None) -> MCPToolResult:
+        result = self._request("tools/call", {"name": tool_name, "arguments": arguments or {}})
+        content = result.get("content") or []
+        if isinstance(content, list):
+            text = "\n".join(
+                str(item.get("text", "")) for item in content if isinstance(item, dict)
+            )
+        else:
+            text = str(content)
+        return MCPToolResult(
+            tool_name=tool_name, is_error=bool(result.get("isError")), content=text
+        )
+
+    def close(self) -> None:
+        """Terminate the child process tree exactly once (idempotent)."""
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
+            proc = self._proc
+        if proc is None:
+            return
+        try:
+            if proc.stdin is not None:
+                proc.stdin.close()
+        except OSError:
+            pass
+        if proc.poll() is None:
+            if os.name == "nt":
+                subprocess.run(
+                    ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                    capture_output=True,
+                    check=False,
+                    timeout=10,
+                )
+            else:
+                proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=5)
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        self.close()

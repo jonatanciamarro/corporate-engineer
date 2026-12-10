@@ -1042,3 +1042,27 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Componentes Afetados**: `.agents/orchestration/hooks/`, `src/corporate_engineer/quality/`, `src/corporate_engineer/cli/commands/quality.py`, `src/corporate_engineer/mcp/server.py`, `src/corporate_engineer/orchestrator/graph.py`, `models.py`, `tests/`.
 - **Complexidade**: Alta (L).
 
+### 🔹 IMP-0066: Dialética Orientada a Evidência (proposta)
+- **Categoria**: `SECURITY` | `RELIABILITY` | `ORCHESTRATION`
+- **Status**: `PROPOSED` (origem: análise do Gate 1 do `IMP-0065` em 2026-12-10)
+- **Problema / Limitação Atual**: `ArchitectureTranscender.transcend()` usa um dicionário fixo de templates e o `re_verify()` valida o texto da própria proposta; a rodada 2 repete os mesmos templates sem evidência nova, tornando o loop 1.6→1.7 determinístico e incapaz de convergir de forma honesta.
+- **Solução Proposta**: hardening como prova executável (teste RED/AST por vulnerabilidade), oráculo baseado em artefatos (resultado de teste, AST do diff, git), grafo de evidência tipado, curto-circuito quando não há evidência nova e juiz NLI apenas como filtro de falso positivo (nunca elevando para `VERIFIED`).
+- **Componentes Afetados**: `src/corporate_engineer/orchestrator/adversarial.py`, `src/corporate_engineer/models.py`, `src/corporate_engineer/mcp/server.py`, `src/corporate_engineer/cli/commands/orchestrator.py`, `tests/`.
+- **Complexidade**: Alta (L).
+
+### 🔹 IMP-0067: Swarm Ativo nos Gates (proposta)
+- **Categoria**: `ORCHESTRATION` | `CAPABILITY` | `RELIABILITY`
+- **Status**: `PROPOSED` (origem: observação do usuário em 2026-12-10)
+- **Problema / Limitação Atual**: o `SwarmCoordinator` só é instanciado pela CLI `swarm` e pela tool MCP `swarm_consensus`; nunca participa do pipeline principal, então o usuário jamais o vê ativo.
+- **Solução Proposta**: nos Gates 1/2, executar fan-out multi-perspectiva (architect, security-reviewer, tdd-guide) com `role_executor` real, anexando o consenso ao advisory do Gate; papel `SKIPPED` nunca aprova. Expor no relatório de execução.
+- **Componentes Afetados**: `src/corporate_engineer/orchestrator/graph.py`, `src/corporate_engineer/orchestrator/swarm.py`, `src/corporate_engineer/models.py`, `tests/`.
+- **Complexidade**: Média (M).
+
+### 🔹 IMP-0068: Conteúdo Contextual do Staff Mentor (proposta)
+- **Categoria**: `CAPABILITY` | `QUALITY`
+- **Status**: `PROPOSED` (origem: observação do usuário em 2026-12-10)
+- **Problema / Limitação Atual**: os briefs do `StaffMentorEngine` repetem a mesma analogia, dicas e banca independentemente do tópico, aparentando template.
+- **Solução Proposta**: derivar analogia, dicas e quiz do domínio detectado, do AST do alvo e do risco; template apenas como fallback explícito e rotulado.
+- **Componentes Afetados**: `src/corporate_engineer/orchestrator/staff_mentor.py`, `src/corporate_engineer/models.py`, `tests/`.
+- **Complexidade**: Média (M).
+

@@ -401,6 +401,21 @@ _TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
             },
         },
     ),
+    MCPServerToolSpec(
+        name="phase_contract",
+        description=(
+            "Audit the executable phase-order contract in read-only mode: Phase 0 "
+            "(refiner -> context -> o-que-voce-faria -> mentor) and Gate preconditions "
+            "(audit before Gate 2 advisory, advisory before mentor)."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "workspace_path": {"type": "string", "default": "."},
+            },
+        },
+    ),
 )
 
 ToolHandler = Callable[[dict[str, Any]], dict[str, Any]]
@@ -496,6 +511,7 @@ class CorporateEngineerMCPServer:
             "eval_holdout": self._tool_eval_holdout,
             "sysinit_probe": self._tool_sysinit_probe,
             "reality_audit": self._tool_reality_audit,
+            "phase_contract": self._tool_phase_contract,
         }
         return {spec.name: (spec, handlers[spec.name]) for spec in _TOOL_SPECS}
 
@@ -1225,3 +1241,14 @@ class CorporateEngineerMCPServer:
             default_subpath=".",
         )
         return RealityAuditEngine(workspace_root=safe_workspace).run().model_dump()
+
+    def _tool_phase_contract(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Audit the phase-order contract read-only (no checkpoints, no mutations)."""
+        from corporate_engineer.quality.phase_contract import PhaseContractAuditor
+
+        raw_workspace = args.get("workspace_path", ".")
+        safe_workspace = self._resolve_safe_path(
+            str(raw_workspace) if raw_workspace is not None else ".",
+            default_subpath=".",
+        )
+        return PhaseContractAuditor(workspace_root=safe_workspace).run_gate_probe().model_dump()

@@ -5,8 +5,10 @@ description: Run the full Corp-Pipeline graph (phases 0->6, Red Team, Transcende
 
 Execute the complete autonomous engineering graph for the task passed as `<TASK>` (with an optional `<TICKET>`).
 
-## 1. Read Living State
-Read `state.md` and `AGENTS.md` at the repository root before starting.
+## 1. Phase 0 (ordered)
+1. **Prompt Refiner** on the user input (`ContextAwarePromptRefiner` / `REF:`).
+2. **Context injection**: read `state.md` and `AGENTS.md`, then run `sysinit` / `doctor` and check git/workspace.
+3. **`o-que-voce-faria`**: run the Staff+ × PhD diagnosis (`frontier-staff-advisor` / `frontier_advise`) over the original + refined prompt and the injected context before planning or interviewing the user.
 
 ## 2. Run the Real FSM (no theater)
 The graph is `AutonomousEngineeringGraph` (fases `0 -> 1 -> 1.5 -> 1.6 -> 1.7 -> Gate 1 -> 2 -> 3 -> 4 -> 5/Gate 2 -> 6`).

@@ -17,6 +17,7 @@ from corporate_engineer.models import (
     AnticipationStep,
     DialecticalLoopResult,
     FallbackEvent,
+    GateAdvisoryReport,
     RevisedPromptSpec,
 )
 from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
@@ -24,6 +25,14 @@ from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdviso
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
 from corporate_engineer.prompt.refiner import ContextAwarePromptRefiner
 from corporate_engineer.quality.doctor import EnvironmentDoctor
+from corporate_engineer.quality.phase_contract import (
+    ENGINE_CONTEXT,
+    ENGINE_MENTOR,
+    ENGINE_OQVF,
+    ENGINE_REFINER,
+    PHASE_0,
+    PhaseEventRecorder,
+)
 from corporate_engineer.system_one.router import SystemOneRouter
 from corporate_engineer.telemetry.fallback import (
     capture_fallback_events,
@@ -93,11 +102,30 @@ class ProactiveAnticipator:
         spec_sink: list[RevisedPromptSpec] | None = None,
     ) -> AnticipationPlan:
         """Execute anticipation steps while collecting observable fallback events."""
-        # 1. Refinamento de contexto semântico e extração de AST
+        # Phase 0 (ADR-053): (a) prompt refiner first, (b) context injection, (c) o-que-voce-faria.
+        # 1a. Refinamento de contexto semântico e extração de AST
         spec = self.refiner.refine(prompt)
         if spec_sink is not None:
             spec_sink.append(spec)
         domain = spec.target_domain
+        PhaseEventRecorder.record(PHASE_0, ENGINE_REFINER)
+
+        # 1b. Injeção de contexto do ambiente (EnvironmentDoctor, Resolution-First) antes de
+        # qualquer parecer; depois um re-refinamento barato já com o contexto injetado.
+        doctor_report = self.doctor.run(fix=True, use_cache=True)
+        doctor_summary = self.doctor.format_compact_tag(doctor_report)
+        PhaseEventRecorder.record(PHASE_0, ENGINE_CONTEXT)
+        # Single-pass refine invariant (ADR-052): inject the context into the already
+        # refined spec instead of calling the refiner a second time.
+        if doctor_summary and "## Injected Context" not in spec.metaprompt:
+            spec = spec.model_copy(
+                update={
+                    "metaprompt": (
+                        f"{spec.metaprompt}\n\n## Injected Context\n"
+                        f"- **environment**: {doctor_summary}"
+                    )
+                }
+            )
 
         # Suporte a domínios especializados como lora
         prompt_lower = prompt.lower()
@@ -147,6 +175,10 @@ class ProactiveAnticipator:
                     risk_level = "MEDIUM"
             except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
                 logger.debug("Selective System-One risk check fell back to LOW: %s", exc)
+
+        # Contexto degradado (doctor) eleva o piso de risco: nunca tratar ambiente doente como LOW.
+        if doctor_report.overall_status == "DEGRADED" and risk_level == "LOW":
+            risk_level = "MEDIUM"
 
         # 4. Síntese dos Passos
         target_impl_files = spec.affected_modules
@@ -220,6 +252,25 @@ class ProactiveAnticipator:
             adversarial_verdict = dialectical_res.verdict
             dialectical_summary = self._format_dialectical_summary(dialectical_res)
 
+        # 1c. o-que-voce-faria: parecer Staff+ ancorado no contexto já injetado.
+        # Em LOW/bypass o Gate 1 é pulado, então o parecer não teria consumidor.
+        frontier_advisory: GateAdvisoryReport | None = None
+        frontier_advisory_summary = ""
+        if risk_level != "LOW" and not spec.is_bypassed:
+            frontier_advisory = self.frontier_advisor.advise_gate_1(
+                ticket_id="ANTICIPATOR",
+                topic=prompt,
+                risk_level=risk_level,
+                target_files=blast_radius,
+                adversarial_verdict=adversarial_verdict,
+                plan_text=spec.metaprompt,
+            )
+            frontier_advisory_summary = self.frontier_advisor.format_compact_hook_tag(
+                frontier_advisory
+            )
+            PhaseEventRecorder.record(PHASE_0, ENGINE_OQVF)
+
+        # 1d. Staff Mentor: pedagogia sobre a decisão já emitida (sempre; profundidade por risco).
         staff_brief = self.staff_mentor.build_brief(
             topic=prompt,
             risk_level=risk_level,
@@ -228,17 +279,7 @@ class ProactiveAnticipator:
             adversarial_verdict=adversarial_verdict,
         )
         staff_brief_summary = self.staff_mentor.format_compact_hook_tag(staff_brief)
-        frontier_advisory = self.frontier_advisor.advise_gate_1(
-            ticket_id="ANTICIPATOR",
-            topic=prompt,
-            risk_level=risk_level,
-            target_files=blast_radius,
-            adversarial_verdict=adversarial_verdict,
-            plan_text=spec.metaprompt,
-        )
-        frontier_advisory_summary = self.frontier_advisor.format_compact_hook_tag(frontier_advisory)
-        doctor_report = self.doctor.run(fix=False, use_cache=True)
-        doctor_summary = self.doctor.format_compact_tag(doctor_report)
+        PhaseEventRecorder.record(PHASE_0, ENGINE_MENTOR)
 
         return AnticipationPlan(
             raw_prompt=prompt,

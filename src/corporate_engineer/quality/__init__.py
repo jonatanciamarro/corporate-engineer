@@ -9,6 +9,10 @@ from corporate_engineer.quality.doctor import (
 from corporate_engineer.quality.gate import QualityGateRunner
 from corporate_engineer.quality.git_hooks_installer import install_git_hooks
 from corporate_engineer.quality.mutation import ASTMutationEngine
+from corporate_engineer.quality.phase_contract import (
+    PhaseContractAuditor,
+    PhaseEventRecorder,
+)
 from corporate_engineer.quality.reality_auditor import RealityAuditEngine
 from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
 from corporate_engineer.quality.storage_cleaner import SafeStorageCleaner
@@ -22,6 +26,8 @@ __all__ = [
     "CanonicalSecretScanner",
     "CapabilityWiringAuditor",
     "EnvironmentDoctor",
+    "PhaseContractAuditor",
+    "PhaseEventRecorder",
     "QualityGateRunner",
     "RealityAuditEngine",
     "SafeStorageCleaner",

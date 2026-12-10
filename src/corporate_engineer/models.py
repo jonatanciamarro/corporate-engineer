@@ -1105,6 +1105,53 @@ class EnvironmentDoctorReport(_FrozenDTO):
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
+class PhaseContractStatus(str, Enum):
+    """Outcome of auditing the recorded phase/engine order against the contract."""
+
+    PASS = "PASS"
+    VIOLATION = "VIOLATION"
+
+
+class PhaseEvent(_FrozenDTO):
+    """Single recorded engine execution inside a pipeline phase (IMP-0064)."""
+
+    phase: str = Field(description="Pipeline phase, e.g. PHASE_0, GATE_1, GATE_2")
+    engine: str = Field(description="Engine or step executed inside the phase")
+    sequence: int = Field(ge=1, description="Monotonic position within the captured stream")
+
+
+class PhaseOrderRule(_FrozenDTO):
+    """Declarative ordering/precondition rule for one phase (IMP-0064)."""
+
+    rule_id: str = Field(description="Stable rule identifier, e.g. P0-REF-CTX")
+    phase: str = Field(description="Phase the rule applies to")
+    before: str = Field(description="Engine that must execute first / be present")
+    after: str = Field(description="Engine whose presence requires `before`")
+    description: str = Field(default="", description="Human-readable rationale")
+
+
+class PhaseContractViolation(_FrozenDTO):
+    """One violated phase-order rule with observed evidence (IMP-0064)."""
+
+    rule_id: str
+    phase: str
+    expected: str
+    observed: str
+    detail: str = ""
+
+
+class PhaseContractReport(_FrozenDTO):
+    """Consolidated result of a phase contract audit (IMP-0064)."""
+
+    passed: bool
+    status: PhaseContractStatus
+    violations: list[PhaseContractViolation] = Field(default_factory=list)
+    events_count: int = Field(default=0, description="Recorded events audited")
+    rules_checked: int = Field(default=0, description="Contract rules evaluated")
+    contract_version: str = Field(default="1.0")
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
 class GatePhase(str, Enum):
     """Pipeline human approval gate identifier."""
 
@@ -1156,6 +1203,10 @@ class GateAdvisoryReport(_FrozenDTO):
     )
     human_prompt_summary: str = Field(
         description="Concise binary/reprompt question presented to the human"
+    )
+    mentor_summary: str = Field(
+        default="",
+        description="Compact Staff Mentor tag attached to every gate (ADR-053)",
     )
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 

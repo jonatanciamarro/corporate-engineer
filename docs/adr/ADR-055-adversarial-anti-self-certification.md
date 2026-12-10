@@ -1,6 +1,6 @@
 # ADR-055: Dialética Adversarial Real & Anti-Auto-Certificação (`IMP-0060`)
 
-- **Status**: Proposto (aguardando aprovação do Gate 1)
+- **Status**: Aceito (Gate 1 aprovado em 2026-12-09)
 - **Data**: 2026-12-09
 - **Ticket / Melhoria**: `IMP-0060` (Sprint 2 de `PLAN-ANTI-THEATER-SPRINTS.md`)
 - **Autores**: Corp-Pipeline Master Orchestrator

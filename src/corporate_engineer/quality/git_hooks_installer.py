@@ -1,7 +1,8 @@
 """
-Git Hooks Installer (IMP-0025).
-Installs pre-commit and pre-push hooks in .git/hooks/ to enforce zero secret leaks,
-linter conformity, and pre-flight quality verification before any git commit or push.
+Git Hooks Installer (IMP-0025 / IMP-0065).
+Installs pre-commit, commit-msg and pre-push hooks in .git/hooks/ to enforce branch
+discipline, Conventional Commits, zero secret leaks, linter conformity, and pre-flight
+quality verification before any git commit or push.
 """
 
 from __future__ import annotations
@@ -12,11 +13,10 @@ from pathlib import Path
 
 PRE_COMMIT_SCRIPT = """#!/usr/bin/env sh
 # Corp-Pipeline Git Hook: pre-commit
-# Enforces Zero-Secret Guard, Ruff Linting and Surgical Quality Checks
+# Enforces branch discipline, Zero-Secret Guard, Ruff Linting and Surgical Quality Checks
 # Windows: force UTF-8 so emoji/status output never fails under cp1252 consoles.
 export PYTHONIOENCODING=utf-8
 
-echo "🔒 [CORP-PIPELINE PRE-COMMIT] Running Zero-Secret Scanner..."
 if [ -f ".venv/Scripts/python" ]; then
     PYTHON_CMD=".venv/Scripts/python"
 elif [ -f ".venv/bin/python" ]; then
@@ -25,6 +25,14 @@ else
     PYTHON_CMD="python"
 fi
 
+echo "🌿 [CORP-PIPELINE PRE-COMMIT] Enforcing branch contract (IMP-0065)..."
+$PYTHON_CMD -m corporate_engineer.cli audit --contracts --contracts-scope commit --path .
+if [ $? -ne 0 ]; then
+    echo "❌ [PRE-COMMIT REJECTED] Branch contract failed! Never commit directly to main."
+    exit 1
+fi
+
+echo "🔒 [CORP-PIPELINE PRE-COMMIT] Running Zero-Secret Scanner..."
 $PYTHON_CMD .agents/skills/corp-pipeline/scripts/secret_scanner.py .
 if [ $? -ne 0 ]; then
     echo "❌ [PRE-COMMIT REJECTED] Secret scanner detected credentials! Commit aborted."
@@ -47,6 +55,29 @@ if [ $? -ne 0 ]; then
 fi
 
 echo "✅ [CORP-PIPELINE PRE-COMMIT] All local checks passed."
+exit 0
+"""
+
+COMMIT_MSG_SCRIPT = """#!/usr/bin/env sh
+# Corp-Pipeline Git Hook: commit-msg
+# Enforces Conventional Commits (IMP-0065 / ADR-058).
+export PYTHONIOENCODING=utf-8
+MESSAGE_FILE="$1"
+
+if [ -f ".venv/Scripts/python" ]; then
+    PYTHON_CMD=".venv/Scripts/python"
+elif [ -f ".venv/bin/python" ]; then
+    PYTHON_CMD=".venv/bin/python"
+else
+    PYTHON_CMD="python"
+fi
+
+MESSAGE=$(head -n 1 "$MESSAGE_FILE")
+$PYTHON_CMD -m corporate_engineer.cli audit --contracts --contracts-scope message --contracts-message "$MESSAGE" --path .
+if [ $? -ne 0 ]; then
+    echo "❌ [COMMIT-MSG REJECTED] Use Conventional Commits: feat|fix|refactor|perf|test|docs|chore(scope): description."
+    exit 1
+fi
 exit 0
 """
 
@@ -90,13 +121,15 @@ def install_git_hooks(workspace_root: Path | str | None = None) -> bool:
 
     pre_commit_path = hooks_dir / "pre-commit"
     pre_push_path = hooks_dir / "pre-push"
+    commit_msg_path = hooks_dir / "commit-msg"
 
     pre_commit_path.write_text(PRE_COMMIT_SCRIPT, encoding="utf-8")
     pre_push_path.write_text(PRE_PUSH_SCRIPT, encoding="utf-8")
+    commit_msg_path.write_text(COMMIT_MSG_SCRIPT, encoding="utf-8")
 
     # Tornar executável em sistemas unix-like se aplicável
     try:
-        for p in (pre_commit_path, pre_push_path):
+        for p in (pre_commit_path, pre_push_path, commit_msg_path):
             current_mode = os.stat(p).st_mode
             os.chmod(p, current_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     except OSError:

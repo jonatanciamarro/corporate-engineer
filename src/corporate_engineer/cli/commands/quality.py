@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from corporate_engineer.quality.contract_enforcer import ContractEnforcer
 from corporate_engineer.quality.gate import (
     DEFAULT_FULL_SUITE_TIMEOUT_SECONDS,
     QualityGateRunner,
@@ -47,6 +48,22 @@ def register_audit_parser(subparsers: Any) -> argparse.ArgumentParser:
         "--phases",
         action="store_true",
         help="Run the executable phase-order contract audit (IMP-0064)",
+    )
+    audit_parser.add_argument(
+        "--contracts",
+        action="store_true",
+        help="Run executable governance contracts (branch, commit, PR doc, state, ADR, registries) (IMP-0065)",
+    )
+    audit_parser.add_argument(
+        "--contracts-scope",
+        choices=["all", "commit", "message", "push", "stop", "docs"],
+        default="all",
+        help="Which contract scope to enforce (default: all)",
+    )
+    audit_parser.add_argument(
+        "--contracts-message",
+        default=None,
+        help="Commit message to validate for the conventional-commit contract",
     )
     audit_parser.add_argument(
         "--mutation",
@@ -253,6 +270,15 @@ def handle_audit(args: argparse.Namespace) -> int:
         if not phase_report.passed:
             strict_passed = False
 
+    contract_report = None
+    if getattr(args, "contracts", False):
+        contract_report = ContractEnforcer(workspace_root=target).audit(
+            scope=getattr(args, "contracts_scope", "all"),
+            commit_message=getattr(args, "contracts_message", None),
+        )
+        if not contract_report.passed:
+            strict_passed = False
+
     overall_passed = bool(secret_res["passed"] and strict_passed)
 
     if args.format == "json":
@@ -265,6 +291,7 @@ def handle_audit(args: argparse.Namespace) -> int:
             "wiring_audit": wiring_res,
             "reality_audit": reality_report.model_dump() if reality_report else None,
             "phase_contract": phase_report.model_dump() if phase_report else None,
+            "contract_audit": contract_report.model_dump() if contract_report else None,
             "mutation_report": mutation_report.model_dump() if mutation_report else None,
         }
         print(json.dumps(payload, indent=2))
@@ -298,10 +325,21 @@ def handle_audit(args: argparse.Namespace) -> int:
                 print("✅ Phase Contract PASS: ordem das fases e pré-condições dos Gates íntegras.")
             else:
                 print("❌ Phase Contract FAIL: violações detectadas:")
-                for violation in phase_report.violations:
+                for phase_violation in phase_report.violations:
                     print(
-                        f" - [{violation.rule_id}] {violation.phase}: esperado "
-                        f"{violation.expected} | observado {violation.observed}"
+                        f" - [{phase_violation.rule_id}] {phase_violation.phase}: esperado "
+                        f"{phase_violation.expected} | observado {phase_violation.observed}"
+                    )
+
+        if contract_report:
+            if contract_report.passed:
+                print("✅ Contract Audit PASS: contratos de governança íntegros.")
+            else:
+                print("❌ Contract Audit FAIL: violações detectadas:")
+                for contract_violation in contract_report.violations:
+                    print(
+                        f" - [{contract_violation.severity.value}] "
+                        f"{contract_violation.contract_id}: {contract_violation.detail}"
                     )
 
         if mutation_report:

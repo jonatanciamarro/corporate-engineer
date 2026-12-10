@@ -19,8 +19,10 @@ from corporate_engineer.models import (
     DialecticalLoopResult,
     GateAdvisoryReport,
     GateHumanDecision,
+    HardeningProbe,
     HumanGateAction,
     NodeExecutionResult,
+    ProbeOutcome,
     RedTeamAttackReport,
     RedTeamVerdictStatus,
     RevisedPromptSpec,
@@ -603,6 +605,11 @@ class AutonomousEngineeringGraph:
         return self.state
 
     @staticmethod
+    def _probes_all_green(probes: list[HardeningProbe]) -> bool:
+        """True when every executable probe proved the mitigation (vacuous when empty)."""
+        return all(probe.outcome == ProbeOutcome.GREEN for probe in probes)
+
+    @staticmethod
     def _resolve_audit_outcome(
         audit_passed: bool, attempts: int, max_attempts: int = 3
     ) -> tuple[str, RunExecutionStatus | None]:
@@ -952,6 +959,25 @@ class AutonomousEngineeringGraph:
                         details=details,
                     )
 
+                    probes_ok = True
+                    probes: list[HardeningProbe] = [
+                        hardening.probe
+                        for hardening in (
+                            dialectical_res.transcendence.hardenings
+                            if dialectical_res.transcendence
+                            else []
+                        )
+                        if hardening.probe is not None
+                    ]
+                    if probes:
+                        if not is_simulated:
+                            from corporate_engineer.orchestrator.adversarial import ProbeRunner
+
+                            probes = ProbeRunner(self.workspace_path).run_many(probes)
+                            if any(probe.probe_target for probe in probes):
+                                probes_ok = self._probes_all_green(probes)
+                        details["hardening_probes"] = [probe.model_dump() for probe in probes]
+
                     cp3 = self.save_checkpoint()
                     checkpoints_created.append(cp3.name)
 
@@ -979,6 +1005,12 @@ class AutonomousEngineeringGraph:
                     details["semantic_evaluation"] = eval_report.model_dump()
                     if strict_audit and not eval_report.passed_gate:
                         audit_passed = False
+
+                    if not probes_ok:
+                        audit_passed = False
+                        warnings.append(
+                            "Executable hardening probes are not GREEN; AUDIT failed (IMP-0066)."
+                        )
 
                     self.step_audit(audit_passed)
                     details["phase_history"] = list(self.state.phase_history)

@@ -15,6 +15,7 @@ from corporate_engineer.orchestrator.adversarial import (
     AdversarialRedTeam,
     ArchitectureTranscender,
     ChaosMatrixExecutor,
+    ProbeRunner,
 )
 from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
 from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
@@ -55,6 +56,7 @@ __all__ = [
     "EnvironmentDoctor",
     "FrontierStaffAdvisorEngine",
     "ProactiveAnticipator",
+    "ProbeRunner",
     "QualityGateRunner",
     "RealityAuditEngine",
     "RepoDatasetExtractor",

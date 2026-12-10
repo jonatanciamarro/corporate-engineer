@@ -108,7 +108,10 @@ def test_adversarial_re_verification_and_chaos_matrix(vulnerable_plan_text: str)
     re_attack = red_team.re_verify(transcendence_plan)
     # IMP-0060 / ADR-055: a template-only proposal without independent evidence blocks.
     assert re_attack.is_blocked is True
-    assert any("evidência independente" in vuln.description for vuln in re_attack.vulnerabilities)
+    assert any(
+        ("evidência independente" in vuln.description or "probe" in vuln.description)
+        for vuln in re_attack.vulnerabilities
+    )
 
     chaos_tests: list[ChaosTestCase] = red_team.generate_chaos_matrix(transcendence_plan)
     assert len(chaos_tests) > 0

@@ -170,6 +170,7 @@ _TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
                 "risk_level": {"type": "string", "default": "MEDIUM"},
                 "force_attack": {"type": "boolean", "default": False},
                 "execute_chaos": {"type": "boolean", "default": False},
+                "target_files": {"type": "array", "items": {"type": "string"}},
             },
             "required": ["plan_text"],
         },
@@ -912,6 +913,10 @@ class CorporateEngineerMCPServer:
         risk_level = str(args.get("risk_level", "MEDIUM")).strip().upper() or "MEDIUM"
         force_attack = bool(args.get("force_attack", False))
         execute_chaos = bool(args.get("execute_chaos", False))
+        raw_targets = args.get("target_files")
+        target_files = (
+            [str(item) for item in raw_targets] if isinstance(raw_targets, list) else None
+        )
 
         coordinator = AdversarialLoopCoordinator()
         result = coordinator.run_dialectical_loop(
@@ -919,6 +924,7 @@ class CorporateEngineerMCPServer:
             plan_text=raw_plan.strip(),
             risk_level=risk_level,
             force_attack=force_attack,
+            target_files=target_files,
         )
         payload = result.model_dump()
         if execute_chaos:

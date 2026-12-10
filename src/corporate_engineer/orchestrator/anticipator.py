@@ -176,10 +176,6 @@ class ProactiveAnticipator:
             except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
                 logger.debug("Selective System-One risk check fell back to LOW: %s", exc)
 
-        # Contexto degradado (doctor) eleva o piso de risco: nunca tratar ambiente doente como LOW.
-        if doctor_report.overall_status == "DEGRADED" and risk_level == "LOW":
-            risk_level = "MEDIUM"
-
         # 4. Síntese dos Passos
         target_impl_files = spec.affected_modules
         if not target_impl_files:

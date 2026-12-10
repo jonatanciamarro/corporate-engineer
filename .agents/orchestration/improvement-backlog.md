@@ -1052,7 +1052,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0067: Swarm Ativo nos Gates (proposta)
 - **Categoria**: `ORCHESTRATION` | `CAPABILITY` | `RELIABILITY`
-- **Status**: `PROPOSED` (origem: observação do usuário em 2026-12-10)
+- **Status**: `IMPLEMENTED` (Ref: `ADR-060`, `PLAN-IMP-0067-swarm-active-gates-ecc.md`, branch `feat/IMP-0067-swarm-active-gates-ecc`; Pre-Flight 2026-12-10: full 761 PASS, Ruff 0, Mypy 0, `audit --wiring --strict` PASS)
 - **Problema / Limitação Atual**: o `SwarmCoordinator` só é instanciado pela CLI `swarm` e pela tool MCP `swarm_consensus`; nunca participa do pipeline principal, então o usuário jamais o vê ativo.
 - **Solução Proposta**: nos Gates 1/2, executar fan-out multi-perspectiva (architect, security-reviewer, tdd-guide) com `role_executor` real, anexando o consenso ao advisory do Gate; papel `SKIPPED` nunca aprova. Expor no relatório de execução.
 - **Componentes Afetados**: `src/corporate_engineer/orchestrator/graph.py`, `src/corporate_engineer/orchestrator/swarm.py`, `src/corporate_engineer/models.py`, `tests/`.

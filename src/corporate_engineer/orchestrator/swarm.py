@@ -30,6 +30,7 @@ from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
 from corporate_engineer.quality.wiring_auditor import CapabilityWiringAuditor
 from corporate_engineer.rag.cached_ast_indexer import CachedASTCodebaseIndexer
 from corporate_engineer.system_one.router import SystemOneRouter
+from corporate_engineer.system_one.skill_router import SystemOneSkillRouter
 
 logger = logging.getLogger(__name__)
 
@@ -81,32 +82,7 @@ class SwarmCoordinator:
         self.role_executor: RoleExecutor | None = role_executor
         self.hub: MCPEnterpriseHub = hub or MCPEnterpriseHub(workspace_root=self.workspace_path)
         self._lock: threading.RLock = threading.RLock()
-
-    @classmethod
-    def with_inprocess_catalog(
-        cls,
-        workspace_path: str | Path = ".",
-        router: SystemOneRouter | None = None,
-        role_executor: RoleExecutor | None = None,
-    ) -> SwarmCoordinator:
-        """Build a coordinator whose hub is bridged to the real MCP server catalog.
-
-        Explicit on purpose: auto-invoking every catalog tool with generic swarm
-        arguments turns legitimate roles into failures (observed in TDD), so the
-        bridge is opt-in instead of a silent default.
-        """
-        coordinator = cls(workspace_path=workspace_path, router=router, role_executor=role_executor)
-        coordinator.bootstrap_inprocess_catalog()
-        return coordinator
-
-    def bootstrap_inprocess_catalog(self, server_name: str = "corporate-engineer") -> int:
-        """Connect the CorporateEngineerMCPServer catalog to this swarm's hub."""
-        from corporate_engineer.mcp.server import CorporateEngineerMCPServer
-
-        server = CorporateEngineerMCPServer(
-            workspace_root=self.workspace_path, allow_mutations=False
-        )
-        return self.hub.register_inprocess_server(server_name, server)
+        self._skill_router: Any | None = None
 
     def _resolve_prompt_scope(self, prompt: str) -> tuple[list[Path], bool]:
         """Resolve path-like tokens from the prompt, confined to the workspace.
@@ -143,6 +119,76 @@ class SwarmCoordinator:
             return [self.workspace_path], False
         return scopes, True
 
+    def _load_role_contract(self, role: str) -> str:
+        """Load the ECC agent definition for a role, confined to the workspace."""
+        candidate = (self.workspace_path / ".agents" / "agents" / f"{role}.md").resolve()
+        try:
+            candidate.relative_to(self.workspace_path)
+        except ValueError:
+            return self._fallback_contract(role, "outside-workspace")
+        if candidate.is_file():
+            text = candidate.read_text(encoding="utf-8", errors="ignore").strip()
+            return f"{text}\n\n[CONTRACT_SOURCE:ecc:{candidate.name}]"
+        return self._fallback_contract(role, "agent-file-missing")
+
+    def _fallback_contract(self, role: str, reason: str) -> str:
+        specialization = self.ROLE_SPECIALIZATIONS.get(role, "")
+        return (
+            f"{specialization}\n\n[CONTRACT_SOURCE:fallback:ROLE_SPECIALIZATIONS ({reason})]"
+        ).strip()
+
+    def _route_skills(self, prompt: str, limit: int = 2) -> tuple[list[str], str, str]:
+        """Route ECC skills (DAILY + LIBRARY) for a prompt; never raises."""
+        try:
+            if self._skill_router is None:
+                self._skill_router = SystemOneSkillRouter(workspace_root=self.workspace_path)
+            report = self._skill_router.route_top_k(prompt, k=limit)
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("Skill routing degraded: %s", exc)
+            return [], "", f"[SKILL_ROUTER:unavailable ({type(exc).__name__})]"
+
+        candidates = list(report.candidates[:limit])
+        names = [candidate.name for candidate in candidates]
+        excerpts = "\n".join(
+            f"[SKILL:{candidate.name}]\n{self._skill_excerpt(candidate.path)}"
+            for candidate in candidates
+        )
+        return names, excerpts, ""
+
+    def _skill_excerpt(self, path: str, limit: int = 400) -> str:
+        """Read a bounded SKILL.md excerpt, confined to the workspace."""
+        if not path:
+            return ""
+        skill_md = (self.workspace_path / path / "SKILL.md").resolve()
+        try:
+            skill_md.relative_to(self.workspace_path)
+            text = skill_md.read_text(encoding="utf-8", errors="ignore")
+        except (ValueError, OSError):
+            return ""
+        if text.startswith("---"):
+            parts = text.split("---", 2)
+            text = parts[2] if len(parts) == 3 else text
+        return " ".join(text.split())[:limit]
+
+    @staticmethod
+    def _augment_contract(contract: str, excerpts: str, note: str) -> str:
+        return "\n\n".join(part for part in (contract, note, excerpts) if part)
+
+    def default_gate_executor(self) -> RoleExecutor:
+        """Deterministic Gate executor consuming the agent contract and routed skills."""
+
+        def _executor(member: SwarmMember, prompt: str, tool_records: list[dict[str, Any]]) -> str:
+            output, ok, err = self._execute_deterministic_role(member, prompt, tool_records)
+            contract_head = " ".join(member.role_contract.splitlines()[:2]).strip()
+            skills = ", ".join(member.selected_skills) or "none"
+            status = "OK" if ok else f"FAIL({err})"
+            return (
+                f"[{member.role}] contract={contract_head[:160]!r} skills=[{skills}] "
+                f"analysis={output} status={status}"
+            )
+
+        return _executor
+
     def create_swarm(
         self,
         name: str = "default-swarm",
@@ -176,12 +222,19 @@ class SwarmCoordinator:
                     ):
                         allowed_tools.append(t.namespaced_name)
 
+            task_prompt = f"Atuação especializada como {role} no enxame '{name}'"
+            skills, excerpts, skill_note = self._route_skills(
+                f"{role} {self.ROLE_SPECIALIZATIONS.get(role, '')}"
+            )
+            contract = self._augment_contract(self._load_role_contract(role), excerpts, skill_note)
             member = SwarmMember(
                 agent_id=agent_id,
                 role=role,
-                task_prompt=f"Atuação especializada como {role} no enxame '{name}'",
+                task_prompt=task_prompt,
                 allowed_tools=allowed_tools,
                 status="IDLE",
+                role_contract=contract,
+                selected_skills=skills,
             )
             members.append(member)
 
@@ -430,6 +483,7 @@ class SwarmCoordinator:
                 tools_called=tools_called,
                 error=error_msg,
                 execution_kind=execution_kind,
+                selected_skills=list(member.selected_skills),
             )
         except Exception:
             with self._lock:
@@ -461,12 +515,16 @@ class SwarmCoordinator:
                 tools = [
                     t.namespaced_name for t in self.hub.prune_tools_for_prompt(prompt, max_tools=3)
                 ]
+            skills, excerpts, skill_note = self._route_skills(prompt)
+            contract = self._augment_contract(self._load_role_contract(role), excerpts, skill_note)
             member = SwarmMember(
                 agent_id=f"{role[:4]}-{idx + 1:02d}",
                 role=role,
                 task_prompt=prompt,
                 allowed_tools=tools,
                 status="IDLE",
+                role_contract=contract,
+                selected_skills=skills,
             )
             task_pairs.append((member, prompt))
 

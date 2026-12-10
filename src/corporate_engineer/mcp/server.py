@@ -60,6 +60,18 @@ MCP_SERVER_NAME = "corporate-engineer-mcp"
 MCP_SERVER_VERSION = "0.1.0"
 MCP_PROTOCOL_VERSION = "2024-11-05"
 
+# IMP-0067 / ADR-060: curated ECC workflows exposed as MCP prompts.
+_CURATED_WORKFLOW_PROMPTS: tuple[str, ...] = (
+    "pipeline",
+    "plan",
+    "review",
+    "python-review",
+    "test-coverage",
+    "feature-dev",
+    "sysinit",
+    "preflight",
+)
+
 # IMP-0052 / ADR-044: tool executions emit traceable spans (RLock-protected tracer).
 _SERVER_TRACER = AgentTracer(service_name="corp-pipeline-mcp")
 
@@ -624,7 +636,10 @@ class CorporateEngineerMCPServer:
         if method == "initialize":
             result_obj: dict[str, Any] = {
                 "protocolVersion": self.protocol_version,
-                "capabilities": {"tools": {"listChanged": False}},
+                "capabilities": {
+                    "tools": {"listChanged": False},
+                    "prompts": {"listChanged": False},
+                },
                 "serverInfo": {"name": self.server_name, "version": MCP_SERVER_VERSION},
             }
             return _success_response(req_id, result_obj)
@@ -641,7 +656,51 @@ class CorporateEngineerMCPServer:
             return _success_response(req_id, list_obj)
         if method == "tools/call":
             return self._handle_tools_call(req_id, params)
+        if method == "prompts/list":
+            return _success_response(req_id, {"prompts": self.list_prompts()})
+        if method == "prompts/get":
+            name = str(params.get("name", "")).strip()
+            raw_arguments = params.get("arguments")
+            arguments = raw_arguments if isinstance(raw_arguments, dict) else {}
+            try:
+                return _success_response(req_id, self.get_prompt(name, arguments))
+            except (ValueError, PermissionError, FileNotFoundError, OSError) as exc:
+                return _error_response(req_id, -32602, str(exc))
         return _error_response(req_id, -32601, f"Method not found: {method}")
+
+    def list_prompts(self) -> list[dict[str, Any]]:
+        """List curated ECC workflow prompts (IMP-0067 / ADR-060)."""
+        return [
+            {
+                "name": f"corp-{name}",
+                "description": f"ECC workflow '{name}' with project context.",
+                "arguments": [
+                    {
+                        "name": "task",
+                        "description": "Optional task/context appended to the workflow.",
+                        "required": False,
+                    }
+                ],
+            }
+            for name in _CURATED_WORKFLOW_PROMPTS
+        ]
+
+    def get_prompt(self, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Resolve one curated workflow prompt with confined file access."""
+        clean = name.removeprefix("corp-")
+        if clean not in _CURATED_WORKFLOW_PROMPTS:
+            raise ValueError(f"Prompt desconhecido: {name}")
+        target = self._resolve_safe_path(str(Path(".agents") / "workflows" / f"{clean}.md"))
+        if not target.is_file():
+            raise FileNotFoundError(f"Workflow não encontrado: {clean}")
+        text = target.read_text(encoding="utf-8", errors="ignore")
+        task = str((arguments or {}).get("task", "")).strip()
+        if task:
+            text = f"{text}\n\n## Tarefa\n{task}"
+        return {
+            "description": f"ECC workflow '{clean}' com contexto do projeto.",
+            "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+        }
 
     def _handle_tools_call(self, req_id: Any, params: dict[str, Any]) -> dict[str, Any]:
         """Validate tool call params and enforce read/mutation policy before execution."""

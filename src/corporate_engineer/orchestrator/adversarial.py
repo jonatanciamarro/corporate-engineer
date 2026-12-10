@@ -5,16 +5,23 @@ Dialectical architecture: Phase 1.5 Red Team Attack -> Phase 1.6 Transcendence -
 
 from __future__ import annotations
 
+import ast
 import logging
 import re
 import subprocess
+import sys
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from corporate_engineer.models import (
+    AdversarialEvidenceKind,
     AdversarialVerdict,
+    ChaosExecutionResult,
+    ChaosExecutionStatus,
+    ChaosProbeKind,
     ChaosTestCase,
     DialecticalLoopResult,
     RedTeamAttackReport,
@@ -25,6 +32,7 @@ from corporate_engineer.models import (
     TranscendenceHardening,
     TranscendencePlan,
 )
+from corporate_engineer.telemetry.fallback import emit_fallback_event
 
 logger = logging.getLogger(__name__)
 
@@ -95,6 +103,49 @@ _THREAT_RULES: list[dict[str, Any]] = [
         "target_component": "models & data contracts",
     },
 ]
+
+# IMP-0060 / ADR-055: bilingual (PT/EN) threat vocabulary. The heuristic layer
+# must never depend on the natural language of the plan.
+_EN_THREAT_PATTERNS: dict[RedTeamThreatCategory, tuple[str, ...]] = {
+    RedTeamThreatCategory.CONCURRENCY: (
+        r"race\s+conditions?",
+        r"\bdeadlocks?\b",
+        r"without\s+(?:a\s+)?lock",
+        r"no\s+locking",
+        r"unsynchroni[sz]ed",
+        r"shared\s+mutable\s+state",
+    ),
+    RedTeamThreatCategory.FAULT_TOLERANCE: (
+        r"single\s+point\s+of\s+failure",
+        r"\bspof\b",
+        r"no\s+(?:fallback|rollback)",
+        r"without\s+(?:a\s+)?(?:fallback|rollback)",
+    ),
+    RedTeamThreatCategory.PRIVILEGE_MCP: (
+        r"root\s+privileges?",
+        r"(?:no|without\s+(?:a\s+)?)circuit\s+breaker",
+        r"excessive\s+permissions?",
+        r"exposed\s+(?:credentials?|tokens?)",
+    ),
+    RedTeamThreatCategory.NETWORK_TIMEOUTS: (
+        r"without\s+(?:a\s+)?timeout",
+        r"no\s+timeouts?",
+        r"missing\s+timeout",
+        r"swallow(?:ing|ed)?\s+(?:errors?|exceptions?)",
+    ),
+    RedTeamThreatCategory.DATA_INTEGRITY: (
+        r"mutable\s+(?:dicts?|dictionaries|state)",
+        r"(?:without|no)\s+(?:schema\s+)?validation",
+        r"in-?place\s+mutation",
+        r"untyped\s+dict",
+    ),
+}
+
+
+def _patterns_for(rule: dict[str, Any]) -> tuple[str, ...]:
+    """All heuristic patterns (PT + EN) for one threat rule."""
+    return tuple(rule["patterns"]) + _EN_THREAT_PATTERNS.get(rule["category"], ())
+
 
 # Transcendence strategy dictionary mapping threat categories to structural invariants
 _TRANSCENDENCE_STRATEGIES: dict[RedTeamThreatCategory, dict[str, str]] = {
@@ -308,7 +359,7 @@ def _infer_category_from_text(text: str) -> RedTeamThreatCategory | None:
     text_lower = text.lower()
     for rule in _THREAT_RULES:
         if rule["title"].lower() == text_lower.strip() or any(
-            re.search(pattern, text_lower) for pattern in rule["patterns"]
+            re.search(pattern, text_lower) for pattern in _patterns_for(rule)
         ):
             cat = rule["category"]
             return cat if isinstance(cat, RedTeamThreatCategory) else None
@@ -318,10 +369,159 @@ def _infer_category_from_text(text: str) -> RedTeamThreatCategory | None:
     return None
 
 
+_CODE_BLOCK_RE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class _ASTFinding:
+    """Structural finding extracted from a code block embedded in the plan."""
+
+    category: RedTeamThreatCategory
+    detail: str
+
+
+def _extract_code_blocks(plan_text: str) -> list[str]:
+    """Return fenced code blocks (python or unlabelled) from the plan text."""
+    return [match.group(1) for match in _CODE_BLOCK_RE.finditer(plan_text)]
+
+
+def _dotted_name(node: ast.AST) -> str:
+    """Resolve ``a.b.c`` call targets into a dotted string."""
+    parts: list[str] = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    if isinstance(node, ast.Name):
+        parts.append(node.id)
+    return ".".join(reversed(parts))
+
+
+def _has_kwarg(call: ast.Call, name: str) -> bool:
+    return any(keyword.arg == name for keyword in call.keywords)
+
+
+def _kwarg_is_true(call: ast.Call, name: str) -> bool:
+    return any(
+        keyword.arg == name
+        and isinstance(keyword.value, ast.Constant)
+        and keyword.value.value is True
+        for keyword in call.keywords
+    )
+
+
+def _analyze_plan_ast(plan_text: str) -> list[_ASTFinding]:
+    """Parse embedded code and flag structural risks that words alone cannot prove.
+
+    Invalid Python is skipped honestly (no crash, no invented finding).
+    """
+    findings: list[_ASTFinding] = []
+    for block in _extract_code_blocks(plan_text):
+        try:
+            tree = ast.parse(block)
+        except SyntaxError:
+            continue
+
+        lock_names = {"Lock", "RLock", "Semaphore", "BoundedSemaphore"}
+        names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+        attrs = {node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute)}
+        has_lock = bool(names & lock_names) or bool(attrs & lock_names)
+
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                dotted = _dotted_name(node.func)
+                short = dotted.rsplit(".", 1)[-1]
+                line = getattr(node, "lineno", 0)
+                if (
+                    dotted in {"threading.Thread", "Thread", "ThreadPoolExecutor"}
+                    or short in {"Thread", "ThreadPoolExecutor"}
+                ) and not has_lock:
+                    findings.append(
+                        _ASTFinding(
+                            RedTeamThreatCategory.CONCURRENCY,
+                            f"AST:CONCURRENCY:{dotted or short} sem Lock no bloco (linha {line})",
+                        )
+                    )
+                if dotted.startswith("subprocess.") and short in {
+                    "run",
+                    "call",
+                    "check_call",
+                    "check_output",
+                    "Popen",
+                }:
+                    if not _has_kwarg(node, "timeout"):
+                        findings.append(
+                            _ASTFinding(
+                                RedTeamThreatCategory.NETWORK_TIMEOUTS,
+                                f"AST:NETWORK_TIMEOUTS:{dotted} sem timeout (linha {line})",
+                            )
+                        )
+                    if _kwarg_is_true(node, "shell"):
+                        findings.append(
+                            _ASTFinding(
+                                RedTeamThreatCategory.PRIVILEGE_MCP,
+                                f"AST:PRIVILEGE_MCP:{dotted} com shell=True (linha {line})",
+                            )
+                        )
+                if dotted.startswith(("requests.", "httpx.")) and not _has_kwarg(node, "timeout"):
+                    findings.append(
+                        _ASTFinding(
+                            RedTeamThreatCategory.NETWORK_TIMEOUTS,
+                            f"AST:NETWORK_TIMEOUTS:{dotted} sem timeout (linha {line})",
+                        )
+                    )
+                if dotted in {"eval", "exec", "os.system"}:
+                    findings.append(
+                        _ASTFinding(
+                            RedTeamThreatCategory.PRIVILEGE_MCP,
+                            f"AST:PRIVILEGE_MCP:{dotted} executa entrada não confiável (linha {line})",
+                        )
+                    )
+                if dotted in {"pickle.load", "pickle.loads"} or dotted == "yaml.load":
+                    findings.append(
+                        _ASTFinding(
+                            RedTeamThreatCategory.DATA_INTEGRITY,
+                            f"AST:DATA_INTEGRITY:{dotted} desserializa payload não confiável (linha {line})",
+                        )
+                    )
+            elif isinstance(node, ast.ExceptHandler):
+                silent = all(isinstance(stmt, ast.Pass) for stmt in node.body) or any(
+                    isinstance(stmt, ast.Return) and stmt.value is None for stmt in node.body
+                )
+                broad = node.type is None or (
+                    isinstance(node.type, ast.Name)
+                    and node.type.id in {"Exception", "BaseException"}
+                )
+                if broad and silent:
+                    findings.append(
+                        _ASTFinding(
+                            RedTeamThreatCategory.FAULT_TOLERANCE,
+                            f"AST:FAULT_TOLERANCE: except silencioso (linha {node.lineno})",
+                        )
+                    )
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                defaults = list(node.args.defaults) + [
+                    default for default in node.args.kw_defaults if default is not None
+                ]
+                for default in defaults:
+                    if isinstance(default, (ast.List, ast.Dict, ast.Set)):
+                        findings.append(
+                            _ASTFinding(
+                                RedTeamThreatCategory.DATA_INTEGRITY,
+                                f"AST:DATA_INTEGRITY: default mutável em {node.name} (linha {default.lineno})",
+                            )
+                        )
+
+    unique: dict[tuple[str, str], _ASTFinding] = {}
+    for finding in findings:
+        unique[(finding.category.value, finding.detail)] = finding
+    return list(unique.values())
+
+
 def _validate_hardening(
     hardening: TranscendenceHardening,
     valid_invariants: list[str],
     expected_category: RedTeamThreatCategory | None = None,
+    independent_evidence: dict[RedTeamThreatCategory, list[str]] | None = None,
 ) -> list[str]:
     """Audit a single TranscendenceHardening for substance, invariants, and category controls."""
     checks = (
@@ -337,9 +537,22 @@ def _validate_hardening(
 
     cat = expected_category or _infer_category_from_text(hardening.original_weakness)
     if cat is not None:
-        combined = f"{hardening.transcendence_strategy} {hardening.formal_invariant} {hardening.resilience_mechanism}"
-        if not _has_mitigation_signal(combined, cat):
-            reasons.append(f"controles arquiteturais insuficientes para categoria {cat.value}")
+        if hardening.template_generated:
+            # IMP-0060 / ADR-055: a template proposal cannot certify itself using the
+            # very vocabulary the oracle searches. Only independent evidence counts.
+            external = " ".join((independent_evidence or {}).get(cat, []))
+            if not external:
+                reasons.append(
+                    f"hardening gerado por template sem evidência independente para {cat.value}"
+                )
+            elif not _has_mitigation_signal(external, cat):
+                reasons.append(
+                    f"evidência independente não comprova controle para categoria {cat.value}"
+                )
+        else:
+            combined = f"{hardening.transcendence_strategy} {hardening.formal_invariant} {hardening.resilience_mechanism}"
+            if not _has_mitigation_signal(combined, cat):
+                reasons.append(f"controles arquiteturais insuficientes para categoria {cat.value}")
     return reasons
 
 
@@ -354,18 +567,39 @@ class AdversarialRedTeam:
     # Defaults at class level keep subclasses that bypass __init__() (test doubles,
     # injected collaborators) working without the Wave 2 semantic-judge attributes.
     router: Any | None = None
-    enable_semantic_judge: bool = False
+    enable_semantic_judge: bool = True
     judge_engine: Any | None = None
 
     def __init__(
         self,
         router: Any | None = None,
-        enable_semantic_judge: bool = False,
+        enable_semantic_judge: bool | None = None,
         judge_engine: Any | None = None,
     ) -> None:
         self.router = router
-        self.enable_semantic_judge = enable_semantic_judge
         self.judge_engine = judge_engine
+        # IMP-0060 / ADR-055: the judge is on by default; absence of an engine is
+        # an explicit, observable fallback instead of a silent heuristic-only run.
+        self.enable_semantic_judge = (
+            True if enable_semantic_judge is None else enable_semantic_judge
+        )
+        self._lock = threading.RLock()
+        self._judge_fallback_emitted = False
+
+    _fallback_lock: threading.RLock = threading.RLock()
+
+    def _emit_judge_fallback(self, reason: str) -> None:
+        """Emit at most one structured fallback event per engine instance."""
+        with self._fallback_lock:
+            if getattr(self, "_judge_fallback_emitted", False):
+                return
+            self._judge_fallback_emitted = True
+        emit_fallback_event(
+            component="adversarial.semantic_judge",
+            primary="onnx-nli",
+            fallback="heuristic-pattern-matcher",
+            reason=reason,
+        )
 
     @staticmethod
     def _rule_for_category(category: RedTeamThreatCategory) -> dict[str, Any] | None:
@@ -395,17 +629,23 @@ class AdversarialRedTeam:
             except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
                 logger.debug("Independent judge fallback to VULNERABLE: %s", exc)
             return "VULNERABLE", sources
-        if self.enable_semantic_judge and self.router is not None:
-            try:
-                judge = self.router.judge_red_team_finding(
-                    plan_text=plan_text,
-                    category=rule["category"].value,
-                    title=rule["title"],
+        if self.enable_semantic_judge:
+            if self.router is not None:
+                try:
+                    judge = self.router.judge_red_team_finding(
+                        plan_text=plan_text,
+                        category=rule["category"].value,
+                        title=rule["title"],
+                    )
+                    if not judge.decision:
+                        return "MITIGATED", [f"router_judge={judge.engine_name}"]
+                except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
+                    logger.debug("Semantic Red Team judge fallback: %s", exc)
+                    self._emit_judge_fallback(f"judge error: {exc}")
+            else:
+                self._emit_judge_fallback(
+                    "semantic judge enabled by default but no router/judge_engine was injected"
                 )
-                if not judge.decision:
-                    return "MITIGATED", [f"router_judge={judge.engine_name}"]
-            except (RuntimeError, ValueError, TypeError, OSError, AttributeError) as exc:
-                logger.debug("Semantic Red Team judge fallback: %s", exc)
         return "VULNERABLE", sources
 
     def attack(
@@ -422,11 +662,35 @@ class AdversarialRedTeam:
         axes_report: dict[str, str] = {}
         axes_unknown: list[str] = []
         evidence_sources: list[str] = []
+        ast_findings = _analyze_plan_ast(plan_text)
+        ast_by_category: dict[RedTeamThreatCategory, list[str]] = {}
+        for finding in ast_findings:
+            ast_by_category.setdefault(finding.category, []).append(finding.detail)
 
         for category in RedTeamThreatCategory:
             rule = self._rule_for_category(category)
+            ast_hits = ast_by_category.get(category, [])
+            if ast_hits and rule is not None:
+                # Structural evidence is a hard oracle: never downgraded by an NLI judge.
+                vulnerabilities.append(
+                    RedTeamVulnerability(
+                        id=f"VULN-{len(vulnerabilities) + 1:03d}",
+                        category=rule["category"],
+                        severity=rule["severity"],
+                        title=rule["title"],
+                        description="; ".join(ast_hits),
+                        attack_vector=rule["attack_vector"],
+                        target_component=rule["target_component"],
+                        evidence_kind=AdversarialEvidenceKind.AST_STRUCTURAL,
+                        evidence_detail="; ".join(ast_hits),
+                    )
+                )
+                evidence_sources.append(f"{category.value}: AST structural evidence")
+                axes_report[category.value] = "VULNERABLE"
+                continue
+
             matched = rule is not None and any(
-                re.search(pattern, combined_text) for pattern in rule["patterns"]
+                re.search(pattern, combined_text) for pattern in _patterns_for(rule)
             )
             if matched and rule is not None:
                 verdict, judge_sources = self._judge_axis(plan_text, rule, combined_text)
@@ -459,7 +723,10 @@ class AdversarialRedTeam:
         is_blocked = _is_blocking_severity(highest)
         definitive = sum(1 for verdict in axes_report.values() if verdict != "UNKNOWN")
         mode_tag = (
-            "hybrid-fast-guard+nli" if self.enable_semantic_judge else "heuristic-pattern-matcher"
+            "hybrid-fast-guard+nli"
+            if self.judge_engine is not None
+            or (self.enable_semantic_judge and self.router is not None)
+            else "heuristic-pattern-matcher"
         )
         judge_note = (
             f" Juízes/Evidências: {'; '.join(evidence_sources)}." if evidence_sources else ""
@@ -481,12 +748,14 @@ class AdversarialRedTeam:
             axes_report=axes_report,
             axes_unknown=axes_unknown,
             evidence_sources=evidence_sources,
+            ast_findings=[finding.detail for finding in ast_findings],
         )
 
     def re_verify(
         self,
         transcendence_plan: TranscendencePlan,
         attack_report: RedTeamAttackReport | None = None,
+        independent_evidence: dict[str, list[str]] | None = None,
     ) -> RedTeamAttackReport:
         """Execute Phase 1.7: Re-verify hardenings, invariants, residual risk, and architecture."""
         valid_invariants = [
@@ -495,11 +764,14 @@ class AdversarialRedTeam:
             if not _is_placeholder_or_empty(inv)
         ]
         ctx = _ReVerifyContext(valid_invariants=valid_invariants)
+        evidence_map = self._independent_evidence_map(attack_report, independent_evidence)
 
         self._check_residual_risk(transcendence_plan, ctx)
         if attack_report is not None:
-            self._audit_attack_coverage(attack_report, transcendence_plan.hardenings, ctx)
-        self._audit_remaining_hardenings(transcendence_plan.hardenings, ctx)
+            self._audit_attack_coverage(
+                attack_report, transcendence_plan.hardenings, ctx, evidence_map
+            )
+        self._audit_remaining_hardenings(transcendence_plan.hardenings, ctx, evidence_map)
         self._scan_architecture_threats(transcendence_plan.transcended_architecture, ctx)
 
         highest = _compute_highest_severity(ctx.residual_vulns)
@@ -523,6 +795,28 @@ class AdversarialRedTeam:
             axes_unknown=inherited_unknown,
             evidence_sources=inherited_sources,
         )
+
+    @staticmethod
+    def _independent_evidence_map(
+        attack_report: RedTeamAttackReport | None,
+        explicit: dict[str, list[str]] | None,
+    ) -> dict[RedTeamThreatCategory, list[str]]:
+        """Collect evidence that does not originate from the hardening proposal itself."""
+        evidence: dict[RedTeamThreatCategory, list[str]] = {}
+        if attack_report is not None:
+            for vuln in attack_report.vulnerabilities:
+                if (
+                    vuln.evidence_kind == AdversarialEvidenceKind.AST_STRUCTURAL
+                    and vuln.evidence_detail
+                ):
+                    evidence.setdefault(vuln.category, []).append(vuln.evidence_detail)
+        for raw_category, items in (explicit or {}).items():
+            try:
+                category = RedTeamThreatCategory(raw_category)
+            except ValueError:
+                continue
+            evidence.setdefault(category, []).extend(str(item) for item in items)
+        return evidence
 
     @staticmethod
     def _check_residual_risk(plan: TranscendencePlan, ctx: _ReVerifyContext) -> None:
@@ -553,6 +847,7 @@ class AdversarialRedTeam:
         attack_report: RedTeamAttackReport,
         hardenings: list[TranscendenceHardening],
         ctx: _ReVerifyContext,
+        evidence_map: dict[RedTeamThreatCategory, list[str]] | None = None,
     ) -> None:
         hardenings_by_id: dict[str, list[TranscendenceHardening]] = {}
         for hardening in hardenings:
@@ -566,19 +861,25 @@ class AdversarialRedTeam:
                     description=f"{vuln.description} (Sem TranscendenceHardening cobrindo '{vuln.id}')",
                 )
                 continue
-            cls._evaluate_matched_hardenings(vuln, matched, ctx)
+            cls._evaluate_matched_hardenings(vuln, matched, ctx, evidence_map)
 
     @staticmethod
     def _evaluate_matched_hardenings(
         vuln: RedTeamVulnerability,
         matched: list[TranscendenceHardening],
         ctx: _ReVerifyContext,
+        evidence_map: dict[RedTeamThreatCategory, list[str]] | None = None,
     ) -> None:
         failure_reasons: list[str] = []
         for hardening in matched:
             ctx.checked_hardening_ids.add(id(hardening))
             failure_reasons.extend(
-                _validate_hardening(hardening, ctx.valid_invariants, vuln.category)
+                _validate_hardening(
+                    hardening,
+                    ctx.valid_invariants,
+                    vuln.category,
+                    independent_evidence=evidence_map,
+                )
             )
         if not failure_reasons:
             ctx.mitigated_categories.add(vuln.category)
@@ -597,12 +898,17 @@ class AdversarialRedTeam:
 
     @classmethod
     def _audit_remaining_hardenings(
-        cls, hardenings: list[TranscendenceHardening], ctx: _ReVerifyContext
+        cls,
+        hardenings: list[TranscendenceHardening],
+        ctx: _ReVerifyContext,
+        evidence_map: dict[RedTeamThreatCategory, list[str]] | None = None,
     ) -> None:
         for hardening in hardenings:
             if id(hardening) in ctx.checked_hardening_ids:
                 continue
-            reasons = _validate_hardening(hardening, ctx.valid_invariants)
+            reasons = _validate_hardening(
+                hardening, ctx.valid_invariants, independent_evidence=evidence_map
+            )
             inferred_cat = _infer_category_from_text(hardening.original_weakness)
             if reasons:
                 ctx.residual_vulns.append(
@@ -617,16 +923,24 @@ class AdversarialRedTeam:
                     )
                 )
                 continue
-            cls._register_valid_hardening_signals(hardening, inferred_cat, ctx)
+            cls._register_valid_hardening_signals(hardening, inferred_cat, ctx, evidence_map)
 
     @staticmethod
     def _register_valid_hardening_signals(
         hardening: TranscendenceHardening,
         inferred_cat: RedTeamThreatCategory | None,
         ctx: _ReVerifyContext,
+        evidence_map: dict[RedTeamThreatCategory, list[str]] | None = None,
     ) -> None:
-        if inferred_cat is not None:
+        external = " ".join((evidence_map or {}).get(inferred_cat, [])) if inferred_cat else ""
+        if inferred_cat is not None and (not hardening.template_generated or external):
             ctx.mitigated_categories.add(inferred_cat)
+        if hardening.template_generated:
+            # A template proposal can only register mitigation backed by independent evidence.
+            for cat in RedTeamThreatCategory:
+                if external and _has_mitigation_signal(external, cat):
+                    ctx.mitigated_categories.add(cat)
+            return
         combined = f"{hardening.transcendence_strategy} {hardening.formal_invariant} {hardening.resilience_mechanism}"
         for cat in RedTeamThreatCategory:
             if _has_mitigation_signal(combined, cat):
@@ -647,9 +961,9 @@ class AdversarialRedTeam:
             if rule_cat in flagged:
                 continue
             patterns = (
-                [p for p in rule["patterns"] if p not in _BENIGN_TOPIC_PATTERNS]
+                [p for p in _patterns_for(rule) if p not in _BENIGN_TOPIC_PATTERNS]
                 if rule_cat in ctx.mitigated_categories
-                else rule["patterns"]
+                else _patterns_for(rule)
             )
             if any(re.search(pattern, arch_lower) for pattern in patterns):
                 ctx.residual_vulns.append(
@@ -749,6 +1063,7 @@ class ArchitectureTranscender:
                     transcendence_strategy=mapping["strategy"],
                     formal_invariant=mapping["invariant"],
                     resilience_mechanism=mapping["mechanism"],
+                    template_generated=True,
                 )
             )
             structural_invariants.append(mapping["invariant"])
@@ -778,10 +1093,11 @@ class ArchitectureTranscender:
         mechanisms = "; ".join(dict.fromkeys(h.resilience_mechanism for h in hardenings))
         strategies = "; ".join(dict.fromkeys(h.transcendence_strategy for h in hardenings))
         return (
-            f"Arquitetura Transcendida para {plan_id}:\n"
-            f"- Invariantes Formais Ativas: {len(dedup_invariants)}\n"
-            f"- Estratégias Aplicadas: {strategies}\n"
-            f"- Mecanismos de Resiliência: {mechanisms}"
+            f"Arquitetura Proposta para {plan_id}:\n"
+            f"- Invariantes Propostas: {len(dedup_invariants)}\n"
+            f"- Hardenings propostos: {len(hardenings)} (pendentes de evidência independente)\n"
+            f"- Estratégias: {strategies}\n"
+            f"- Mecanismos: {mechanisms}"
         )
 
 
@@ -804,6 +1120,7 @@ class AdversarialLoopCoordinator:
         risk_level: str = "MEDIUM",
         force_attack: bool = False,
         evidence: dict[str, str] | None = None,
+        independent_evidence: dict[str, list[str]] | None = None,
     ) -> DialecticalLoopResult:
         """Run the full 3-phase dialectical loop or evaluate fast-path bypass.
 
@@ -822,27 +1139,27 @@ class AdversarialLoopCoordinator:
             plan_id=plan_id, plan_text=plan_text, context=context, evidence=evidence
         )
         transcendence_plan, re_attack, iterations_completed = self._run_hardening_rounds(
-            plan_id, plan_text, attack_report
+            plan_id, plan_text, attack_report, independent_evidence
         )
 
         definitive_axes = sum(
             1 for verdict in re_attack.axes_report.values() if verdict != "UNKNOWN"
         )
         coverage_ratio = round(0.2 * definitive_axes, 2)
-        status = (
-            RedTeamVerdictStatus.VERIFIED
-            if not re_attack.is_blocked
-            else RedTeamVerdictStatus.HARDEN_REQUIRED
-        )
-        if status == RedTeamVerdictStatus.VERIFIED and coverage_ratio < 0.4:
-            # IMP-0054 / ADR-046: a VERIFIED seal over thin coverage is self-certification —
-            # keep the seal only alongside an explicit, machine-readable warning.
+        if definitive_axes == 0:
+            # IMP-0060 / ADR-055: zero definitive axes is zero evidence, never a seal.
+            status = RedTeamVerdictStatus.INSUFFICIENT_EVIDENCE
+        elif re_attack.is_blocked or coverage_ratio < 0.4:
+            status = RedTeamVerdictStatus.HARDEN_REQUIRED
+        else:
+            status = RedTeamVerdictStatus.VERIFIED
+        if status == RedTeamVerdictStatus.VERIFIED and coverage_ratio < 0.6:
             re_attack = re_attack.model_copy(
                 update={
                     "attack_narrative": (
                         f"{re_attack.attack_narrative} "
-                        "[SELF-CERTIFICATION RISK: cobertura de eixos "
-                        f"{definitive_axes}/5 — trate o selo como autocertificação do autor.]"
+                        "[LIMITED COVERAGE: cobertura de eixos "
+                        f"{definitive_axes}/5 — evidência parcial, revisar antes do merge.]"
                     )
                 }
             )
@@ -863,7 +1180,11 @@ class AdversarialLoopCoordinator:
         )
 
     def _run_hardening_rounds(
-        self, plan_id: str, plan_text: str, attack_report: RedTeamAttackReport
+        self,
+        plan_id: str,
+        plan_text: str,
+        attack_report: RedTeamAttackReport,
+        independent_evidence: dict[str, list[str]] | None = None,
     ) -> tuple[TranscendencePlan, RedTeamAttackReport, int]:
         """Run bounded iterative hardening (1.6 -> 1.7) up to _MAX_DIALECTICAL_ROUNDS."""
         current_attack = attack_report
@@ -874,7 +1195,11 @@ class AdversarialLoopCoordinator:
         for iteration in range(1, _MAX_DIALECTICAL_ROUNDS + 1):
             iterations_completed = iteration
             transcendence_plan = self.transcender.transcend(plan_id, plan_text, current_attack)
-            re_attack = self.red_team.re_verify(transcendence_plan, attack_report=current_attack)
+            re_attack = self.red_team.re_verify(
+                transcendence_plan,
+                attack_report=current_attack,
+                independent_evidence=independent_evidence,
+            )
             if not re_attack.is_blocked:
                 break
             if iteration < _MAX_DIALECTICAL_ROUNDS:
@@ -998,3 +1323,167 @@ def collect_git_evidence(workspace_root: str | Path) -> dict[str, str]:
         )
     evidence["provenance"] = f"git status --porcelain {scope_note}: {'; '.join(files[:20])}"
     return evidence
+
+
+class ChaosMatrixExecutor:
+    """Execute ChaosTestCase probes honestly (IMP-0060 / ADR-055).
+
+    Descriptive cases are never reported as executed. AST assertions are
+    read-only and path-confined; pytest nodes run in a bounded subprocess.
+    """
+
+    def __init__(self, workspace_root: str | Path = ".", timeout_seconds: float = 60.0) -> None:
+        self.workspace_root = Path(workspace_root).resolve()
+        self.timeout_seconds = timeout_seconds
+
+    def execute(self, case: ChaosTestCase) -> ChaosExecutionResult:
+        """Run one case, returning the honest outcome (never a fake PASS)."""
+        started = time.perf_counter()
+        if not case.executable or case.probe_kind == ChaosProbeKind.DESCRIPTIVE:
+            return self._result(
+                case,
+                ChaosExecutionStatus.SKIPPED_DESCRIPTIVE,
+                started,
+                "Caso descritivo: nenhum probe executável foi fornecido.",
+            )
+        if case.probe_kind == ChaosProbeKind.AST_ASSERTION:
+            return self._run_ast_assertion(case, started)
+        if case.probe_kind == ChaosProbeKind.PYTEST_NODE:
+            return self._run_pytest_node(case, started)
+        return self._result(
+            case,
+            ChaosExecutionStatus.SKIPPED_DESCRIPTIVE,
+            started,
+            f"probe_kind não suportado: {case.probe_kind}",
+        )
+
+    def execute_matrix(self, cases: list[ChaosTestCase]) -> list[ChaosExecutionResult]:
+        """Execute a whole Chaos Matrix sequentially and deterministically."""
+        return [self.execute(case) for case in cases]
+
+    @staticmethod
+    def _result(
+        case: ChaosTestCase,
+        status: ChaosExecutionStatus,
+        started: float,
+        detail: str,
+        evidence: dict[str, Any] | None = None,
+    ) -> ChaosExecutionResult:
+        return ChaosExecutionResult(
+            case_id=case.case_id,
+            status=status,
+            duration_ms=round((time.perf_counter() - started) * 1000.0, 3),
+            detail=detail,
+            evidence=evidence or {},
+        )
+
+    def _resolve_target(self, raw_path: str) -> Path | None:
+        candidate = Path(raw_path)
+        resolved = (
+            candidate.resolve()
+            if candidate.is_absolute()
+            else (self.workspace_root / candidate).resolve()
+        )
+        try:
+            resolved.relative_to(self.workspace_root)
+        except ValueError:
+            return None
+        return resolved
+
+    def _run_ast_assertion(self, case: ChaosTestCase, started: float) -> ChaosExecutionResult:
+        raw_path, _, symbol = case.probe_target.partition("::")
+        if not raw_path.strip() or not symbol.strip():
+            return self._result(
+                case,
+                ChaosExecutionStatus.EXECUTED_FAIL,
+                started,
+                "probe_target deve ser '<path>::<symbol>'.",
+            )
+        target = self._resolve_target(raw_path.strip())
+        if target is None:
+            return self._result(
+                case,
+                ChaosExecutionStatus.EXECUTED_FAIL,
+                started,
+                f"Caminho fora do workspace: {raw_path}",
+            )
+        if not target.is_file():
+            return self._result(
+                case,
+                ChaosExecutionStatus.EXECUTED_FAIL,
+                started,
+                f"Arquivo inexistente: {raw_path}",
+            )
+        try:
+            tree = ast.parse(target.read_text(encoding="utf-8", errors="replace"))
+        except (OSError, SyntaxError) as exc:
+            return self._result(
+                case,
+                ChaosExecutionStatus.EXECUTED_FAIL,
+                started,
+                f"Falha ao analisar {raw_path}: {type(exc).__name__}: {exc}",
+            )
+
+        defined: set[str] = set()
+        referenced: set[str] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                defined.add(node.name)
+            elif isinstance(node, ast.Name):
+                referenced.add(node.id)
+            elif isinstance(node, ast.alias):
+                defined.add(node.asname or node.name.rsplit(".", 1)[-1])
+            elif isinstance(node, ast.Attribute):
+                defined.add(node.attr)
+
+        found = symbol.strip() in defined or symbol.strip() in referenced
+        return self._result(
+            case,
+            ChaosExecutionStatus.EXECUTED_PASS if found else ChaosExecutionStatus.EXECUTED_FAIL,
+            started,
+            f"Símbolo '{symbol}' {'encontrado' if found else 'ausente'} em {raw_path}.",
+            {"symbol": symbol, "file": str(target)},
+        )
+
+    def _run_pytest_node(self, case: ChaosTestCase, started: float) -> ChaosExecutionResult:
+        node_id = case.probe_target.strip()
+        if not node_id:
+            return self._result(
+                case,
+                ChaosExecutionStatus.EXECUTED_FAIL,
+                started,
+                "probe_target vazio: esperado node id do pytest.",
+            )
+        try:
+            completed = subprocess.run(
+                [sys.executable, "-m", "pytest", "-q", node_id],
+                cwd=str(self.workspace_root),
+                capture_output=True,
+                text=True,
+                timeout=self.timeout_seconds,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return self._result(
+                case,
+                ChaosExecutionStatus.TIMEOUT,
+                started,
+                f"pytest excedeu {self.timeout_seconds}s e foi encerrado.",
+            )
+        except OSError as exc:
+            return self._result(
+                case,
+                ChaosExecutionStatus.EXECUTED_FAIL,
+                started,
+                f"Falha ao iniciar pytest: {type(exc).__name__}: {exc}",
+            )
+        output_tail = f"{completed.stdout or ''}{completed.stderr or ''}"[-500:]
+        return self._result(
+            case,
+            ChaosExecutionStatus.EXECUTED_PASS
+            if completed.returncode == 0
+            else ChaosExecutionStatus.EXECUTED_FAIL,
+            started,
+            f"pytest rc={completed.returncode} para {node_id}.",
+            {"returncode": completed.returncode, "output_tail": output_tail},
+        )

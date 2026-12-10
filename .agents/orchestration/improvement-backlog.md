@@ -979,7 +979,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0060: Dialética Adversarial Real & Anti-Auto-Certificação (Sprint 2)
 - **Categoria**: `SECURITY` | `RELIABILITY` | `ORCHESTRATION`
-- **Status**: `APPROVED_QUEUED` (Sprint 2 do Roadmap Anti-Teatro — [PLAN-ANTI-THEATER-SPRINTS](docs/plans/PLAN-ANTI-THEATER-SPRINTS.md))
+- **Status**: `IMPLEMENTED` (Ref: `ADR-055`, `PLAN-IMP-0060-adversarial-anti-self-certification.md`, branch `feat/IMP-0060-adversarial-anti-self-certification`; Pre-Flight 2026-12-09: smoke 467 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-12-08
 - **Problema / Limitação Atual**: `AdversarialLoopCoordinator` (`orchestrator/adversarial.py`) opera com `enable_semantic_judge=False` por padrão, usa `_THREAT_RULES` majoritariamente em português (planos em inglês caem em `UNKNOWN` e retornam `VERIFIED` com `confidence=0.0`), e `ArchitectureTranscender.transcend()` gera templates fixos com as mesmas palavras-chave buscadas por `re_verify()`, garantindo auto-certificação determinística na iteração 1. Além disso, `ChaosTestCase` contém apenas texto descritivo sem execução.
 - **Solução Proposta (Sprint 2)**: Regras bilíngues (PT/EN) + análise AST estrutural, ativação padrão do juiz semântico (`ONNXNLIDecisionEngine` quando disponível com fallback explícito), separação estrita entre proposta de hardening e oráculo de re-verificação, proibição de `VERIFIED` com 5/5 `UNKNOWN`, e execução/geração verificável de `ChaosTestCase`.

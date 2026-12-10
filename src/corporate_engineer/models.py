@@ -755,6 +755,16 @@ class RedTeamThreatCategory(str, Enum):
     DATA_INTEGRITY = "DATA_INTEGRITY"
 
 
+class AdversarialEvidenceKind(str, Enum):
+    """Provenance of the evidence backing an adversarial verdict (IMP-0060)."""
+
+    HEURISTIC_PATTERN = "HEURISTIC_PATTERN"
+    AST_STRUCTURAL = "AST_STRUCTURAL"
+    SEMANTIC_JUDGE = "SEMANTIC_JUDGE"
+    GIT_EVIDENCE = "GIT_EVIDENCE"
+    HUMAN_EVIDENCE = "HUMAN_EVIDENCE"
+
+
 class RedTeamVulnerability(_FrozenDTO):
     id: str = Field(description="Unique vulnerability identifier, e.g. VULN-001")
     category: RedTeamThreatCategory = Field(description="Threat classification category")
@@ -763,6 +773,13 @@ class RedTeamVulnerability(_FrozenDTO):
     description: str = Field(description="Detailed architectural or behavioral vulnerability")
     attack_vector: str = Field(description="How an adversary or pathological state exploits this")
     target_component: str = Field(default="", description="Affected module, class, or function")
+    evidence_kind: AdversarialEvidenceKind = Field(
+        default=AdversarialEvidenceKind.HEURISTIC_PATTERN,
+        description="Which oracle produced this finding (IMP-0060)",
+    )
+    evidence_detail: str = Field(
+        default="", description="Concrete evidence excerpt backing the finding"
+    )
 
 
 class RedTeamAttackReport(_FrozenDTO):
@@ -789,6 +806,10 @@ class RedTeamAttackReport(_FrozenDTO):
     evidence_sources: list[str] = Field(
         default_factory=list, description="Objective evidence sources backing NON_APPLICABLE axes"
     )
+    ast_findings: list[str] = Field(
+        default_factory=list,
+        description="Structural AST findings from code blocks embedded in the plan (IMP-0060)",
+    )
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
@@ -801,6 +822,10 @@ class TranscendenceHardening(_FrozenDTO):
     formal_invariant: str = Field(description="Formal invariant guaranteeing system immunity")
     resilience_mechanism: str = Field(
         description="Concrete implementation pattern (e.g. RLock, CircuitBreaker, Sandbox)"
+    )
+    template_generated: bool = Field(
+        default=False,
+        description="True when produced by the fixed template dictionary (cannot self-certify)",
     )
 
 
@@ -819,6 +844,14 @@ class TranscendencePlan(_FrozenDTO):
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
+class ChaosProbeKind(str, Enum):
+    """Executable surfaces supported by the Chaos Matrix executor (IMP-0060)."""
+
+    DESCRIPTIVE = "DESCRIPTIVE"
+    PYTEST_NODE = "PYTEST_NODE"
+    AST_ASSERTION = "AST_ASSERTION"
+
+
 class ChaosTestCase(_FrozenDTO):
     case_id: str = Field(description="Identifier for chaos scenario, e.g. CHAOS-001")
     vulnerability_id: str = Field(default="", description="Related vulnerability identifier")
@@ -829,6 +862,33 @@ class ChaosTestCase(_FrozenDTO):
         description="Required resilient response (e.g. raises typed error, falls back, retries)"
     )
     tdd_scenario: str = Field(description="Exact pytest function test specification")
+    probe_kind: ChaosProbeKind = Field(
+        default=ChaosProbeKind.DESCRIPTIVE,
+        description="How (if at all) this case can be executed",
+    )
+    probe_target: str = Field(
+        default="", description="Pytest node id or '<path>::<symbol>' for AST assertions"
+    )
+    executable: bool = Field(
+        default=False, description="True only when the case carries a runnable probe"
+    )
+
+
+class ChaosExecutionStatus(str, Enum):
+    """Honest outcome of a chaos probe execution."""
+
+    EXECUTED_PASS = "EXECUTED_PASS"
+    EXECUTED_FAIL = "EXECUTED_FAIL"
+    SKIPPED_DESCRIPTIVE = "SKIPPED_DESCRIPTIVE"
+    TIMEOUT = "TIMEOUT"
+
+
+class ChaosExecutionResult(_FrozenDTO):
+    case_id: str = Field(description="Chaos case identifier")
+    status: ChaosExecutionStatus = Field(description="Execution outcome")
+    duration_ms: float = Field(default=0.0, description="Elapsed time in milliseconds")
+    detail: str = Field(default="", description="Human-readable explanation")
+    evidence: dict[str, Any] = Field(default_factory=dict, description="Structured evidence")
 
 
 class RedTeamVerdictStatus(str, Enum):
@@ -836,6 +896,7 @@ class RedTeamVerdictStatus(str, Enum):
     HARDEN_REQUIRED = "HARDEN_REQUIRED"
     REJECTED = "REJECTED"
     BYPASSED = "BYPASSED"
+    INSUFFICIENT_EVIDENCE = "INSUFFICIENT_EVIDENCE"
 
 
 class AdversarialVerdict(_FrozenDTO):

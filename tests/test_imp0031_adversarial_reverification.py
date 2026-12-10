@@ -256,9 +256,26 @@ def test_re_verify_approves_genuine_transcendence() -> None:
         attack_report=attack_report,
     )
     re_report = red_team.re_verify(transcendence_plan, attack_report=attack_report)
-    assert re_report.is_blocked is False
-    assert re_report.total_vulnerabilities == 0
-    assert re_report.highest_severity == RedTeamVulnerabilitySeverity.LOW
+    # IMP-0060 / ADR-055: template hardenings cannot certify themselves.
+    assert re_report.is_blocked is True
+    assert any("evidência independente" in vuln.description for vuln in re_report.vulnerabilities)
+
+    attested = red_team.re_verify(
+        transcendence_plan,
+        attack_report=attack_report,
+        independent_evidence={
+            "CONCURRENCY": ["AST: threading.RLock aplicado ao estado compartilhado"],
+            "FAULT_TOLERANCE": ["AST: fallback determinístico e rollback atômicos"],
+            "PRIVILEGE_MCP": ["AST: circuit breaker por ferramenta MCP"],
+            "NETWORK_TIMEOUTS": ["AST: timeout explícito em subprocess"],
+            "DATA_INTEGRITY": ["AST: contratos Pydantic v2 frozen"],
+        },
+    )
+    assert attested.is_blocked is False, [
+        (v.id, v.category.value, v.description) for v in attested.vulnerabilities
+    ]
+    assert attested.total_vulnerabilities == 0
+    assert attested.highest_severity == RedTeamVulnerabilitySeverity.LOW
 
     clean_attack = red_team.attack(
         plan_id="IMP-0031-CLEAN", plan_text="pytest tests/test_models.py"
@@ -364,6 +381,35 @@ def test_re_verify_rejects_negated_category_signals() -> None:
     assert re_report.total_vulnerabilities >= 1
 
 
+_ADAPTIVE_CONTROLS: dict[RedTeamThreatCategory, tuple[str, str, str]] = {
+    RedTeamThreatCategory.CONCURRENCY: (
+        "Sincronização reentrante específica",
+        "Estado compartilhado protegido por threading.RLock e cópias imutáveis",
+        "threading.RLock ao redor de toda mutação compartilhada",
+    ),
+    RedTeamThreatCategory.NETWORK_TIMEOUTS: (
+        "Limites explícitos de I/O",
+        "Toda chamada externa define timeout explícito e trata TimeoutExpired",
+        "subprocess.run(timeout=...) com cancelamento e backoff",
+    ),
+    RedTeamThreatCategory.FAULT_TOLERANCE: (
+        "Reversão atômica com contingência",
+        "Toda mutação crítica roda em AtomicFileSandbox com fallback determinístico",
+        "AtomicFileSandbox + rollback + fallback observável",
+    ),
+    RedTeamThreatCategory.PRIVILEGE_MCP: (
+        "Menor privilégio por ferramenta",
+        "Cada ferramenta MCP usa CircuitBreaker e allowlist de menor privilégio",
+        "CircuitBreaker por ferramenta + allowlist + rate limit",
+    ),
+    RedTeamThreatCategory.DATA_INTEGRITY: (
+        "Contratos estritos e imutáveis",
+        "Todo payload usa contrato Pydantic v2 frozen com validação estrita",
+        "BaseModel frozen + validação estrita e cópias defensivas",
+    ),
+}
+
+
 class _SecondRoundAdaptiveTranscender(ArchitectureTranscender):
     """Stub transcender that fails round 1 and resolves all flaws on round 2."""
 
@@ -385,8 +431,36 @@ class _SecondRoundAdaptiveTranscender(ArchitectureTranscender):
                 structural_invariants=[],
                 residual_risk="HIGH",
             )
-        return super().transcend(
-            plan_id=plan_id, original_plan=original_plan, attack_report=attack_report
+
+        hardenings: list[TranscendenceHardening] = []
+        invariants: list[str] = []
+        for vuln in attack_report.vulnerabilities:
+            strategy, invariant, mechanism = _ADAPTIVE_CONTROLS.get(
+                vuln.category,
+                (
+                    "Defesa em profundidade",
+                    "Todo dado externo é validado na fronteira com Pydantic v2 frozen",
+                    "BaseModel frozen + validação estrita",
+                ),
+            )
+            hardenings.append(
+                TranscendenceHardening(
+                    vulnerability_id=vuln.id,
+                    original_weakness=vuln.title,
+                    transcendence_strategy=strategy,
+                    formal_invariant=invariant,
+                    resilience_mechanism=mechanism,
+                )
+            )
+            invariants.append(invariant)
+        return TranscendencePlan(
+            plan_id=plan_id,
+            hardenings=hardenings,
+            transcended_architecture=(
+                "Arquitetura redesenhada com controles específicos por categoria."
+            ),
+            structural_invariants=list(dict.fromkeys(invariants)),
+            residual_risk="LOW",
         )
 
 
@@ -399,6 +473,10 @@ def test_coordinator_converges_on_second_dialectical_round() -> None:
         plan_id="IMP-0031-ROUND2",
         plan_text="Iniciar pool de workers sem controle de lock e subprocess sem timeout.",
         risk_level="HIGH",
+        independent_evidence={
+            "CONCURRENCY": ["AST: threading.RLock aplicado"],
+            "NETWORK_TIMEOUTS": ["AST: timeout explícito em subprocess"],
+        },
     )
 
     assert adaptive.calls == 2
@@ -517,9 +595,14 @@ class _SpyRedTeam(AdversarialRedTeam):
         self,
         transcendence_plan: TranscendencePlan,
         attack_report: RedTeamAttackReport | None = None,
+        independent_evidence: dict[str, list[str]] | None = None,
     ) -> RedTeamAttackReport:
         self.received_attack_reports.append(attack_report)
-        return super().re_verify(transcendence_plan, attack_report=attack_report)
+        return super().re_verify(
+            transcendence_plan,
+            attack_report=attack_report,
+            independent_evidence=independent_evidence,
+        )
 
 
 class _Round1NewThreatTranscender(ArchitectureTranscender):
@@ -557,6 +640,10 @@ def test_coordinator_passes_refined_current_attack_to_round2_re_verify() -> None
         plan_id="IMP-0031-SPY",
         plan_text="Iniciar pool de workers sem controle de lock.",
         risk_level="HIGH",
+        independent_evidence={
+            "CONCURRENCY": ["AST: threading.RLock aplicado"],
+            "NETWORK_TIMEOUTS": ["AST: timeout explícito em subprocess"],
+        },
     )
 
     assert len(spy_red_team.received_attack_reports) == 2
@@ -569,7 +656,8 @@ def test_coordinator_passes_refined_current_attack_to_round2_re_verify() -> None
     assert any(
         v.category == RedTeamThreatCategory.NETWORK_TIMEOUTS for v in round2_report.vulnerabilities
     )
-    assert result.verdict.status == RedTeamVerdictStatus.VERIFIED
+    # Template-only round 2 cannot self-certify (IMP-0060 / ADR-055).
+    assert result.verdict.status == RedTeamVerdictStatus.HARDEN_REQUIRED
     assert result.verdict.iterations_completed == 2
 
 

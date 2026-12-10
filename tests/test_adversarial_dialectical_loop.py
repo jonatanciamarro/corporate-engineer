@@ -106,11 +106,9 @@ def test_adversarial_re_verification_and_chaos_matrix(vulnerable_plan_text: str)
     )
 
     re_attack = red_team.re_verify(transcendence_plan)
-    assert re_attack.is_blocked is False
-    assert re_attack.highest_severity in (
-        RedTeamVulnerabilitySeverity.LOW,
-        RedTeamVulnerabilitySeverity.MEDIUM,
-    )
+    # IMP-0060 / ADR-055: a template-only proposal without independent evidence blocks.
+    assert re_attack.is_blocked is True
+    assert any("evidência independente" in vuln.description for vuln in re_attack.vulnerabilities)
 
     chaos_tests: list[ChaosTestCase] = red_team.generate_chaos_matrix(transcendence_plan)
     assert len(chaos_tests) > 0
@@ -122,7 +120,7 @@ def test_adversarial_re_verification_and_chaos_matrix(vulnerable_plan_text: str)
 
 
 def test_dialectical_loop_coordinator_end_to_end(vulnerable_plan_text: str):
-    """Verify coordinator executes 1.5 -> 1.6 -> 1.7 and produces VERIFIED verdict."""
+    """Verify coordinator runs 1.5 -> 1.6 -> 1.7 and refuses to self-certify."""
     coordinator = AdversarialLoopCoordinator()
     result: DialecticalLoopResult = coordinator.run_dialectical_loop(
         plan_id="CORP-202",
@@ -133,8 +131,8 @@ def test_dialectical_loop_coordinator_end_to_end(vulnerable_plan_text: str):
     assert result.initial_attack.is_blocked is True
     assert result.transcendence is not None
     assert result.re_verification is not None
-    assert result.re_verification.is_blocked is False
-    assert result.verdict.status == RedTeamVerdictStatus.VERIFIED
+    assert result.re_verification.is_blocked is True
+    assert result.verdict.status == RedTeamVerdictStatus.HARDEN_REQUIRED
     assert len(result.verdict.chaos_matrix) > 0
     assert result.verdict.bypassed is False
     assert result.duration_ms >= 0.0
@@ -153,14 +151,14 @@ def test_dialectical_loop_fast_path_bypass():
     assert result_bypassed.verdict.status == RedTeamVerdictStatus.BYPASSED
     assert result_bypassed.verdict.bypassed is True
 
-    # Force attack overrides bypass
+    # Force attack overrides bypass; with no evidence at all the seal is forbidden.
     result_forced = coordinator.run_dialectical_loop(
         plan_id="CORP-203",
         plan_text="pytest tests/test_models.py",
         risk_level="LOW",
         force_attack=True,
     )
-    assert result_forced.verdict.status == RedTeamVerdictStatus.VERIFIED
+    assert result_forced.verdict.status == RedTeamVerdictStatus.INSUFFICIENT_EVIDENCE
     assert result_forced.verdict.bypassed is False
 
 
@@ -185,7 +183,10 @@ def test_graph_run_pipeline_integrates_adversarial_loop(tmp_path: Path):
     assert report.ticket_id == "CORP-CHAOS-01"
     assert "adversarial_verdict" in report.details
     assert "chaos_matrix" in report.details
-    assert report.details["adversarial_verdict"] in ("VERIFIED", "BYPASSED")
+    assert report.details["adversarial_verdict"] in (
+        "HARDEN_REQUIRED",
+        "INSUFFICIENT_EVIDENCE",
+    )
     assert isinstance(report.details["chaos_matrix"], list)
 
 
@@ -194,9 +195,10 @@ def test_cli_dialectic_command():
     from corporate_engineer.cli import main
 
     # text format
+    # HARDEN_REQUIRED is not success: the CLI contract returns 1 for a blocked plan.
     exit_code_text = main(["dialectic", "Concorrência com pool sem locks", "--format", "text"])
-    assert exit_code_text == 0
+    assert exit_code_text == 1
 
     # json format
     exit_code_json = main(["dialectic", "Concorrência com pool sem locks", "--format", "json"])
-    assert exit_code_json == 0
+    assert exit_code_json == 1

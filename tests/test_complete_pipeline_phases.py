@@ -78,11 +78,16 @@ def test_graph_fsm_supports_full_redteam_transcendence_reverify_lifecycle(tmp_pa
     assert "TRANSCENDENCE" in s3.phase_history
     assert len(s3.structural_invariants) >= 1
 
-    s4 = graph.step_reverify(strict_adversarial=True)
+    # IMP-0060: strict mode now blocks template-only self-certification.
+    s4_strict = graph.step_reverify(strict_adversarial=True)
+    assert s4_strict.phase == "REVERIFY"
+    assert s4_strict.error is not None
+
+    s4 = graph.step_reverify(strict_adversarial=False)
     assert s4.phase == "TDD"
     assert "REVERIFY" in s4.phase_history
     assert s4.adversarial_verdict is not None
-    assert s4.adversarial_verdict.status == RedTeamVerdictStatus.VERIFIED
+    assert s4.adversarial_verdict.status == RedTeamVerdictStatus.HARDEN_REQUIRED
     assert len(s4.chaos_matrix) >= 1
 
 

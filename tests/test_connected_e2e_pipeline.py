@@ -166,10 +166,12 @@ def test_autonomous_engineering_graph_full_connected_pipeline(tmp_path: Path):
             return_value="https://github.com/org/repo/compare/main...feat/test?quick_pull=1",
         ),
     ):
-        report = graph.run_pipeline(dry_run=True, auto_deliver=True, strict_audit=True)
+        report = graph.run_pipeline(
+            dry_run=True, auto_deliver=True, strict_audit=True, auto_approve_gates=True
+        )
 
-        assert report.status == "SUCCESS"
-        assert report.final_phase == "DELIVER"
+        assert report.status == "DRY_RUN_SIMULATED"
+        assert report.final_phase == "AUDIT"
         assert report.audit_passed is True
 
         # Check integrated details

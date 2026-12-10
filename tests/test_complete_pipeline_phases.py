@@ -160,40 +160,44 @@ def test_graph_step_reverify_blocks_tdd_when_harden_required_and_strict(tmp_path
     assert "HARDEN_REQUIRED" in blocked_state.error
 
 
-def test_graph_execute_step_walks_all_fsm_phases_and_chaos_cancellation(tmp_path: Path) -> None:
-    """execute_step() must advance cleanly through all 8 FSM phases with telemetry spans."""
+def test_graph_execute_step_walks_real_fsm_until_precondition(tmp_path: Path) -> None:
+    """execute_step() advances through real phases and stops honestly at missing preconditions."""
+    from corporate_engineer.models import TestResult
+
     task = TaskInput(
         ticket_id="IMP-0046-WALK",
         description="Walk full FSM via execute_step",
         workspace_path=str(tmp_path),
         max_iterations=12,
     )
-    graph = AutonomousEngineeringGraph(task=task)
+    graph = AutonomousEngineeringGraph(
+        task=task,
+        test_runner=lambda _: TestResult(
+            command="pytest", exit_code=1, stdout="failed", stderr="", passed=False
+        ),
+    )
     visited: list[str] = [graph.state.phase]
-    for _ in range(7):
-        next_state = graph.execute_step()
-        visited.append(next_state.phase)
+    for _ in range(4):
+        visited.append(graph.execute_step().phase)
 
-    assert visited == [
-        "PLANNING",
-        "RED_TEAM",
-        "TRANSCENDENCE",
-        "REVERIFY",
-        "TDD",
-        "IMPLEMENT",
-        "AUDIT",
-        "DELIVER",
-    ]
+    assert visited == ["PLANNING", "RED_TEAM", "TRANSCENDENCE", "REVERIFY", "TDD"]
+
+    graph.state = graph.state.model_copy(update={"test_files": ["tests/test_x.py"]})
+    assert graph.execute_step().phase == "IMPLEMENT"
+
+    stuck = graph.execute_step()
+    assert stuck.phase == "IMPLEMENT"
+    assert stuck.error is not None and "executor" in stuck.error.lower()
+
     trace = graph.get_trace_report()
     span_names = {s.name for s in trace.spans}
     assert "dag.node.red_team" in span_names
     assert "dag.node.transcendence" in span_names
     assert "dag.node.reverify" in span_names
 
-    # Baseline chaos test from dialectic (CHAOS-001): ensure state stays valid if rollback occurs
     cp_reverify = graph.save_checkpoint()
     reverted = graph.rollback_to_checkpoint(cp_reverify)
-    assert reverted.phase == "DELIVER"
+    assert reverted.phase == "IMPLEMENT"
 
 
 def test_run_pipeline_records_adversarial_phases_checkpoints_and_chaos_tdd(tmp_path: Path) -> None:
@@ -204,6 +208,7 @@ def test_run_pipeline_records_adversarial_phases_checkpoints_and_chaos_tdd(tmp_p
         workspace_path=str(tmp_path),
         max_iterations=15,
     )
+    from corporate_engineer.models import GateHumanDecision, HumanGateAction
     from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
     from corporate_engineer.system_one.router import SystemOneRouter
 
@@ -211,10 +216,19 @@ def test_run_pipeline_records_adversarial_phases_checkpoints_and_chaos_tdd(tmp_p
         task=task,
         router=SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path),
     )
-    report = graph.run_pipeline(dry_run=True, strict_audit=False)
 
-    assert report.status == "SUCCESS"
-    assert report.final_phase == "DELIVER"
+    def _confirm(advisory):
+        return GateHumanDecision(
+            gate_phase=advisory.gate_phase,
+            action=HumanGateAction.CONFIRM,
+            decided_by="test-human",
+            rationale="explicit human override for FSM coverage",
+        )
+
+    report = graph.run_pipeline(dry_run=True, strict_audit=False, gate_handler=_confirm)
+
+    assert report.status == "DRY_RUN_SIMULATED"
+    assert report.final_phase == "AUDIT"
     assert graph.state.adversarial_verdict is not None
     assert len(graph.state.chaos_matrix) >= 1
     assert "RED_TEAM" in graph.state.phase_history

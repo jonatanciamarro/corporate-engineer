@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from corporate_engineer.models import TaskInput
+from corporate_engineer.models import RunExecutionStatus, TaskInput
 from corporate_engineer.orchestrator.graph import (
     PIPELINE_PHASES,
     PIPELINE_TRANSITIONS,
@@ -43,6 +43,11 @@ def register_run_parser(subparsers: Any) -> argparse.ArgumentParser:
         "--interactive-gates",
         action="store_true",
         help="Prompt human at Gate 1 and Gate 2 after Frontier Staff Advisor brief (IMP-0059)",
+    )
+    run_parser.add_argument(
+        "--auto-approve-gates",
+        action="store_true",
+        help="Explicitly auto-approve Gates without a handler (never overrides advisor DENY)",
     )
     run_parser.add_argument(
         "--create-pr",
@@ -294,6 +299,7 @@ def handle_run(args: argparse.Namespace) -> int:
         auto_deliver=True,
         strict_audit=strict_audit,
         gate_handler=gate_handler,
+        auto_approve_gates=getattr(args, "auto_approve_gates", False),
         create_pr=getattr(args, "create_pr", False),
         allow_web_auth=getattr(args, "allow_web_auth", False),
     )
@@ -349,7 +355,11 @@ def handle_run(args: argparse.Namespace) -> int:
     else:
         print(output_str)
 
-    return 0 if report.status == "SUCCESS" else 1
+    return (
+        0
+        if report.status in (RunExecutionStatus.SUCCESS, RunExecutionStatus.DRY_RUN_SIMULATED)
+        else 1
+    )
 
 
 def handle_dag(args: argparse.Namespace) -> int:

@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 from corporate_engineer.cli import main
-from corporate_engineer.models import RunExecutionReport, TaskInput
+from corporate_engineer.models import RunExecutionReport, RunExecutionStatus, TaskInput
 from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph
 
 
@@ -19,7 +19,7 @@ def test_run_execution_report_model() -> None:
     report = RunExecutionReport(
         ticket_id="CORP-101",
         task_description="Implementar novo endpoint",
-        status="SUCCESS",
+        status=RunExecutionStatus.SUCCESS,
         final_phase="DELIVER",
         iterations=4,
         checkpoints_created=["cp_1.json", "cp_2.json"],
@@ -56,12 +56,12 @@ def test_graph_run_pipeline_dry_run(tmp_path: Path) -> None:
     router = SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path)
     graph = AutonomousEngineeringGraph(task=task, router=router)
 
-    report = graph.run_pipeline(dry_run=True, strict_audit=False)
+    report = graph.run_pipeline(dry_run=True, strict_audit=False, auto_approve_gates=True)
 
     assert isinstance(report, RunExecutionReport)
     assert report.ticket_id == "CORP-101"
-    assert report.status == "SUCCESS"
-    assert report.final_phase == "DELIVER"
+    assert report.status == "DRY_RUN_SIMULATED"
+    assert report.final_phase == "AUDIT"
     assert report.iterations >= 4
     assert report.audit_passed is True
     assert report.dry_run is True
@@ -93,7 +93,7 @@ def test_graph_run_pipeline_audit_failure_handling(tmp_path: Path) -> None:
     router = SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path)
     graph = AutonomousEngineeringGraph(task=task, router=router)
 
-    report = graph.run_pipeline(dry_run=True, strict_audit=False)
+    report = graph.run_pipeline(dry_run=True, strict_audit=False, auto_approve_gates=True)
 
     assert report.status in ("FAILED", "AUDIT_FAILED")
     assert report.audit_passed is False
@@ -112,14 +112,14 @@ def test_cli_run_dry_run_text_output(capsys, tmp_path: Path) -> None:
             "--workspace",
             str(tmp_path),
             "--dry-run",
+            "--auto-approve-gates",
         ]
     )
     captured = capsys.readouterr()
     assert ret == 0
     assert "CORP-DOGFOOD-01" in captured.out
     assert "PLANNING" in captured.out
-    assert "DELIVER" in captured.out
-    assert "SUCCESS" in captured.out
+    assert "DRY_RUN_SIMULATED" in captured.out
     assert "Checkpoints" in captured.out
 
 
@@ -135,6 +135,7 @@ def test_cli_run_json_output(capsys, tmp_path: Path) -> None:
             "--workspace",
             str(tmp_path),
             "--dry-run",
+            "--auto-approve-gates",
             "--format",
             "json",
         ]
@@ -143,8 +144,8 @@ def test_cli_run_json_output(capsys, tmp_path: Path) -> None:
     assert ret == 0
     data = json.loads(captured.out)
     assert data["ticket_id"] == "CORP-JSON-02"
-    assert data["status"] == "SUCCESS"
-    assert data["final_phase"] == "DELIVER"
+    assert data["status"] == "DRY_RUN_SIMULATED"
+    assert data["final_phase"] == "AUDIT"
     assert len(data["checkpoints_created"]) >= 4
 
 
@@ -161,6 +162,7 @@ def test_cli_run_markdown_output(capsys, tmp_path: Path) -> None:
             "--workspace",
             str(tmp_path),
             "--dry-run",
+            "--auto-approve-gates",
             "--format",
             "markdown",
             "--output",
@@ -191,9 +193,9 @@ def test_graph_run_pipeline_execution_mode_and_custom_executor(tmp_path: Path) -
 
     router = SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path)
     graph_det = AutonomousEngineeringGraph(task=task_det, router=router)
-    report_det = graph_det.run_pipeline(dry_run=True, strict_audit=False)
+    report_det = graph_det.run_pipeline(dry_run=True, strict_audit=False, auto_approve_gates=True)
 
-    assert report_det.status == "SUCCESS"
+    assert report_det.status == "DRY_RUN_SIMULATED"
     assert report_det.details["execution_mode"] == "deterministic-pipeline"
     assert report_det.code_changes_count >= 1
     assert "determin" in graph_det.state.code_changes[0].explanation.lower()
@@ -226,10 +228,11 @@ def test_graph_run_pipeline_execution_mode_and_custom_executor(tmp_path: Path) -
     report_custom = graph_custom.run_pipeline(
         dry_run=True,
         strict_audit=False,
+        auto_approve_gates=True,
         code_executor=custom_diff_executor,
     )
 
-    assert report_custom.status == "SUCCESS"
+    assert report_custom.status == "DRY_RUN_SIMULATED"
     assert report_custom.details["execution_mode"] == "custom-code-executor"
     assert len(captured) == 1
     assert isinstance(captured[0][1], RevisedPromptSpec)
@@ -251,6 +254,7 @@ def test_graph_run_pipeline_execution_mode_and_custom_executor(tmp_path: Path) -
     report_str = graph_str.run_pipeline(
         dry_run=True,
         strict_audit=False,
+        auto_approve_gates=True,
         code_executor=lambda target, spec: f"# Generated for {target}\nVALUE = 123\n",
     )
     assert report_str.details["execution_mode"] == "custom-code-executor"

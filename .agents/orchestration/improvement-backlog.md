@@ -1001,7 +1001,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0062: Orquestrador Principal Honesto & Loop Real de Execução (Sprint 4)
 - **Categoria**: `ARCHITECTURE` | `ORCHESTRATION` | `RELIABILITY`
-- **Status**: `APPROVED_QUEUED` (Sprint 4 do Roadmap Anti-Teatro — [PLAN-ANTI-THEATER-SPRINTS](docs/plans/PLAN-ANTI-THEATER-SPRINTS.md))
+- **Status**: `IMPLEMENTED` (Ref: `ADR-057`, `PLAN-IMP-0062-honest-orchestrator-loop.md`, branch `feat/IMP-0062-honest-orchestrator-loop`; Pre-Flight 2026-12-10: smoke 493 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-12-08
 - **Problema / Limitação Atual**: `AutonomousEngineeringGraph` (`orchestrator/graph.py`) auto-aprova Gates 1 e 2 quando `gate_handler=None` (ignorando até `DENY` do `FrontierStaffAdvisor`), `step_tdd()` apenas registra string em `test_files` sem rodar teste RED, `dry_run=True` + `strict_audit=False` retorna `status="SUCCESS"` cosmético, não existe retry real `AUDIT -> IMPLEMENT` apesar do diagrama FSM, e `execute_step()`/`ExecutionGraph` permanecem stubs/mortos.
 - **Solução Proposta (Sprint 4)**: Tornar Gates 1/2 fail-closed por padrão (exigindo handler ou `--auto-approve-gates` explícito), executar validação RED real no `step_tdd()`, retornar `DRY_RUN_SIMULATED` explícito em `dry_run`, implementar retry `AUDIT -> IMPLEMENT` (teto 3 tentativas) e eliminar/substituir stubs mortos (`execute_step`, `ExecutionGraph`).

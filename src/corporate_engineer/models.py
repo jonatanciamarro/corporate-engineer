@@ -43,6 +43,7 @@ class TestResult(_FrozenDTO):
     stderr: str
     passed: bool
     failures_detected: list[str] = Field(default_factory=list)
+    simulated: bool = False
 
 
 class AgentState(_FrozenDTO):
@@ -616,10 +617,25 @@ class RevisedPromptSpec(_FrozenDTO):
     timestamp: str = ""
 
 
+class RunExecutionStatus(str, Enum):
+    """Honest outcome of a Corp-Pipeline graph execution (IMP-0062 / ADR-057)."""
+
+    SUCCESS = "SUCCESS"
+    FAILED = "FAILED"
+    AUDIT_FAILED = "AUDIT_FAILED"
+    BUDGET_EXCEEDED = "BUDGET_EXCEEDED"
+    PENDING_APPROVAL = "PENDING_APPROVAL"
+    GATE_1_DENIED = "GATE_1_DENIED"
+    GATE_2_DENIED = "GATE_2_DENIED"
+    GATE_REPROMPT_LIMIT = "GATE_REPROMPT_LIMIT"
+    DRY_RUN_SIMULATED = "DRY_RUN_SIMULATED"
+    SIMULATED_NO_EXECUTOR = "SIMULATED_NO_EXECUTOR"
+
+
 class RunExecutionReport(_FrozenDTO):
     ticket_id: str
     task_description: str
-    status: str = "SUCCESS"  # SUCCESS | SIMULATED_NO_EXECUTOR | FAILED | AUDIT_FAILED | BUDGET_EXCEEDED | PENDING_APPROVAL
+    status: RunExecutionStatus = RunExecutionStatus.SUCCESS
     final_phase: str = "DELIVER"
     iterations: int = 0
     checkpoints_created: list[str] = Field(default_factory=list)
@@ -1306,6 +1322,9 @@ class GateHumanDecision(_FrozenDTO):
     new_prompt: str = Field(default="", description="Replacement prompt when action is REPROMPT")
     decided_by: str = Field(default="human", description="Actor recording the decision")
     rationale: str = Field(default="", description="Optional justification")
+    auto_approved: bool = Field(
+        default=False, description="True when approved by the explicit non-interactive flag"
+    )
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 

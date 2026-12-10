@@ -104,6 +104,25 @@ def test_pre_invocation_preview_exposes_phase0_order(tmp_path: Path) -> None:
     assert "PIPE:0(ref->ctx->oqvf)" in message
 
 
+def test_degraded_environment_does_not_elevate_operational_risk(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A DEGRADED host (e.g. CI without onnxruntime) must not turn `pytest` into MEDIUM."""
+    from corporate_engineer.models import EnvironmentDoctorReport
+    from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
+    from corporate_engineer.quality.doctor import EnvironmentDoctor
+
+    monkeypatch.setattr(
+        EnvironmentDoctor,
+        "run",
+        lambda self, **kwargs: EnvironmentDoctorReport(
+            workspace_root=str(tmp_path), overall_status="DEGRADED"
+        ),
+    )
+    plan = ProactiveAnticipator(workspace_path=tmp_path).anticipate("pytest")
+    assert plan.risk_level == "LOW"
+
+
 def test_refiner_consumes_injected_context() -> None:
     """extra_context must reach the metaprompt instead of being silently dropped."""
     from corporate_engineer.prompt.refiner import ContextAwarePromptRefiner

@@ -28,6 +28,7 @@ from corporate_engineer.models import (
     RevisedPromptSpec,
     RunExecutionReport,
     RunExecutionStatus,
+    SwarmGateOutcome,
     TaskInput,
     TestResult,
     TraceReport,
@@ -409,6 +410,45 @@ class AutonomousEngineeringGraph:
             )
             return self.state
 
+    def _run_swarm_review(self, advisory: GateAdvisoryReport, topic: str) -> GateAdvisoryReport:
+        """Attach a multi-perspective swarm consensus to a Gate advisory (IMP-0067)."""
+        try:
+            from corporate_engineer.orchestrator.swarm import SwarmCoordinator
+
+            coordinator = SwarmCoordinator(workspace_path=self.workspace_path)
+            coordinator.role_executor = coordinator.default_gate_executor()
+            review = coordinator.run_consensus(
+                target_description=topic,
+                reviewer_roles=["architect", "security-reviewer", "tdd-guide"],
+            )
+        except Exception as exc:  # noqa: BLE001
+            return advisory.model_copy(
+                update={
+                    "swarm_executed": False,
+                    "swarm_consensus_summary": f"swarm error: {type(exc).__name__}: {exc}",
+                }
+            )
+
+        consensus = review.aggregated_consensus
+        if review.skipped_tasks > 0 or consensus.startswith("REJECTED"):
+            outcome = SwarmGateOutcome.REJECTED
+        elif consensus.startswith("APPROVED"):
+            outcome = SwarmGateOutcome.APPROVED
+        else:
+            outcome = SwarmGateOutcome.INSUFFICIENT
+
+        update: dict[str, Any] = {
+            "swarm_executed": bool(review.results),
+            "swarm_outcome": outcome,
+            "swarm_consensus_summary": consensus[:300],
+            "swarm_roles_skipped": review.skipped_tasks,
+        }
+        if outcome == SwarmGateOutcome.REJECTED:
+            update["recommended_action"] = (
+                HumanGateAction.DENY if review.skipped_tasks > 0 else HumanGateAction.REPROMPT
+            )
+        return advisory.model_copy(update=update)
+
     def step_gate_1(
         self,
         *,
@@ -429,6 +469,7 @@ class AutonomousEngineeringGraph:
                 plan_text=self.state.plan or "",
             )
             PhaseEventRecorder.record(GATE_1, ENGINE_ADVISORY)
+            report = self._run_swarm_review(report, topic or self.task.description)
             mentor_brief = self.staff_mentor.build_brief(
                 topic=topic or self.task.description,
                 risk_level=risk_level,
@@ -479,6 +520,7 @@ class AutonomousEngineeringGraph:
                 code_changes_count=len(self.state.code_changes),
             )
             PhaseEventRecorder.record(GATE_2, ENGINE_ADVISORY)
+            report = self._run_swarm_review(report, topic or self.task.description)
             mentor_brief = self.staff_mentor.build_brief(
                 topic=topic or self.task.description,
                 risk_level=risk_level,
@@ -512,14 +554,12 @@ class AutonomousEngineeringGraph:
     ) -> GateHumanDecision:
         """Invoke the human gate handler; fail closed unless auto-approve is explicit."""
         if gate_handler is None:
-            if allow_auto_approve and advisory.recommended_action != HumanGateAction.DENY:
+            if allow_auto_approve and advisory.recommended_action == HumanGateAction.CONFIRM:
                 decision = GateHumanDecision(
                     gate_phase=advisory.gate_phase,
                     action=HumanGateAction.CONFIRM,
                     decided_by="auto-approved-flag",
-                    rationale=(
-                        "--auto-approve-gates explicit flag; advisor did not recommend DENY."
-                    ),
+                    rationale=("--auto-approve-gates explicit flag; advisor recommended CONFIRM."),
                     auto_approved=True,
                 )
                 warnings.append(
@@ -527,7 +567,8 @@ class AutonomousEngineeringGraph:
                 )
             else:
                 reason = (
-                    "Advisor recommended DENY; auto-approve never overrides it."
+                    f"Advisor recommended {advisory.recommended_action.value}; "
+                    "auto-approve only applies to CONFIRM."
                     if allow_auto_approve
                     else "No gate_handler attached; pass --auto-approve-gates for non-interactive runs."
                 )

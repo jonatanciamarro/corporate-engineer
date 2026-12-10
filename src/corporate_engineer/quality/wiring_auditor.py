@@ -608,7 +608,10 @@ class RuntimeReachabilityAudit:
         known = set(modules)
 
         hook_live = self._closure(edges, self._hook_roots(known))
-        mcp_live = self._closure(edges, {self.MCP_SERVER_MODULE}) - hook_live
+        # A module can be reachable from both surfaces (e.g. the swarm hub is
+        # imported by Gate hooks and by MCP tools). Report reachability, not
+        # exclusive ownership: subtracting hook_live hid real MCP roots.
+        mcp_live = self._closure(edges, {self.MCP_SERVER_MODULE})
         live = hook_live | mcp_live
 
         allowlisted = set(self.offline_allowlist) & known

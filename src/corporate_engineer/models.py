@@ -563,6 +563,8 @@ class SwarmMember(BaseModel):
     task_prompt: str = ""
     allowed_tools: list[str] = Field(default_factory=list)
     status: str = "IDLE"  # IDLE, WORKING, COMPLETED, FAILED
+    role_contract: str = ""
+    selected_skills: list[str] = Field(default_factory=list)
 
 
 class SwarmExecutionKind(str, Enum):
@@ -571,6 +573,14 @@ class SwarmExecutionKind(str, Enum):
     AGENT_EXECUTED = "AGENT_EXECUTED"
     STATIC_PROXY = "STATIC_PROXY"
     SKIPPED = "SKIPPED"
+
+
+class SwarmGateOutcome(str, Enum):
+    """Consensus effect attached to a pipeline Gate (IMP-0067 / ADR-060)."""
+
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    INSUFFICIENT = "INSUFFICIENT"
 
 
 class SwarmTaskResult(_FrozenDTO):
@@ -583,6 +593,7 @@ class SwarmTaskResult(_FrozenDTO):
     tools_called: list[str] = Field(default_factory=list)
     error: str | None = None
     execution_kind: SwarmExecutionKind = SwarmExecutionKind.STATIC_PROXY
+    selected_skills: list[str] = Field(default_factory=list)
 
 
 class SwarmGoalReport(_FrozenDTO):
@@ -1378,6 +1389,16 @@ class GateAdvisoryReport(_FrozenDTO):
         default="",
         description="Compact Staff Mentor tag attached to every gate (ADR-053)",
     )
+    swarm_executed: bool = Field(
+        default=False, description="True when the swarm review ran at this gate (IMP-0067)"
+    )
+    swarm_outcome: SwarmGateOutcome = Field(
+        default=SwarmGateOutcome.INSUFFICIENT, description="Swarm consensus outcome"
+    )
+    swarm_consensus_summary: str = Field(
+        default="", description="Compact swarm consensus attached to the gate"
+    )
+    swarm_roles_skipped: int = Field(default=0, description="Roles skipped during the swarm review")
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 

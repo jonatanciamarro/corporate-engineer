@@ -6,6 +6,9 @@ Dialectical architecture: Phase 1.5 Red Team Attack -> Phase 1.6 Transcendence -
 from __future__ import annotations
 
 import ast
+import hashlib
+import inspect
+import json
 import logging
 import re
 import subprocess
@@ -24,6 +27,10 @@ from corporate_engineer.models import (
     ChaosProbeKind,
     ChaosTestCase,
     DialecticalLoopResult,
+    EvidenceRecord,
+    EvidenceRecordKind,
+    HardeningProbe,
+    ProbeOutcome,
     RedTeamAttackReport,
     RedTeamThreatCategory,
     RedTeamVerdictStatus,
@@ -517,6 +524,90 @@ def _analyze_plan_ast(plan_text: str) -> list[_ASTFinding]:
     return list(unique.values())
 
 
+def _digest_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _evidence_digest(records: list[EvidenceRecord]) -> str:
+    payload = json.dumps(
+        [
+            {"kind": record.kind.value, "source": record.source, "detail": record.detail}
+            for record in records
+        ],
+        sort_keys=True,
+        ensure_ascii=False,
+    )
+    return _digest_text(payload)
+
+
+class ProbeRunner:
+    """Execute structural evidence probes confined to the workspace (IMP-0066 / ADR-059)."""
+
+    def __init__(self, workspace_root: str | Path = ".") -> None:
+        self.workspace_root = Path(workspace_root).resolve()
+
+    def run(self, probe: HardeningProbe) -> HardeningProbe:
+        """Return the probe with an honest outcome (never GREEN on error)."""
+        target = self._resolve(probe.probe_target)
+        if target is None:
+            return probe.model_copy(
+                update={
+                    "outcome": ProbeOutcome.ERROR,
+                    "detail": "alvo ausente, não é arquivo ou está fora do workspace",
+                }
+            )
+        try:
+            source = target.read_text(encoding="utf-8", errors="ignore")
+        except OSError as exc:
+            return probe.model_copy(
+                update={"outcome": ProbeOutcome.ERROR, "detail": f"OSError: {exc}"}
+            )
+        try:
+            ast.parse(source)
+        except SyntaxError as exc:
+            return probe.model_copy(
+                update={"outcome": ProbeOutcome.ERROR, "detail": f"SyntaxError: {exc}"}
+            )
+        try:
+            category = RedTeamThreatCategory(probe.probe_rule)
+        except ValueError:
+            return probe.model_copy(
+                update={
+                    "outcome": ProbeOutcome.ERROR,
+                    "detail": f"regra de probe desconhecida: {probe.probe_rule}",
+                }
+            )
+
+        findings = _analyze_plan_ast(f"```python\n{source}\n```")
+        hits = [finding.detail for finding in findings if finding.category == category]
+        if hits:
+            return probe.model_copy(
+                update={"outcome": ProbeOutcome.RED, "detail": "; ".join(hits[:5])}
+            )
+        return probe.model_copy(
+            update={"outcome": ProbeOutcome.GREEN, "detail": "nenhum sinal estrutural de risco"}
+        )
+
+    def run_many(self, probes: list[HardeningProbe]) -> list[HardeningProbe]:
+        """Run a probe matrix sequentially and deterministically."""
+        return [self.run(probe) for probe in probes]
+
+    def _resolve(self, raw: str) -> Path | None:
+        if not raw.strip():
+            return None
+        candidate = Path(raw)
+        resolved = (
+            candidate.resolve()
+            if candidate.is_absolute()
+            else (self.workspace_root / candidate).resolve()
+        )
+        try:
+            resolved.relative_to(self.workspace_root)
+        except ValueError:
+            return None
+        return resolved if resolved.is_file() else None
+
+
 def _validate_hardening(
     hardening: TranscendenceHardening,
     valid_invariants: list[str],
@@ -534,6 +625,14 @@ def _validate_hardening(
     ]
     if not _is_invariant_reflected(hardening.formal_invariant, valid_invariants):
         reasons.append("invariante formal não refletida em structural_invariants")
+
+    probe = hardening.probe
+    if probe is not None and probe.outcome != ProbeOutcome.SKIPPED:
+        # IMP-0066 / ADR-059: the probe is the oracle; RED is pending evidence
+        # for the implementation phase, ERROR is never certification.
+        if probe.outcome not in (ProbeOutcome.RED, ProbeOutcome.GREEN):
+            reasons.append(f"probe {probe.outcome.value}: {probe.detail}")
+        return reasons
 
     cat = expected_category or _infer_category_from_text(hardening.original_weakness)
     if cat is not None:
@@ -662,6 +761,7 @@ class AdversarialRedTeam:
         axes_report: dict[str, str] = {}
         axes_unknown: list[str] = []
         evidence_sources: list[str] = []
+        evidence_chain: list[EvidenceRecord] = []
         ast_findings = _analyze_plan_ast(plan_text)
         ast_by_category: dict[RedTeamThreatCategory, list[str]] = {}
         for finding in ast_findings:
@@ -686,6 +786,15 @@ class AdversarialRedTeam:
                     )
                 )
                 evidence_sources.append(f"{category.value}: AST structural evidence")
+                evidence_detail = "; ".join(ast_hits)
+                evidence_chain.append(
+                    EvidenceRecord(
+                        kind=EvidenceRecordKind.AST,
+                        source=f"attack:{category.value}",
+                        detail=evidence_detail,
+                        digest=_digest_text(evidence_detail),
+                    )
+                )
                 axes_report[category.value] = "VULNERABLE"
                 continue
 
@@ -707,6 +816,14 @@ class AdversarialRedTeam:
                             target_component=rule["target_component"],
                         )
                     )
+                    evidence_chain.append(
+                        EvidenceRecord(
+                            kind=EvidenceRecordKind.HEURISTIC,
+                            source=f"attack:{category.value}",
+                            detail=rule["title"],
+                            digest=_digest_text(rule["title"]),
+                        )
+                    )
                 axes_report[category.value] = verdict
                 continue
 
@@ -714,6 +831,14 @@ class AdversarialRedTeam:
             if justification:
                 axes_report[category.value] = "NON_APPLICABLE"
                 evidence_sources.append(f"{category.value}: {justification}")
+                evidence_chain.append(
+                    EvidenceRecord(
+                        kind=EvidenceRecordKind.GIT,
+                        source=f"evidence:{category.value}",
+                        detail=justification,
+                        digest=_digest_text(justification),
+                    )
+                )
             else:
                 axes_report[category.value] = "UNKNOWN"
                 axes_unknown.append(category.value)
@@ -749,6 +874,7 @@ class AdversarialRedTeam:
             axes_unknown=axes_unknown,
             evidence_sources=evidence_sources,
             ast_findings=[finding.detail for finding in ast_findings],
+            evidence_chain=evidence_chain,
         )
 
     def re_verify(
@@ -932,6 +1058,12 @@ class AdversarialRedTeam:
         ctx: _ReVerifyContext,
         evidence_map: dict[RedTeamThreatCategory, list[str]] | None = None,
     ) -> None:
+        probe = hardening.probe
+        if probe is not None and probe.outcome in (ProbeOutcome.RED, ProbeOutcome.GREEN):
+            try:
+                ctx.mitigated_categories.add(RedTeamThreatCategory(probe.probe_rule))
+            except ValueError:
+                pass
         external = " ".join((evidence_map or {}).get(inferred_cat, [])) if inferred_cat else ""
         if inferred_cat is not None and (not hardening.template_generated or external):
             ctx.mitigated_categories.add(inferred_cat)
@@ -1036,15 +1168,21 @@ class AdversarialRedTeam:
 class ArchitectureTranscender:
     """Phase 1.6: Transcends vulnerabilities into formal invariants and immune architectures."""
 
+    def __init__(self, workspace_root: str | Path = ".") -> None:
+        self.workspace_root = Path(workspace_root).resolve()
+        self._probe_runner = ProbeRunner(self.workspace_root)
+
     def transcend(
         self,
         plan_id: str,
         original_plan: str,
         attack_report: RedTeamAttackReport,
+        target_files: list[str] | None = None,
     ) -> TranscendencePlan:
         """Synthesize dialectical transcendence plan resolving all detected flaws."""
         hardenings: list[TranscendenceHardening] = []
         structural_invariants: list[str] = []
+        probe_target = target_files[0] if target_files else ""
 
         for vuln in attack_report.vulnerabilities:
             mapping = _TRANSCENDENCE_STRATEGIES.get(
@@ -1056,6 +1194,15 @@ class ArchitectureTranscender:
                 },
             )
 
+            probe = HardeningProbe(
+                vulnerability_id=vuln.id,
+                probe_rule=vuln.category.value,
+                probe_target=probe_target,
+            )
+            if probe_target:
+                runner = getattr(self, "_probe_runner", None) or ProbeRunner()
+                probe = runner.run(probe)
+
             hardenings.append(
                 TranscendenceHardening(
                     vulnerability_id=vuln.id,
@@ -1064,6 +1211,7 @@ class ArchitectureTranscender:
                     formal_invariant=mapping["invariant"],
                     resilience_mechanism=mapping["mechanism"],
                     template_generated=True,
+                    probe=probe,
                 )
             )
             structural_invariants.append(mapping["invariant"])
@@ -1121,6 +1269,7 @@ class AdversarialLoopCoordinator:
         force_attack: bool = False,
         evidence: dict[str, str] | None = None,
         independent_evidence: dict[str, list[str]] | None = None,
+        target_files: list[str] | None = None,
     ) -> DialecticalLoopResult:
         """Run the full 3-phase dialectical loop or evaluate fast-path bypass.
 
@@ -1139,7 +1288,7 @@ class AdversarialLoopCoordinator:
             plan_id=plan_id, plan_text=plan_text, context=context, evidence=evidence
         )
         transcendence_plan, re_attack, iterations_completed = self._run_hardening_rounds(
-            plan_id, plan_text, attack_report, independent_evidence
+            plan_id, plan_text, attack_report, independent_evidence, target_files
         )
 
         definitive_axes = sum(
@@ -1169,6 +1318,9 @@ class AdversarialLoopCoordinator:
             unresolved_vulnerabilities=[v.id for v in re_attack.vulnerabilities],
             chaos_matrix=self.red_team.generate_chaos_matrix(transcendence_plan),
             confidence_score=coverage_ratio,
+            evidence_digest=_evidence_digest(
+                [*attack_report.evidence_chain, *re_attack.evidence_chain]
+            ),
         )
         return DialecticalLoopResult(
             plan_id=plan_id,
@@ -1179,22 +1331,43 @@ class AdversarialLoopCoordinator:
             duration_ms=round((time.perf_counter() - start_time) * 1000.0, 3),
         )
 
+    def _transcend(
+        self,
+        plan_id: str,
+        plan_text: str,
+        attack_report: RedTeamAttackReport,
+        target_files: list[str] | None,
+    ) -> TranscendencePlan:
+        """Call the transcender with target files only when its contract supports it."""
+        parameters = inspect.signature(self.transcender.transcend).parameters
+        if target_files and "target_files" in parameters:
+            return self.transcender.transcend(
+                plan_id, plan_text, attack_report, target_files=target_files
+            )
+        return self.transcender.transcend(plan_id, plan_text, attack_report)
+
     def _run_hardening_rounds(
         self,
         plan_id: str,
         plan_text: str,
         attack_report: RedTeamAttackReport,
         independent_evidence: dict[str, list[str]] | None = None,
+        target_files: list[str] | None = None,
     ) -> tuple[TranscendencePlan, RedTeamAttackReport, int]:
-        """Run bounded iterative hardening (1.6 -> 1.7) up to _MAX_DIALECTICAL_ROUNDS."""
+        """Run bounded iterative hardening (1.6 -> 1.7) up to _MAX_DIALECTICAL_ROUNDS.
+
+        A round is only repeated when the evidence digest actually changed: without
+        new evidence the second round is deterministically identical (IMP-0066).
+        """
         current_attack = attack_report
         transcendence_plan: TranscendencePlan | None = None
         re_attack: RedTeamAttackReport | None = None
         iterations_completed = 0
+        previous_digest = _evidence_digest(current_attack.evidence_chain)
 
         for iteration in range(1, _MAX_DIALECTICAL_ROUNDS + 1):
             iterations_completed = iteration
-            transcendence_plan = self.transcender.transcend(plan_id, plan_text, current_attack)
+            transcendence_plan = self._transcend(plan_id, plan_text, current_attack, target_files)
             re_attack = self.red_team.re_verify(
                 transcendence_plan,
                 attack_report=current_attack,
@@ -1203,7 +1376,12 @@ class AdversarialLoopCoordinator:
             if not re_attack.is_blocked:
                 break
             if iteration < _MAX_DIALECTICAL_ROUNDS:
-                current_attack = self._build_refinement_report(attack_report, re_attack)
+                refined = self._build_refinement_report(attack_report, re_attack)
+                refined_digest = _evidence_digest(refined.evidence_chain)
+                if refined_digest == previous_digest:
+                    break
+                current_attack = refined
+                previous_digest = refined_digest
 
         if transcendence_plan is None or re_attack is None:
             raise RuntimeError("Dialectical loop executed zero iterations unexpectedly.")
@@ -1256,6 +1434,10 @@ class AdversarialLoopCoordinator:
             axes_report=re_attack.axes_report or initial_attack.axes_report,
             axes_unknown=re_attack.axes_unknown or initial_attack.axes_unknown,
             evidence_sources=re_attack.evidence_sources or initial_attack.evidence_sources,
+            evidence_chain=[
+                *initial_attack.evidence_chain,
+                *re_attack.evidence_chain,
+            ],
         )
 
     def _is_bypass_eligible(self, plan_text: str, risk_level: str) -> bool:

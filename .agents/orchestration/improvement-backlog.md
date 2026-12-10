@@ -871,7 +871,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0050: Sistema 1 Onda 2 — Triagem Semântica de Falhas, Poda AST/MCP, Juiz Red Team NLI & Guarda `PreToolUse`
 - **Categoria**: `QUALITY` | `SECURITY` | `EFFICIENCY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-043`, `PR-CORP-052`, branch `feat/IMP-0050-system-one-wave2-semantic-triage-and-guards`; Pre-Flight `495/495 PASS`, `53/53` wired)
+- **Status**: `VERIFIED` (Ref: `ADR-043`, `PR-CORP-052`, branch `feat/IMP-0050-system-one-wave2-semantic-triage-and-guards`; Pre-Flight `495/495 PASS`, `53/53` wired)
 - **Data**: `2026-12-01`
 - **Problema**: `triage_failure`, `prune_context` (`system_one/router.py`), `prune_tools_for_prompt` (`mcp/hub.py`), estimativa de risco em `ProactiveAnticipator`/`ContextAwarePromptRefiner`, filtro de negações em `AdversarialLoopCoordinator` e guarda comportamental de shell em `tool_security_guard.py` ainda dependem de heurísticas léxicas/regex.
 - **Solução Proposta**: Expandir o dataset real com tracebacks (`pytest`/`mypy`/`ruff`), pares ferramenta/símbolo AST, eixos Red Team com negações e comandos shell seguros vs. destrutivos, migrando essas 4 frentes para inferência calibrada via Sistema 1 ONNX.
@@ -893,7 +893,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0052: Garantia de Ativação em Runtime (Zero Código de Prateleira)
 - **Categoria**: `ARCHITECTURE` | `GOVERNANCE` | `ORCHESTRATION`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-044`, `PR-CORP-053`, branch `feat/IMP-0052-runtime-reachability-audit`; `RuntimeReachabilityAudit` + 6 tools MCP ativas + gate no hook Stop + Invariante 9 dos 6 elos)
+- **Status**: `VERIFIED` (Ref: `ADR-044`, `PR-CORP-053`, branch `feat/IMP-0052-runtime-reachability-audit`; `RuntimeReachabilityAudit` + 6 tools MCP ativas + gate no hook Stop + Invariante 9 dos 6 elos)
 - **Data**: `2026-12-02`
 - **Problema / Limitação Atual**: `CapabilityWiringAuditor` (`audit --wiring`) valida apenas elos estáticos (`__all__`, presença em `tests/`, registro em `cli/parser.py`/`cli/main.py` e `PromptRefiner.DOMAIN_KEYWORDS`), sem verificar alcançabilidade real no loop vivo do agente (`.agents/hooks.json`, `mcp/server.py` ativo e `.agents/workflows/`). Auditoria AST direta (excluindo re-exports de `__init__.py`) mostrou que **17 de 42 módulos de domínio** estão fora do loop vivo (ex.: `orchestrator/swarm.py`, `orchestrator/graph.py`, `quality/gate.py`, `quality/mutation.py`, `telemetry/tracer.py`, `quality/storage_cleaner.py`, `mcp/{hub,client,circuit_breaker}.py`, `lora/*`, `system_one/{benchmark,dataset,outlines_engine,repo_extractor,trainer}.py`).
 - **Solução Proposta**:
@@ -909,7 +909,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0054: Verificação Honesta — Red Team por Eixo com Evidência, Suíte em Tiers & Eval Harness Calibrado (ADR-046)
 - **Categoria**: `GOVERNANCE` | `QUALITY` | `RELIABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-046`, `PR-CORP-055`, [PR #53](https://github.com/jonatanciamarro/corporate-engineer/pull/53), branch `feat/IMP-0054-honest-verification-and-eval`; 3 frentes + tool `eval_holdout` + CLI `eval-holdout`)
+- **Status**: `VERIFIED` (Ref: `ADR-046`, `PR-CORP-055`, [PR #53](https://github.com/jonatanciamarro/corporate-engineer/pull/53), branch `feat/IMP-0054-honest-verification-and-eval`; 3 frentes + tool `eval_holdout` + CLI `eval-holdout`)
 - **Data**: `2026-12-04`
 - **Problema / Limitação Atual**: (1) o Red Team atribuía `confidence_score=0.98` fixo no veredito `VERIFIED` e só atacava eixos cujo texto casasse regex — autocertificação do autor; (2) a suíte monolítica rodava a 5% do timeout de 300s no `pre-push` local, barrando pushes; (3) os claims de acurácia do Sistema 1 (70% vs 42.5%) vinham de avaliação ad-hoc de 40 amostras, sem baseline de maioria, ECE ou relatório reproduzível.
 - **Solução Proposta**:
@@ -956,7 +956,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0058: Anti-Theater Reality Audit & Verificador Automático de Contrato Harness-Handler (Sprint 1)
 - **Categoria**: `QUALITY` | `RELIABILITY` | `GOVERNANCE`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-051`, `PR-CORP-058.md`, branch `feat/IMP-0058-anti-theater-sprint-1`; Pre-Flight 2026-12-09 verde: smoke 433 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
+- **Status**: `VERIFIED` (Ref: `ADR-051`, `PR-CORP-058.md`, branch `feat/IMP-0058-anti-theater-sprint-1`; Pre-Flight 2026-12-09 verde: smoke 433 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-12-06 (Auditado em 2026-12-08)
 - **Problema / Limitação Atual**: `RuntimeReachabilityAudit` (`IMP-0052`/`IMP-0055`) comprova apenas alcançabilidade AST (que um hook ou tool MCP importa/chama um módulo), mas **não garante entrega de efeito real no harness**. Auditoria direta identificou lacunas teatrais concretas:
   1. **Mismatch de payload no OpenCode plugin vs handlers Python**: `.opencode/plugins/corp-pipeline/index.js` enviava `{"tool": "write", "input": ...}` (corrigido em 2026-12-07 via `toHookPayload`), porém `MultiEdit` (`edits[]`) ainda passa texto vazio em OpenCode e `harness_hook.py` (Claude/Codex), e `.agents/hooks.json` não cobre comandos shell/bash no Antigravity.
@@ -979,7 +979,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0060: Dialética Adversarial Real & Anti-Auto-Certificação (Sprint 2)
 - **Categoria**: `SECURITY` | `RELIABILITY` | `ORCHESTRATION`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-055`, `PLAN-IMP-0060-adversarial-anti-self-certification.md`, branch `feat/IMP-0060-adversarial-anti-self-certification`; Pre-Flight 2026-12-09: smoke 467 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
+- **Status**: `VERIFIED` (Ref: `ADR-055`, `PLAN-IMP-0060-adversarial-anti-self-certification.md`, branch `feat/IMP-0060-adversarial-anti-self-certification`; Pre-Flight 2026-12-09: smoke 467 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-12-08
 - **Problema / Limitação Atual**: `AdversarialLoopCoordinator` (`orchestrator/adversarial.py`) opera com `enable_semantic_judge=False` por padrão, usa `_THREAT_RULES` majoritariamente em português (planos em inglês caem em `UNKNOWN` e retornam `VERIFIED` com `confidence=0.0`), e `ArchitectureTranscender.transcend()` gera templates fixos com as mesmas palavras-chave buscadas por `re_verify()`, garantindo auto-certificação determinística na iteração 1. Além disso, `ChaosTestCase` contém apenas texto descritivo sem execução.
 - **Solução Proposta (Sprint 2)**: Regras bilíngues (PT/EN) + análise AST estrutural, ativação padrão do juiz semântico (`ONNXNLIDecisionEngine` quando disponível com fallback explícito), separação estrita entre proposta de hardening e oráculo de re-verificação, proibição de `VERIFIED` com 5/5 `UNKNOWN`, e execução/geração verificável de `ChaosTestCase`.
@@ -990,7 +990,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0061: Swarm Real & MCP Hub Conectado sem Stubs (Sprint 3)
 - **Categoria**: `ARCHITECTURE` | `CAPABILITY` | `RELIABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-056`, `PLAN-IMP-0061-swarm-real-mcp-hub.md`, branch `feat/IMP-0061-swarm-real-mcp-hub`; Pre-Flight 2026-12-09: smoke 481 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
+- **Status**: `VERIFIED` (Ref: `ADR-056`, `PLAN-IMP-0061-swarm-real-mcp-hub.md`, branch `feat/IMP-0061-swarm-real-mcp-hub`; Pre-Flight 2026-12-09: smoke 481 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-12-08
 - **Problema / Limitação Atual**: `MCPEnterpriseHub.load_config()` (`mcp/hub.py`) registra `_default_handler` stub (`{"status": "ok"}`) sem conectar `StdioMCPClient` ou `RemoteMCPSSEClient`. No `SwarmCoordinator` (`orchestrator/swarm.py`), `role_executor=None` faz papéis centrais (`tdd-guide`, `build-error-resolver`, `refactor-cleaner`) retornarem `SKIPPED`, 5 de 6 analisadores determinísticos ignoram `prompt` e o hub do swarm começa vazio.
 - **Solução Proposta (Sprint 3)**: Conectar transportes reais (stdio/SSE/in-process) no `MCPEnterpriseHub` (falhando explicitamente sem transporte válido em vez de retornar stub `ok`), respeitar escopo do `prompt` nos analisadores do `SwarmCoordinator`, habilitar `role_executor` real plugável e expor transparência entre `AGENT_EXECUTED`, `STATIC_PROXY` e `SKIPPED` no consenso.
@@ -1001,7 +1001,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0062: Orquestrador Principal Honesto & Loop Real de Execução (Sprint 4)
 - **Categoria**: `ARCHITECTURE` | `ORCHESTRATION` | `RELIABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-057`, `PLAN-IMP-0062-honest-orchestrator-loop.md`, branch `feat/IMP-0062-honest-orchestrator-loop`; Pre-Flight 2026-12-10: smoke 493 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
+- **Status**: `VERIFIED` (Ref: `ADR-057`, `PLAN-IMP-0062-honest-orchestrator-loop.md`, branch `feat/IMP-0062-honest-orchestrator-loop`; Pre-Flight 2026-12-10: smoke 493 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-12-08
 - **Problema / Limitação Atual**: `AutonomousEngineeringGraph` (`orchestrator/graph.py`) auto-aprova Gates 1 e 2 quando `gate_handler=None` (ignorando até `DENY` do `FrontierStaffAdvisor`), `step_tdd()` apenas registra string em `test_files` sem rodar teste RED, `dry_run=True` + `strict_audit=False` retorna `status="SUCCESS"` cosmético, não existe retry real `AUDIT -> IMPLEMENT` apesar do diagrama FSM, e `execute_step()`/`ExecutionGraph` permanecem stubs/mortos.
 - **Solução Proposta (Sprint 4)**: Tornar Gates 1/2 fail-closed por padrão (exigindo handler ou `--auto-approve-gates` explícito), executar validação RED real no `step_tdd()`, retornar `DRY_RUN_SIMULATED` explícito em `dry_run`, implementar retry `AUDIT -> IMPLEMENT` (teto 3 tentativas) e eliminar/substituir stubs mortos (`execute_step`, `ExecutionGraph`).
@@ -1012,14 +1012,14 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0063: Aceleração da Suíte Pytest sem Perda de Qualidade (ADR-052)
 - **Categoria**: `EFFICIENCY` | `OPTIMIZATION` | `RELIABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-052`, `PR-CORP-059.md`, branch `feat/IMP-0060-test-suite-acceleration`)
+- **Status**: `VERIFIED` (Ref: `ADR-052`, `PR-CORP-059.md`, branch `feat/IMP-0060-test-suite-acceleration`)
 - **Data de Descoberta**: 2026-12-06
 - **Problema / Limitação Atual**: A suíte integral havia atingido `657.99s` (`587` testes) e o smoke `102.60s` (`379` testes), com `95.7%` do custo de `run_pipeline()` preso em recargas e chamadas redundantes do modelo ONNX DeBERTa em CPU, além de `rglob` não-podado percorrendo `.venv/`, gravação `O(N^2)` do cache AST, ausência de paralelismo e sub-sandboxes sem calibração de tier.
 - **Solução Implementada**: Cache em processo thread-safe (`threading.RLock`) em `ONNXNLIDecisionEngine` com invalidação por path resolvido/`size`/`mtime_ns`/identidade de loader + kill-switch `CORP_DISABLE_ONNX_CACHE` + `clear_onnx_runtime_cache()` exportada e limite de `1` thread intra/inter-op sob `pytest-xdist`; eliminação da dupla chamada `refiner.refine()` em `graph.py` via `anticipate_with_spec()` e injeção `self._router`; `os.walk` podado em `scorecard.py`, `impact.py` e `fixer.py`; escrita atômica + batch + isolamento `PYTEST_XDIST_WORKER` em `CachedASTCodebaseIndexer`; sufixo único em `persist_eval_report()`; `pytest-xdist` em `pyproject.toml`/`gate.py`/`audit --workers`/`pre-push`/`ci.yml`; recalibração de `tests/suite_tiers.py` + canários ONNX reais 100% preservados.
 - **Evidências (`2026-12-08`)**: Smoke `-m "not slow" -n auto --dist loadgroup` caiu de `102.60s` (`379`) / `103.63s` (`405/407`) → **`30.17s`** (`44.88s` cold, **`424/424 PASS`**); Suíte completa pós-merge (`c66740b`) com `--cov=src` (`87%`) caiu de `657.99s` (`587` sem cov) → **`201.27s`** (`644/644 PASS`); Ruff `0` (`268`), Mypy Win/Linux `0` (`146`/`75`), secrets `0`, `audit --wiring --strict` (`62/62` wiring, `48/48` reachability) em [PR-CORP-059](docs/pull_requests/PR-CORP-059.md) e `state.md`.
 ### 🔹 IMP-0064: PhaseContractAuditor — Contrato Executável de Ordem de Fases & Pré-Condições de Gate
 - **Categoria**: `QUALITY` | `GOVERNANCE` | `RELIABILITY`
-- **Status**: `IMPLEMENTED` ([ADR-054](docs/adr/ADR-054-phase-contract-auditor.md))
+- **Status**: `VERIFIED` ([ADR-054](docs/adr/ADR-054-phase-contract-auditor.md))
 - **Data de Descoberta**: 2026-12-09
 - **Problema / Limitação Atual**: A ordem da Fase 0 (`refiner -> contexto -> o-que-voce-faria`), a sequência `o-q-v-f -> mentor` e as pré-condições de Gate (ex.: Gate 2 só depois de `audit_passed`) viviam apenas em prosa e testes pontuais. Reordenações ou regressões silenciosas (como o Gate 2 avaliado antes da auditoria) passavam pelos portões verdes.
 - **Solução Proposta**: Criar em `quality/` o `PhaseContractAuditor` com (1) contrato declarativo `PHASE_CONTRACTS` (fase → ordem obrigatória de motores + pré-condições proibidas), (2) `PhaseEventRecorder` em `ContextVar`/spans do `AgentTracer` gravando `(fase, motor, sequência)`, (3) auditoria `audit --phases` e tool MCP read-only `phase_contract`, e (4) teste CI genérico que falha em qualquer violação de contrato. Requer os 6 elos de auto-wiring (contrato Pydantic, `__all__`, subparser, refiner, wiring audit e disparo vivo em hook/MCP).
@@ -1029,7 +1029,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0065: Auto-Pipeline Enforcement — Contratos Executáveis para Fases, Gates e Registros
 - **Categoria**: `GOVERNANCE` | `ORCHESTRATION` | `QUALITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-058`, `PLAN-IMP-0065-auto-pipeline-enforcement.md`, branch `feat/IMP-0065-auto-pipeline-enforcement`; Pre-Flight 2026-12-10: smoke 509 PASS, full 732 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
+- **Status**: `VERIFIED` (Ref: `ADR-058`, `PLAN-IMP-0065-auto-pipeline-enforcement.md`, branch `feat/IMP-0065-auto-pipeline-enforcement`; Pre-Flight 2026-12-10: smoke 509 PASS, full 732 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-12-09
 - **Problema / Limitação Atual**: O protocolo Corp-Pipeline (`Fase 0 -> 1 -> 1.5 -> 1.6 -> 1.7 -> Gate 1 -> TDD -> Pre-Flight -> Gate 2 -> PR`) depende de o agente "lembrar" das skills no contexto. `grill-me_v2`, `plan_v2`, geração de ADR, decisão de Gates, TDD e abertura de PR não têm contrato executável; o `PhaseContractAuditor` audita a ordem, mas não dirige nem bloqueia. Nesta sessão isso já produziu: commit em branch errada, colisão de numeração de ADR, registro de integração mentindo (`StdioMCPClient` inexistente) e `state.md` defasado.
 - **Solução Proposta (recorte inicial aprovado)**:
@@ -1044,7 +1044,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0066: Dialética Orientada a Evidência (proposta)
 - **Categoria**: `SECURITY` | `RELIABILITY` | `ORCHESTRATION`
-- **Status**: `PROPOSED` (origem: análise do Gate 1 do `IMP-0065` em 2026-12-10)
+- **Status**: `IMPLEMENTED` (Ref: `ADR-059`, `PLAN-IMP-0066-evidence-driven-dialectic.md`, branch `feat/IMP-0066-evidence-driven-dialectic`; Pre-Flight 2026-12-10: smoke 525 PASS, full 748 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Problema / Limitação Atual**: `ArchitectureTranscender.transcend()` usa um dicionário fixo de templates e o `re_verify()` valida o texto da própria proposta; a rodada 2 repete os mesmos templates sem evidência nova, tornando o loop 1.6→1.7 determinístico e incapaz de convergir de forma honesta.
 - **Solução Proposta**: hardening como prova executável (teste RED/AST por vulnerabilidade), oráculo baseado em artefatos (resultado de teste, AST do diff, git), grafo de evidência tipado, curto-circuito quando não há evidência nova e juiz NLI apenas como filtro de falso positivo (nunca elevando para `VERIFIED`).
 - **Componentes Afetados**: `src/corporate_engineer/orchestrator/adversarial.py`, `src/corporate_engineer/models.py`, `src/corporate_engineer/mcp/server.py`, `src/corporate_engineer/cli/commands/orchestrator.py`, `tests/`.

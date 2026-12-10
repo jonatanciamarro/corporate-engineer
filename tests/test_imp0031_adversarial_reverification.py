@@ -8,6 +8,8 @@ from __future__ import annotations
 import pytest
 
 from corporate_engineer.models import (
+    EvidenceRecord,
+    EvidenceRecordKind,
     RedTeamAttackReport,
     RedTeamThreatCategory,
     RedTeamVerdictStatus,
@@ -302,6 +304,7 @@ class _WeakStubTranscender(ArchitectureTranscender):
         plan_id: str,
         original_plan: str,
         attack_report: RedTeamAttackReport,
+        target_files: list[str] | None = None,
     ) -> TranscendencePlan:
         self.calls += 1
         return TranscendencePlan(
@@ -323,7 +326,7 @@ class _WeakStubTranscender(ArchitectureTranscender):
 
 
 def test_coordinator_enforces_bounded_loop_and_harden_required() -> None:
-    """Coordinator must run up to 2 dialectical rounds and return HARDEN_REQUIRED if blocked."""
+    """Coordinator stops after one round when no new evidence appears (short-circuit)."""
     weak_transcender = _WeakStubTranscender()
     coordinator = AdversarialLoopCoordinator(transcender=weak_transcender)
 
@@ -333,9 +336,9 @@ def test_coordinator_enforces_bounded_loop_and_harden_required() -> None:
         risk_level="HIGH",
     )
 
-    assert weak_transcender.calls == 2
+    assert weak_transcender.calls == 1
     assert result.verdict.status == RedTeamVerdictStatus.HARDEN_REQUIRED
-    assert result.verdict.iterations_completed == 2
+    assert result.verdict.iterations_completed == 1
     assert len(result.verdict.unresolved_vulnerabilities) > 0
     assert result.re_verification is not None
     assert result.re_verification.is_blocked is True
@@ -421,6 +424,7 @@ class _SecondRoundAdaptiveTranscender(ArchitectureTranscender):
         plan_id: str,
         original_plan: str,
         attack_report: RedTeamAttackReport,
+        target_files: list[str] | None = None,
     ) -> TranscendencePlan:
         self.calls += 1
         if self.calls == 1:
@@ -467,7 +471,7 @@ class _SecondRoundAdaptiveTranscender(ArchitectureTranscender):
 def test_coordinator_converges_on_second_dialectical_round() -> None:
     """Coordinator must allow round-2 transcendence to reach VERIFIED within 2 rounds."""
     adaptive = _SecondRoundAdaptiveTranscender()
-    coordinator = AdversarialLoopCoordinator(transcender=adaptive)
+    coordinator = AdversarialLoopCoordinator(red_team=_SpyRedTeam(), transcender=adaptive)
 
     result = coordinator.run_dialectical_loop(
         plan_id="IMP-0031-ROUND2",
@@ -598,10 +602,24 @@ class _SpyRedTeam(AdversarialRedTeam):
         independent_evidence: dict[str, list[str]] | None = None,
     ) -> RedTeamAttackReport:
         self.received_attack_reports.append(attack_report)
-        return super().re_verify(
+        report = super().re_verify(
             transcendence_plan,
             attack_report=attack_report,
             independent_evidence=independent_evidence,
+        )
+        # Simulate new evidence produced by the oracle so round 2 is not a no-op.
+        return report.model_copy(
+            update={
+                "evidence_chain": [
+                    *report.evidence_chain,
+                    EvidenceRecord(
+                        kind=EvidenceRecordKind.TEST_RESULT,
+                        source=f"spy:{len(self.received_attack_reports)}",
+                        detail="nova evidência de teste",
+                        digest="spy",
+                    ),
+                ]
+            }
         )
 
 
@@ -616,10 +634,11 @@ class _Round1NewThreatTranscender(ArchitectureTranscender):
         plan_id: str,
         original_plan: str,
         attack_report: RedTeamAttackReport,
+        target_files: list[str] | None = None,
     ) -> TranscendencePlan:
         self.calls += 1
         if self.calls == 1:
-            base = super().transcend(plan_id, original_plan, attack_report)
+            base = super().transcend(plan_id, original_plan, attack_report, target_files)
             return base.model_copy(
                 update={
                     "transcended_architecture": (

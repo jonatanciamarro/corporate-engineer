@@ -210,6 +210,13 @@ def register_dialectic_parser(subparsers: Any) -> argparse.ArgumentParser:
         help="Collect objective git working-tree evidence to justify NON_APPLICABLE axes (IMP-0054)",
     )
     dialectic_parser.add_argument(
+        "--target-file",
+        dest="target_files",
+        action="append",
+        default=None,
+        help="Workspace file used to build executable hardening probes (repeatable) (IMP-0066)",
+    )
+    dialectic_parser.add_argument(
         "--execute-chaos",
         action="store_true",
         help="Execute the generated Chaos Matrix probes (AST/pytest with timeout) (IMP-0060)",
@@ -601,6 +608,7 @@ def handle_dialectic(args: argparse.Namespace) -> int:
         risk_level=getattr(args, "risk_level", "MEDIUM"),
         force_attack=getattr(args, "force_attack", False),
         evidence=evidence,
+        target_files=getattr(args, "target_files", None),
     )
 
     chaos_execution = []

@@ -830,6 +830,40 @@ class AdversarialEvidenceKind(str, Enum):
     HUMAN_EVIDENCE = "HUMAN_EVIDENCE"
 
 
+class EvidenceRecordKind(str, Enum):
+    """Origin of one piece of adversarial evidence (IMP-0066 / ADR-059)."""
+
+    HEURISTIC = "HEURISTIC"
+    AST = "AST"
+    TEST_RESULT = "TEST_RESULT"
+    GIT = "GIT"
+    HUMAN = "HUMAN"
+
+
+class EvidenceRecord(_FrozenDTO):
+    kind: EvidenceRecordKind
+    source: str
+    detail: str
+    digest: str = ""
+
+
+class ProbeOutcome(str, Enum):
+    """Executable probe result: RED reproduces the flaw, GREEN proves the control."""
+
+    RED = "RED"
+    GREEN = "GREEN"
+    ERROR = "ERROR"
+    SKIPPED = "SKIPPED"
+
+
+class HardeningProbe(_FrozenDTO):
+    vulnerability_id: str
+    probe_rule: str
+    probe_target: str = ""
+    outcome: ProbeOutcome = ProbeOutcome.SKIPPED
+    detail: str = ""
+
+
 class RedTeamVulnerability(_FrozenDTO):
     id: str = Field(description="Unique vulnerability identifier, e.g. VULN-001")
     category: RedTeamThreatCategory = Field(description="Threat classification category")
@@ -875,6 +909,10 @@ class RedTeamAttackReport(_FrozenDTO):
         default_factory=list,
         description="Structural AST findings from code blocks embedded in the plan (IMP-0060)",
     )
+    evidence_chain: list[EvidenceRecord] = Field(
+        default_factory=list,
+        description="Typed provenance of every adversarial finding (IMP-0066)",
+    )
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
@@ -891,6 +929,9 @@ class TranscendenceHardening(_FrozenDTO):
     template_generated: bool = Field(
         default=False,
         description="True when produced by the fixed template dictionary (cannot self-certify)",
+    )
+    probe: HardeningProbe | None = Field(
+        default=None, description="Executable probe backing this hardening (IMP-0066)"
     )
 
 
@@ -974,6 +1015,9 @@ class AdversarialVerdict(_FrozenDTO):
         default_factory=list, description="Mandatory chaos test suite for TDD"
     )
     confidence_score: float = Field(default=1.0, description="Confidence score from 0.0 to 1.0")
+    evidence_digest: str = Field(
+        default="", description="Digest of the evidence chain (round short-circuit, IMP-0066)"
+    )
     bypassed: bool = Field(default=False, description="Whether the loop was bypassed via fast-path")
     bypass_reason: str = Field(default="", description="Reason for bypass")
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())

@@ -125,7 +125,7 @@ def test_full_pipeline_order_satisfies_gate_contracts(tmp_path: Path) -> None:
     )
     recorder = PhaseEventRecorder()
     with recorder.capture() as events:
-        graph.run_pipeline(dry_run=True, strict_audit=False)
+        graph.run_pipeline(dry_run=True, strict_audit=False, auto_approve_gates=True)
 
     report = PhaseContractAuditor(workspace_root=tmp_path).audit(events)
     assert report.passed is True, [v.model_dump() for v in report.violations]

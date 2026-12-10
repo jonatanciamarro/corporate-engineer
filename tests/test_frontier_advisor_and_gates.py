@@ -198,7 +198,7 @@ def test_graph_run_pipeline_executes_gates_1_and_2_with_confirm_and_deny(
     )
     graph = AutonomousEngineeringGraph(task=task, router=router)
     ok_report = graph.run_pipeline(dry_run=True, strict_audit=False, gate_handler=confirm_all)
-    assert ok_report.status == "SUCCESS"
+    assert ok_report.status == "DRY_RUN_SIMULATED"
     assert seen_gates == [GatePhase.GATE_1, GatePhase.GATE_2]
     assert graph.state.gate_1_advisory is not None
     assert graph.state.gate_2_advisory is not None
@@ -300,7 +300,7 @@ def test_graph_gate_reprompt_bounded_and_chaos_handler_exception_fail_closed(
     rep_ok = g_reprompt.run_pipeline(
         dry_run=True, strict_audit=False, gate_handler=reprompt_once, max_reprompts=2
     )
-    assert rep_ok.status == "SUCCESS"
+    assert rep_ok.status == "DRY_RUN_SIMULATED"
     assert "Degrau 0 deterministica" in (g_reprompt.state.plan or "")
 
     # 2. Infinite REPROMPT hits max_reprompts limit safely

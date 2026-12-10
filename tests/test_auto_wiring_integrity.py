@@ -148,9 +148,9 @@ def test_autonomous_pipeline_executes_wiring_audit():
             graph.quality_runner, "run_secret_scan", return_value={"passed": True, "findings": []}
         ),
     ):
-        report = graph.run_pipeline(dry_run=True, strict_audit=True)
+        report = graph.run_pipeline(dry_run=True, strict_audit=True, auto_approve_gates=True)
 
-    assert report.status == "SUCCESS"
+    assert report.status == "DRY_RUN_SIMULATED"
     assert "wiring_audit" in report.details
     assert report.details["wiring_audit"]["passed"] is True
 

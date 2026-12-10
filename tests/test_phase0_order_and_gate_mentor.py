@@ -163,8 +163,8 @@ def test_gate_2_advisory_is_skipped_when_audit_fails(
         )
     )
     monkeypatch.setattr(graph.quality_runner, "run_secret_scan", lambda: {"passed": False})
-    report = graph.run_pipeline(dry_run=True, strict_audit=False)
-    assert report.status == "AUDIT_FAILED"
+    report = graph.run_pipeline(dry_run=True, strict_audit=False, auto_approve_gates=True)
+    assert report.status == "FAILED"
     assert "gate_2_advisory" not in report.details
 
 
@@ -192,7 +192,7 @@ def test_gate_2_receives_real_wiring_evidence(
         return original(**kwargs)
 
     monkeypatch.setattr(graph, "step_gate_2", spy)
-    graph.run_pipeline(dry_run=True, strict_audit=False)
+    graph.run_pipeline(dry_run=True, strict_audit=False, auto_approve_gates=True)
     assert captured.get("wiring_passed") is False
 
 

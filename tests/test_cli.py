@@ -38,6 +38,7 @@ def test_cli_run(capsys, tmp_path):
             "--workspace",
             str(tmp_path),
             "--dry-run",
+            "--auto-approve-gates",
         ]
     )
     captured = capsys.readouterr()

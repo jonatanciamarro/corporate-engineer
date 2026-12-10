@@ -5,6 +5,8 @@ checkpointing, rollback recovery and parallel stage execution.
 
 import concurrent.futures
 import json
+import subprocess
+import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -23,7 +25,9 @@ from corporate_engineer.models import (
     RedTeamVerdictStatus,
     RevisedPromptSpec,
     RunExecutionReport,
+    RunExecutionStatus,
     TaskInput,
+    TestResult,
     TraceReport,
     TranscendencePlan,
 )
@@ -64,9 +68,15 @@ PIPELINE_TRANSITIONS: tuple[dict[str, str], ...] = (
 
 
 class AutonomousEngineeringGraph:
-    def __init__(self, task: TaskInput, router: Any | None = None) -> None:
+    def __init__(
+        self,
+        task: TaskInput,
+        router: Any | None = None,
+        test_runner: Callable[[str], TestResult] | None = None,
+    ) -> None:
         self.task = task
         self._router: Any | None = router
+        self._test_runner: Callable[[str], TestResult] | None = test_runner
         self.state = AgentState(task=task)
         self.tracer = AgentTracer(service_name="corporate-engineer")
         self.staff_mentor = StaffMentorEngine(workspace_root=self.workspace_path)
@@ -249,8 +259,94 @@ class AutonomousEngineeringGraph:
             )
             return self.state
 
-    def step_tdd(self, test_file: str) -> AgentState:
+    def _sanitize_test_output(self, text: str, limit: int = 2000) -> str:
+        """Truncate and suppress test output that may contain credentials (IMP-0062)."""
+        if not text:
+            return ""
+        try:
+            from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
+
+            findings = CanonicalSecretScanner().scan_text(text)
+        except Exception:  # noqa: BLE001
+            findings = []
+        if findings:
+            return f"[output suppressed: {len(findings)} potential secret(s) detected]"
+        return text if len(text) <= limit else f"{text[:limit]}... [truncated]"
+
+    def _run_test_file(self, test_file: str, timeout_seconds: float = 300.0) -> TestResult:
+        """Execute one pytest target and return an honest, sanitized result."""
+        command = [sys.executable, "-m", "pytest", "-q", test_file]
+        display = " ".join(command)
+        try:
+            completed = subprocess.run(
+                command,
+                cwd=str(self.workspace_path),
+                capture_output=True,
+                text=True,
+                timeout=timeout_seconds,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return TestResult(
+                command=display,
+                exit_code=-1,
+                stdout="",
+                stderr=f"Timeout after {timeout_seconds}s",
+                passed=False,
+                failures_detected=["timeout"],
+            )
+        except OSError as exc:
+            return TestResult(
+                command=display,
+                exit_code=-1,
+                stdout="",
+                stderr=str(exc),
+                passed=False,
+                failures_detected=["spawn error"],
+            )
+
+        stdout = completed.stdout or ""
+        failures = [
+            line.strip() for line in stdout.splitlines() if line.strip().startswith("FAILED")
+        ][:10]
+        return TestResult(
+            command=display,
+            exit_code=completed.returncode,
+            stdout=self._sanitize_test_output(stdout),
+            stderr=self._sanitize_test_output(completed.stderr or ""),
+            passed=completed.returncode == 0,
+            failures_detected=failures,
+        )
+
+    def step_tdd(
+        self,
+        test_file: str,
+        *,
+        run_test: Callable[[str], TestResult] | None = None,
+        dry_run: bool = False,
+    ) -> AgentState:
+        """Require an observed RED before advancing to IMPLEMENT (IMP-0062 / ADR-057)."""
         with self.tracer.span("dag.node.tdd", attributes={"phase": "TDD", "test_file": test_file}):
+            if dry_run:
+                result = TestResult(
+                    command=f"pytest -q {test_file}",
+                    exit_code=-1,
+                    stdout="SIMULATED (dry-run: test not executed)",
+                    stderr="",
+                    passed=False,
+                    failures_detected=["simulated"],
+                    simulated=True,
+                )
+                advance = True
+                error: str | None = None
+            else:
+                runner = run_test or self._test_runner or self._run_test_file
+                result = runner(test_file)
+                advance = not result.passed
+                error = (
+                    None if advance else "TDD RED not observed: test passed before implementation."
+                )
+
             new_test_files = (
                 [*self.state.test_files, test_file]
                 if test_file not in self.state.test_files
@@ -260,8 +356,11 @@ class AutonomousEngineeringGraph:
                 update={
                     "iteration_count": self.state.iteration_count + 1,
                     "test_files": new_test_files,
-                    "phase": "IMPLEMENT",
+                    "test_results": [*self.state.test_results, result],
                     "phase_history": self._append_phase("TDD"),
+                    "phase": "IMPLEMENT" if advance else "TDD",
+                    "error": error,
+                    "needs_human_approval": not advance,
                 }
             )
             return self.state
@@ -407,15 +506,36 @@ class AutonomousEngineeringGraph:
         advisory: GateAdvisoryReport,
         gate_handler: Callable[[GateAdvisoryReport], GateHumanDecision] | None,
         warnings: list[str],
+        allow_auto_approve: bool = False,
     ) -> GateHumanDecision:
-        """Invoke human/caller gate handler with strict fail-closed error isolation."""
+        """Invoke the human gate handler; fail closed unless auto-approve is explicit."""
         if gate_handler is None:
-            decision = GateHumanDecision(
-                gate_phase=advisory.gate_phase,
-                action=HumanGateAction.CONFIRM,
-                decided_by="auto-non-interactive",
-                rationale="No gate_handler attached; non-interactive mode proceeded.",
-            )
+            if allow_auto_approve and advisory.recommended_action != HumanGateAction.DENY:
+                decision = GateHumanDecision(
+                    gate_phase=advisory.gate_phase,
+                    action=HumanGateAction.CONFIRM,
+                    decided_by="auto-approved-flag",
+                    rationale=(
+                        "--auto-approve-gates explicit flag; advisor did not recommend DENY."
+                    ),
+                    auto_approved=True,
+                )
+                warnings.append(
+                    f"Gate {advisory.gate_phase.value} auto-approved via --auto-approve-gates."
+                )
+            else:
+                reason = (
+                    "Advisor recommended DENY; auto-approve never overrides it."
+                    if allow_auto_approve
+                    else "No gate_handler attached; pass --auto-approve-gates for non-interactive runs."
+                )
+                decision = GateHumanDecision(
+                    gate_phase=advisory.gate_phase,
+                    action=HumanGateAction.DENY,
+                    decided_by="fail-closed-default",
+                    rationale=reason,
+                )
+                warnings.append(f"Gate {advisory.gate_phase.value} denied (fail-closed): {reason}")
         else:
             try:
                 raw_decision = gate_handler(advisory)
@@ -440,10 +560,10 @@ class AutonomousEngineeringGraph:
         return decision
 
     def execute_step(self) -> AgentState:
-        """Advance the graph by one step based on current phase with telemetry tracking."""
+        """Advance the graph by one real step based on the current phase (IMP-0062)."""
         phase = self.state.phase
         if phase == "PLANNING":
-            return self.step_plan("Auto-generated implementation plan", include_adversarial=True)
+            return self.step_plan(self.task.description, include_adversarial=True)
         if phase == "RED_TEAM":
             return self.step_red_team()
         if phase == "TRANSCENDENCE":
@@ -451,12 +571,47 @@ class AutonomousEngineeringGraph:
         if phase == "REVERIFY":
             return self.step_reverify()
         if phase == "TDD":
-            return self.step_tdd("tests/test_auto.py")
+            if not self.state.test_files:
+                self.state = self.state.model_copy(
+                    update={
+                        "error": "TDD requires a recorded test file (none in state.test_files)."
+                    }
+                )
+                return self.state
+            return self.step_tdd(self.state.test_files[-1])
         if phase == "IMPLEMENT":
-            return self.step_implement("src/auto.py", "# auto implementation")
+            self.state = self.state.model_copy(
+                update={
+                    "error": (
+                        "IMPLEMENT requires a code executor or a pending diff; "
+                        f"{len(self.state.code_changes)} diff(s) already recorded."
+                    )
+                }
+            )
+            return self.state
         if phase == "AUDIT":
-            return self.step_audit(True)
+            if not self.state.test_files:
+                self.state = self.state.model_copy(
+                    update={"error": "AUDIT requires a recorded test file."}
+                )
+                return self.state
+            result = (self._test_runner or self._run_test_file)(self.state.test_files[-1])
+            self.state = self.state.model_copy(
+                update={"test_results": [*self.state.test_results, result]}
+            )
+            return self.step_audit(result.passed)
         return self.state
+
+    @staticmethod
+    def _resolve_audit_outcome(
+        audit_passed: bool, attempts: int, max_attempts: int = 3
+    ) -> tuple[str, RunExecutionStatus | None]:
+        """Decide the next phase and terminal status after an AUDIT result (ADR-057)."""
+        if audit_passed:
+            return "DELIVER", None
+        if attempts < max_attempts:
+            return "IMPLEMENT", None
+        return "AUDIT", RunExecutionStatus.FAILED
 
     def _run_implement_phase(
         self,
@@ -524,7 +679,7 @@ class AutonomousEngineeringGraph:
             code_target,
             code_desc,
             explanation=(
-                f"Passagem determinística de pipeline (ASTSelfHealingFixer) para {self.task.ticket_id}"
+                f"Passagem determinÃ­stica de pipeline (ASTSelfHealingFixer) para {self.task.ticket_id}"
             ),
         )
 
@@ -538,8 +693,9 @@ class AutonomousEngineeringGraph:
         max_reprompts: int = 2,
         create_pr: bool = False,
         allow_web_auth: bool = False,
+        auto_approve_gates: bool = False,
     ) -> RunExecutionReport:
-        """Executa o ciclo de vida completo de engenharia corporativa autônoma:
+        """Executa o ciclo de vida completo de engenharia corporativa autÃ´noma:
 
         PLANNING -> RED_TEAM -> TRANSCENDENCE -> REVERIFY -> GATE 1 -> TDD -> IMPLEMENT ->
         AUDIT -> GATE 2 -> DELIVER com checkpoints, subagente conselheiro e telemetria.
@@ -588,7 +744,7 @@ class AutonomousEngineeringGraph:
                 router=self._router,
             )
             while True:
-                # Fase 1: Planejamento & Antecipação Proativa
+                # Fase 1: Planejamento & AntecipaÃ§Ã£o Proativa
                 if (
                     type(anticipator).anticipate is not ProactiveAnticipator.anticipate
                     or "anticipate" in anticipator.__dict__
@@ -615,7 +771,7 @@ class AutonomousEngineeringGraph:
                     )
                 )
 
-                # Fase 1 -> 1.5 -> 1.6 -> 1.7: Planejamento & Loop Dialético Tri-Fásico (ADR-028 / ADR-039)
+                # Fase 1 -> 1.5 -> 1.6 -> 1.7: Planejamento & Loop DialÃ©tico Tri-FÃ¡sico (ADR-028 / ADR-039)
                 self.step_plan(plan_text, include_adversarial=True)
                 cp1 = self.save_checkpoint()
                 checkpoints_created.append(cp1.name)
@@ -633,7 +789,7 @@ class AutonomousEngineeringGraph:
                 baseline_transcendence = dialectical_res.transcendence or TranscendencePlan(
                     plan_id=self.task.ticket_id,
                     transcended_architecture=(
-                        "Fast-Path Bypass: Arquitetura validada sem vulnerabilidades críticas."
+                        "Fast-Path Bypass: Arquitetura validada sem vulnerabilidades crÃ­ticas."
                     ),
                     structural_invariants=[],
                     residual_risk="LOW",
@@ -666,7 +822,7 @@ class AutonomousEngineeringGraph:
                     return RunExecutionReport(
                         ticket_id=self.task.ticket_id,
                         task_description=current_prompt,
-                        status="AUDIT_FAILED",
+                        status=RunExecutionStatus.AUDIT_FAILED,
                         final_phase=self.state.phase,
                         iterations=self.state.iteration_count,
                         checkpoints_created=checkpoints_created,
@@ -681,7 +837,7 @@ class AutonomousEngineeringGraph:
                         details=details,
                     )
 
-                # GATE 1 automático (Frontier Staff Advisor + confirmação humana)
+                # GATE 1 automÃ¡tico (Frontier Staff Advisor + confirmaÃ§Ã£o humana)
                 g1_advisory = self.step_gate_1(
                     topic=current_prompt,
                     risk_level=getattr(anticipation_plan, "risk_level", "MEDIUM"),
@@ -689,7 +845,12 @@ class AutonomousEngineeringGraph:
                     adversarial_verdict=dialectical_res.verdict,
                 )
                 details["gate_1_advisory"] = g1_advisory.model_dump()
-                g1_decision = self._evaluate_gate_handler(g1_advisory, gate_handler, warnings)
+                g1_decision = self._evaluate_gate_handler(
+                    g1_advisory,
+                    gate_handler,
+                    warnings,
+                    allow_auto_approve=auto_approve_gates,
+                )
                 details["gate_history"] = [d.model_dump() for d in self.state.gate_history]
 
                 if g1_decision.action == HumanGateAction.DENY:
@@ -705,7 +866,7 @@ class AutonomousEngineeringGraph:
                     return RunExecutionReport(
                         ticket_id=self.task.ticket_id,
                         task_description=current_prompt,
-                        status="GATE_1_DENIED",
+                        status=RunExecutionStatus.GATE_1_DENIED,
                         final_phase="GATE_1",
                         iterations=self.state.iteration_count,
                         checkpoints_created=checkpoints_created,
@@ -732,7 +893,7 @@ class AutonomousEngineeringGraph:
                         return RunExecutionReport(
                             ticket_id=self.task.ticket_id,
                             task_description=current_prompt,
-                            status="GATE_REPROMPT_LIMIT",
+                            status=RunExecutionStatus.GATE_REPROMPT_LIMIT,
                             final_phase="GATE_1",
                             iterations=self.state.iteration_count,
                             checkpoints_created=checkpoints_created,
@@ -767,85 +928,115 @@ class AutonomousEngineeringGraph:
                 else:
                     test_target = f"tests/test_{self.task.ticket_id.lower().replace('-', '_')}.py"
 
-                self.step_tdd(test_target)
+                self.step_tdd(test_target, dry_run=dry_run or no_executor)
                 if affected_tests:
                     merged_tests = list(dict.fromkeys([*self.state.test_files, *affected_tests]))
                     self.state = self.state.model_copy(update={"test_files": merged_tests})
                 cp2 = self.save_checkpoint()
                 checkpoints_created.append(cp2.name)
 
-                # Fase 3: Implementação Cirúrgica (Executor Plugável ou Pipeline AST Determinístico)
+                # Fase 3: ImplementaÃ§Ã£o CirÃºrgica (Executor PlugÃ¡vel ou Pipeline AST DeterminÃ­stico)
                 code_target = (
                     spec.affected_modules[0]
                     if spec.affected_modules
                     else f"src/{self.task.ticket_id.lower().replace('-', '_')}.py"
                 )
-                self._run_implement_phase(
-                    code_target=code_target,
-                    spec=spec,
-                    dry_run=dry_run or no_executor,
-                    code_executor=code_executor,
-                    details=details,
-                )
-
-                cp3 = self.save_checkpoint()
-                checkpoints_created.append(cp3.name)
-
-                # Fase 4: Portão de Qualidade & Auditoria Estrita
-                secret_scan = self.quality_runner.run_secret_scan()
-                details["secret_scan"] = secret_scan
-                secret_ok = bool(secret_scan.get("passed", False))
-                audit_passed = secret_ok
-
-                wiring_audit = self.quality_runner.run_wiring_audit()
-                details["wiring_audit"] = wiring_audit
-                wiring_ok = bool(wiring_audit.get("passed", False))
-                if strict_audit and not wiring_ok:
-                    audit_passed = False
-
-                test_run_details: dict[str, Any] = {}
-                if strict_audit and audit_passed:
-                    test_res = self.quality_runner.run_tests()
-                    test_run_details = test_res
-                    audit_passed = bool(test_res.get("passed", False))
-                details["test_run"] = test_run_details
-
-                evaluator = SemanticCodeEvaluator(workspace_root=self.workspace_path)
-                eval_report = evaluator.evaluate()
-                details["semantic_evaluation"] = eval_report.model_dump()
-                if strict_audit and not eval_report.passed_gate:
-                    audit_passed = False
-
-                if no_executor:
-                    audit_passed = False
-
-                self.step_audit(audit_passed)
-                details["phase_history"] = list(self.state.phase_history)
-                cp4 = self.save_checkpoint()
-                checkpoints_created.append(cp4.name)
-
-                if no_executor or not audit_passed:
-                    t1 = time.perf_counter()
-                    blocked_status = "SIMULATED_NO_EXECUTOR" if no_executor else "AUDIT_FAILED"
-                    return RunExecutionReport(
-                        ticket_id=self.task.ticket_id,
-                        task_description=current_prompt,
-                        status=blocked_status,
-                        final_phase=self.state.phase,
-                        iterations=self.state.iteration_count,
-                        checkpoints_created=checkpoints_created,
-                        refined_plan=self.state.plan,
-                        test_files=self.state.test_files,
-                        code_changes_count=len(self.state.code_changes),
-                        audit_passed=False,
-                        is_simulated=is_simulated,
-                        warnings=warnings,
-                        duration_seconds=round(t1 - t0, 4),
-                        dry_run=dry_run,
+                audit_attempts = 0
+                while True:
+                    audit_attempts += 1
+                    self._run_implement_phase(
+                        code_target=code_target,
+                        spec=spec,
+                        dry_run=dry_run or no_executor,
+                        code_executor=code_executor,
                         details=details,
                     )
 
-                # GATE 2 automático (Advisor + Mentor) somente após auditoria aprovada.
+                    cp3 = self.save_checkpoint()
+                    checkpoints_created.append(cp3.name)
+
+                    # Fase 4: PortÃ£o de Qualidade & Auditoria Estrita
+                    secret_scan = self.quality_runner.run_secret_scan()
+                    details["secret_scan"] = secret_scan
+                    secret_ok = bool(secret_scan.get("passed", False))
+                    audit_passed = secret_ok
+
+                    wiring_audit = self.quality_runner.run_wiring_audit()
+                    details["wiring_audit"] = wiring_audit
+                    wiring_ok = bool(wiring_audit.get("passed", False))
+                    if strict_audit and not wiring_ok:
+                        audit_passed = False
+
+                    test_run_details: dict[str, Any] = {}
+                    if strict_audit and audit_passed:
+                        test_res = self.quality_runner.run_tests()
+                        test_run_details = test_res
+                        audit_passed = bool(test_res.get("passed", False))
+                    details["test_run"] = test_run_details
+
+                    evaluator = SemanticCodeEvaluator(workspace_root=self.workspace_path)
+                    eval_report = evaluator.evaluate()
+                    details["semantic_evaluation"] = eval_report.model_dump()
+                    if strict_audit and not eval_report.passed_gate:
+                        audit_passed = False
+
+                    self.step_audit(audit_passed)
+                    details["phase_history"] = list(self.state.phase_history)
+                    cp4 = self.save_checkpoint()
+                    checkpoints_created.append(cp4.name)
+
+                    if no_executor:
+                        return RunExecutionReport(
+                            ticket_id=self.task.ticket_id,
+                            task_description=current_prompt,
+                            status=RunExecutionStatus.SIMULATED_NO_EXECUTOR,
+                            final_phase="AUDIT",
+                            iterations=self.state.iteration_count,
+                            checkpoints_created=checkpoints_created,
+                            refined_plan=self.state.plan,
+                            test_files=self.state.test_files,
+                            code_changes_count=len(self.state.code_changes),
+                            audit_passed=False,
+                            is_simulated=is_simulated,
+                            warnings=warnings,
+                            duration_seconds=round(time.perf_counter() - t0, 4),
+                            dry_run=dry_run,
+                            details=details,
+                        )
+
+                    next_phase, terminal_status = self._resolve_audit_outcome(
+                        audit_passed, audit_attempts
+                    )
+                    if terminal_status is not None:
+                        self.state = self.state.model_copy(
+                            update={
+                                "phase": "AUDIT",
+                                "error": f"AUDIT failed after {audit_attempts} attempt(s).",
+                            }
+                        )
+                        return RunExecutionReport(
+                            ticket_id=self.task.ticket_id,
+                            task_description=current_prompt,
+                            status=terminal_status,
+                            final_phase="AUDIT",
+                            iterations=self.state.iteration_count,
+                            checkpoints_created=checkpoints_created,
+                            refined_plan=self.state.plan,
+                            test_files=self.state.test_files,
+                            code_changes_count=len(self.state.code_changes),
+                            audit_passed=False,
+                            is_simulated=is_simulated,
+                            warnings=warnings,
+                            duration_seconds=round(time.perf_counter() - t0, 4),
+                            dry_run=dry_run,
+                            details=details,
+                        )
+                    if next_phase == "DELIVER":
+                        break
+                    warnings.append(f"AUDIT attempt {audit_attempts} failed; retrying IMPLEMENT.")
+                    self.state = self.state.model_copy(update={"phase": "IMPLEMENT"})
+
+                # GATE 2 automÃ¡tico (Advisor + Mentor) somente apÃ³s auditoria aprovada.
                 PhaseEventRecorder.record(GATE_2, ENGINE_AUDIT)
                 g2_advisory = self.step_gate_2(
                     topic=current_prompt,
@@ -856,7 +1047,12 @@ class AutonomousEngineeringGraph:
                     wiring_passed=wiring_ok,
                 )
                 details["gate_2_advisory"] = g2_advisory.model_dump()
-                g2_decision = self._evaluate_gate_handler(g2_advisory, gate_handler, warnings)
+                g2_decision = self._evaluate_gate_handler(
+                    g2_advisory,
+                    gate_handler,
+                    warnings,
+                    allow_auto_approve=auto_approve_gates,
+                )
                 details["gate_history"] = [d.model_dump() for d in self.state.gate_history]
 
                 if g2_decision.action == HumanGateAction.DENY:
@@ -872,7 +1068,7 @@ class AutonomousEngineeringGraph:
                     return RunExecutionReport(
                         ticket_id=self.task.ticket_id,
                         task_description=current_prompt,
-                        status="GATE_2_DENIED",
+                        status=RunExecutionStatus.GATE_2_DENIED,
                         final_phase="GATE_2",
                         iterations=self.state.iteration_count,
                         checkpoints_created=checkpoints_created,
@@ -899,7 +1095,7 @@ class AutonomousEngineeringGraph:
                         return RunExecutionReport(
                             ticket_id=self.task.ticket_id,
                             task_description=current_prompt,
-                            status="GATE_REPROMPT_LIMIT",
+                            status=RunExecutionStatus.GATE_REPROMPT_LIMIT,
                             final_phase="GATE_2",
                             iterations=self.state.iteration_count,
                             checkpoints_created=checkpoints_created,
@@ -996,11 +1192,17 @@ class AutonomousEngineeringGraph:
             details["delivery"] = delivery
             details["pr_url"] = pr_url
 
+            final_status = (
+                RunExecutionStatus.DRY_RUN_SIMULATED if dry_run else RunExecutionStatus.SUCCESS
+            )
+            final_phase = (
+                "AUDIT" if is_simulated and self.state.phase == "DELIVER" else self.state.phase
+            )
             return RunExecutionReport(
                 ticket_id=self.task.ticket_id,
                 task_description=current_prompt,
-                status="SUCCESS",
-                final_phase="DELIVER",
+                status=final_status,
+                final_phase=final_phase,
                 iterations=self.state.iteration_count,
                 checkpoints_created=checkpoints_created,
                 refined_plan=self.state.plan,
@@ -1162,7 +1364,7 @@ class AutonomousEngineeringGraph:
 
 
 class ExecutionGraph(AutonomousEngineeringGraph):
-    """Grafo de execução com nós dinâmicos e inteligência de decisão do Sistema 1."""
+    """Grafo de execuÃ§Ã£o com nÃ³s dinÃ¢micos e inteligÃªncia de decisÃ£o do Sistema 1."""
 
     def __init__(self, task: TaskInput | None = None) -> None:
         actual_task = task or TaskInput(
@@ -1181,22 +1383,32 @@ class ExecutionGraph(AutonomousEngineeringGraph):
             self._system_one_router = SystemOneRouter()
         return self._system_one_router
 
+    def run_bounded(self, max_steps: int = 10) -> list[AgentState]:
+        """Execute real graph steps until DELIVER, a terminal error, or the step budget."""
+        history: list[AgentState] = []
+        for _ in range(max(0, max_steps)):
+            state = self.execute_step()
+            history.append(state)
+            if state.phase == "DELIVER" or state.error:
+                break
+        return history
+
     def add_node(
         self, name: str, fn: Callable[[], Any], dependencies: list[str] | None = None
     ) -> None:
-        """Registra um nó no grafo de execução."""
+        """Registra um nÃ³ no grafo de execuÃ§Ã£o."""
         self.nodes[name] = fn
         self.dependencies[name] = dependencies or []
 
     def should_skip_node(self, node_name: str, context: str) -> bool:
-        """Usa o Sistema 1 para avaliar se o nó pode ser ignorado."""
+        """Usa o Sistema 1 para avaliar se o nÃ³ pode ser ignorado."""
         decision = self.router.should_skip_node(node_name=node_name, context=context)
         return bool(decision.decision)
 
     def triage_failure(
         self, node_name: str, error_message: str, traceback_snippet: str = ""
     ) -> Any:
-        """Usa o Sistema 1 para classificar a falha e recomendar política de recuperação."""
+        """Usa o Sistema 1 para classificar a falha e recomendar polÃ­tica de recuperaÃ§Ã£o."""
         return self.router.triage_failure(
             node_name=node_name, error_message=error_message, traceback_snippet=traceback_snippet
         )

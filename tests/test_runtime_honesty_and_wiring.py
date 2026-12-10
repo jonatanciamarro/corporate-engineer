@@ -299,7 +299,9 @@ def test_run_pipeline_live_without_executor_blocks_delivery(tmp_path: Path) -> N
 
     router = SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path)
     graph = AutonomousEngineeringGraph(task=task, router=router)
-    report = graph.run_pipeline(dry_run=False, strict_audit=False, code_executor=None)
+    report = graph.run_pipeline(
+        dry_run=False, strict_audit=False, code_executor=None, auto_approve_gates=True
+    )
 
     assert report.status == "SIMULATED_NO_EXECUTOR"
     assert report.audit_passed is False
@@ -346,10 +348,10 @@ def test_run_pipeline_dry_run_marks_is_simulated_and_warns(tmp_path: Path) -> No
 
     router = SystemOneRouter(engine=HeuristicDecisionEngine(), workspace_root=tmp_path)
     graph = AutonomousEngineeringGraph(task=task, router=router)
-    report = graph.run_pipeline(dry_run=True, strict_audit=False)
+    report = graph.run_pipeline(dry_run=True, strict_audit=False, auto_approve_gates=True)
 
-    assert report.status == "SUCCESS"
-    assert report.final_phase == "DELIVER"
+    assert report.status == "DRY_RUN_SIMULATED"
+    assert report.final_phase == "AUDIT"
     assert report.dry_run is True
     assert report.is_simulated is True
     assert len(report.warnings) >= 1
@@ -391,6 +393,7 @@ def test_run_pipeline_live_with_executor_and_git_error_never_fabricates_pr_url(
             dry_run=False,
             strict_audit=False,
             code_executor=real_executor,
+            auto_approve_gates=True,
         )
 
     assert report.status == "SUCCESS"

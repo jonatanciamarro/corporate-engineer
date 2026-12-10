@@ -56,6 +56,7 @@ class RealityClassification(str, Enum):
     DETERMINISTIC_PROXY = "DETERMINISTIC_PROXY"
     COSMETIC_OR_NOOP = "COSMETIC_OR_NOOP"
 
+
 class RealityCheckResult(_FrozenDTO):
     probe_id: str
     harness: str
@@ -65,6 +66,7 @@ class RealityCheckResult(_FrozenDTO):
     duration_ms: float
     detail: str
     evidence: dict[str, Any]
+
 
 class RealityAuditReport(_FrozenDTO):
     workspace_root: str

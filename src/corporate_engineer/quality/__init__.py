@@ -2,6 +2,7 @@
 Quality Gate, TDD and Secret Audit module.
 """
 
+from corporate_engineer.quality.contract_enforcer import ContractEnforcer
 from corporate_engineer.quality.doctor import (
     EnvironmentDoctor,
     register_windows_dll_directories,
@@ -25,6 +26,7 @@ __all__ = [
     "ASTMutationEngine",
     "CanonicalSecretScanner",
     "CapabilityWiringAuditor",
+    "ContractEnforcer",
     "EnvironmentDoctor",
     "PhaseContractAuditor",
     "PhaseEventRecorder",

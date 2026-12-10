@@ -617,6 +617,29 @@ class RevisedPromptSpec(_FrozenDTO):
     timestamp: str = ""
 
 
+class ContractSeverity(str, Enum):
+    """Severity of a governance contract violation (IMP-0065 / ADR-058)."""
+
+    BLOCK = "BLOCK"
+    WARN = "WARN"
+
+
+class ContractViolation(_FrozenDTO):
+    contract_id: str
+    severity: ContractSeverity
+    detail: str
+    remediation: str = ""
+
+
+class ContractAuditReport(_FrozenDTO):
+    workspace_root: str
+    passed: bool
+    violations: list[ContractViolation] = Field(default_factory=list)
+    checked_contracts: list[str] = Field(default_factory=list)
+    duration_ms: float = 0.0
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
 class RunExecutionStatus(str, Enum):
     """Honest outcome of a Corp-Pipeline graph execution (IMP-0062 / ADR-057)."""
 

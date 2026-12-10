@@ -420,6 +420,26 @@ _TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
             },
         },
     ),
+    MCPServerToolSpec(
+        name="contracts_audit",
+        description=(
+            "Run executable Corp-Pipeline governance contracts in read-only mode: branch "
+            "discipline, conventional commits, PR document, state.md sync, ADR integrity, "
+            "registry truth and .agents reachability."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "workspace_path": {"type": "string", "default": "."},
+                "scope": {
+                    "type": "string",
+                    "default": "all",
+                    "enum": ["all", "commit", "message", "push", "stop", "docs"],
+                },
+            },
+        },
+    ),
 )
 
 ToolHandler = Callable[[dict[str, Any]], dict[str, Any]]
@@ -516,6 +536,7 @@ class CorporateEngineerMCPServer:
             "sysinit_probe": self._tool_sysinit_probe,
             "reality_audit": self._tool_reality_audit,
             "phase_contract": self._tool_phase_contract,
+            "contracts_audit": self._tool_contracts_audit,
         }
         return {spec.name: (spec, handlers[spec.name]) for spec in _TOOL_SPECS}
 
@@ -1263,3 +1284,15 @@ class CorporateEngineerMCPServer:
             default_subpath=".",
         )
         return PhaseContractAuditor(workspace_root=safe_workspace).run_gate_probe().model_dump()
+
+    def _tool_contracts_audit(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Run governance contracts read-only inside the confined workspace."""
+        from corporate_engineer.quality.contract_enforcer import ContractEnforcer
+
+        raw_workspace = args.get("workspace_path", ".")
+        safe_workspace = self._resolve_safe_path(
+            str(raw_workspace) if raw_workspace is not None else ".",
+            default_subpath=".",
+        )
+        scope = str(args.get("scope", "all")).strip() or "all"
+        return ContractEnforcer(workspace_root=safe_workspace).audit(scope=scope).model_dump()

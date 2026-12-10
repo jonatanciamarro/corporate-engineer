@@ -159,11 +159,26 @@ def _read_payload() -> dict[str, Any]:
         return {}
 
 
+def _run_contract_gate(root: Path) -> list[str]:
+    """Enforce executable governance contracts at Stop (IMP-0065); never raises."""
+    try:
+        from corporate_engineer.quality.contract_enforcer import ContractEnforcer
+
+        report = ContractEnforcer(workspace_root=root).audit(scope="stop")
+        return [
+            f"contract {violation.contract_id}: {violation.detail}"
+            for violation in report.violations
+            if violation.severity.value == "BLOCK"
+        ]
+    except Exception as exc:  # noqa: BLE001
+        return [f"contract gate indisponível ({type(exc).__name__}: {exc})"]
+
+
 def run_session_turnover_gate_hook() -> None:
     payload = _read_payload()
     root = get_workspace_root()
     verdict = build_turnover_verdict(
-        quality_failures=_run_fast_quality_gate(root),
+        quality_failures=_run_fast_quality_gate(root) + _run_contract_gate(root),
         stop_hook_active=bool(payload.get("stop_hook_active")),
         **_collect_git_signals(root),
     )

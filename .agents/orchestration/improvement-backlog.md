@@ -1029,7 +1029,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0065: Auto-Pipeline Enforcement — Contratos Executáveis para Fases, Gates e Registros
 - **Categoria**: `GOVERNANCE` | `ORCHESTRATION` | `QUALITY`
-- **Status**: `APPROVED` (recorte inicial acordado em 2026-12-09 via `grill-me_v2`; executar após a Sprint 4 / `IMP-0062`)
+- **Status**: `IMPLEMENTED` (Ref: `ADR-058`, `PLAN-IMP-0065-auto-pipeline-enforcement.md`, branch `feat/IMP-0065-auto-pipeline-enforcement`; Pre-Flight 2026-12-10: smoke 509 PASS, full 732 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-12-09
 - **Problema / Limitação Atual**: O protocolo Corp-Pipeline (`Fase 0 -> 1 -> 1.5 -> 1.6 -> 1.7 -> Gate 1 -> TDD -> Pre-Flight -> Gate 2 -> PR`) depende de o agente "lembrar" das skills no contexto. `grill-me_v2`, `plan_v2`, geração de ADR, decisão de Gates, TDD e abertura de PR não têm contrato executável; o `PhaseContractAuditor` audita a ordem, mas não dirige nem bloqueia. Nesta sessão isso já produziu: commit em branch errada, colisão de numeração de ADR, registro de integração mentindo (`StdioMCPClient` inexistente) e `state.md` defasado.
 - **Solução Proposta (recorte inicial aprovado)**:

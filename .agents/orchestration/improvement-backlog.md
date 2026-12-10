@@ -990,7 +990,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0061: Swarm Real & MCP Hub Conectado sem Stubs (Sprint 3)
 - **Categoria**: `ARCHITECTURE` | `CAPABILITY` | `RELIABILITY`
-- **Status**: `APPROVED_QUEUED` (Sprint 3 do Roadmap Anti-Teatro — [PLAN-ANTI-THEATER-SPRINTS](docs/plans/PLAN-ANTI-THEATER-SPRINTS.md))
+- **Status**: `IMPLEMENTED` (Ref: `ADR-056`, `PLAN-IMP-0061-swarm-real-mcp-hub.md`, branch `feat/IMP-0061-swarm-real-mcp-hub`; Pre-Flight 2026-12-09: smoke 481 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-12-08
 - **Problema / Limitação Atual**: `MCPEnterpriseHub.load_config()` (`mcp/hub.py`) registra `_default_handler` stub (`{"status": "ok"}`) sem conectar `StdioMCPClient` ou `RemoteMCPSSEClient`. No `SwarmCoordinator` (`orchestrator/swarm.py`), `role_executor=None` faz papéis centrais (`tdd-guide`, `build-error-resolver`, `refactor-cleaner`) retornarem `SKIPPED`, 5 de 6 analisadores determinísticos ignoram `prompt` e o hub do swarm começa vazio.
 - **Solução Proposta (Sprint 3)**: Conectar transportes reais (stdio/SSE/in-process) no `MCPEnterpriseHub` (falhando explicitamente sem transporte válido em vez de retornar stub `ok`), respeitar escopo do `prompt` nos analisadores do `SwarmCoordinator`, habilitar `role_executor` real plugável e expor transparência entre `AGENT_EXECUTED`, `STATIC_PROXY` e `SKIPPED` no consenso.

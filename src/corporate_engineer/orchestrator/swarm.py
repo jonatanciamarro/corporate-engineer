@@ -7,7 +7,9 @@ isolated circuit breakers, fan-out/fan-in parallel execution, and consensus aggr
 from __future__ import annotations
 
 import concurrent.futures
+import logging
 import os
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -18,6 +20,7 @@ from corporate_engineer.eval.scorecard import SemanticCodeEvaluator
 from corporate_engineer.mcp.hub import MCPEnterpriseHub
 from corporate_engineer.models import (
     HumanGateAction,
+    SwarmExecutionKind,
     SwarmGoalReport,
     SwarmMember,
     SwarmTaskResult,
@@ -27,6 +30,8 @@ from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
 from corporate_engineer.quality.wiring_auditor import CapabilityWiringAuditor
 from corporate_engineer.rag.cached_ast_indexer import CachedASTCodebaseIndexer
 from corporate_engineer.system_one.router import SystemOneRouter
+
+logger = logging.getLogger(__name__)
 
 RoleExecutor = Callable[[SwarmMember, str, list[dict[str, Any]]], str]
 
@@ -71,11 +76,72 @@ class SwarmCoordinator:
         workspace_path: str | Path = ".",
         role_executor: RoleExecutor | None = None,
     ) -> None:
-        self.hub: MCPEnterpriseHub = hub or MCPEnterpriseHub()
-        self.router: SystemOneRouter = router or SystemOneRouter()
         self.workspace_path: Path = Path(workspace_path).resolve()
+        self.router: SystemOneRouter = router or SystemOneRouter()
         self.role_executor: RoleExecutor | None = role_executor
+        self.hub: MCPEnterpriseHub = hub or MCPEnterpriseHub(workspace_root=self.workspace_path)
         self._lock: threading.RLock = threading.RLock()
+
+    @classmethod
+    def with_inprocess_catalog(
+        cls,
+        workspace_path: str | Path = ".",
+        router: SystemOneRouter | None = None,
+        role_executor: RoleExecutor | None = None,
+    ) -> SwarmCoordinator:
+        """Build a coordinator whose hub is bridged to the real MCP server catalog.
+
+        Explicit on purpose: auto-invoking every catalog tool with generic swarm
+        arguments turns legitimate roles into failures (observed in TDD), so the
+        bridge is opt-in instead of a silent default.
+        """
+        coordinator = cls(workspace_path=workspace_path, router=router, role_executor=role_executor)
+        coordinator.bootstrap_inprocess_catalog()
+        return coordinator
+
+    def bootstrap_inprocess_catalog(self, server_name: str = "corporate-engineer") -> int:
+        """Connect the CorporateEngineerMCPServer catalog to this swarm's hub."""
+        from corporate_engineer.mcp.server import CorporateEngineerMCPServer
+
+        server = CorporateEngineerMCPServer(
+            workspace_root=self.workspace_path, allow_mutations=False
+        )
+        return self.hub.register_inprocess_server(server_name, server)
+
+    def _resolve_prompt_scope(self, prompt: str) -> tuple[list[Path], bool]:
+        """Resolve path-like tokens from the prompt, confined to the workspace.
+
+        Returns ``(scopes, explicit)``. Without usable paths the caller gets the
+        workspace as an explicit fallback (``explicit=False``) so the output can
+        declare it instead of silently scanning everything.
+        """
+        tokens = prompt.split()
+        tokens += re.findall(r"`([^`]+)`", prompt)
+        tokens += re.findall(r'"([^"]+)"', prompt)
+        tokens += re.findall(r"'([^']+)'", prompt)
+
+        scopes: list[Path] = []
+        for raw in tokens:
+            token = raw.strip("`'\"()[]<>,;:")
+            if not token:
+                continue
+            candidate = Path(token)
+            if not candidate.is_absolute():
+                candidate = self.workspace_path / token
+            try:
+                resolved = candidate.resolve()
+            except OSError:
+                continue
+            try:
+                resolved.relative_to(self.workspace_path)
+            except ValueError:
+                continue
+            if resolved.exists() and resolved not in scopes:
+                scopes.append(resolved)
+
+        if not scopes:
+            return [self.workspace_path], False
+        return scopes, True
 
     def create_swarm(
         self,
@@ -191,47 +257,71 @@ class SwarmCoordinator:
         tool_records: list[dict[str, Any]],
     ) -> tuple[str, bool, str | None]:
         """Run real deterministic workspace analyzers mapped to the member's role."""
+        scopes, explicit_scope = self._resolve_prompt_scope(prompt)
+        scope_label = (
+            ", ".join(str(scope) for scope in scopes)
+            if explicit_scope
+            else f"workspace {self.workspace_path} (fallback: prompt sem paths)"
+        )
         if member.role == "security-reviewer":
-            findings = CanonicalSecretScanner().scan_directory(self.workspace_path)
+            scanner = CanonicalSecretScanner()
+            findings: list[dict[str, Any]] = []
+            for scope in scopes:
+                if scope.is_file():
+                    findings.extend(
+                        scanner.scan_text(scope.read_text(encoding="utf-8", errors="ignore"))
+                    )
+                elif scope.is_dir():
+                    findings.extend(scanner.scan_directory(scope))
             if findings:
                 files_summary = ", ".join(sorted({str(f.get("file", "")) for f in findings})[:5])
                 err = f"{len(findings)} secret(s) detected"
-                output = f"Auditoria de Segurança ({self.workspace_path}): {err} [{files_summary}]."
+                output = f"Auditoria de Segurança (escopo: {scope_label}): {err} [{files_summary}]."
                 return output, False, err
             output = (
-                f"Auditoria de Segurança ({self.workspace_path}): "
+                f"Auditoria de Segurança (escopo: {scope_label}): "
                 "0 secret(s) detected pelo CanonicalSecretScanner."
             )
             return output, True, None
 
         if member.role in ("code-reviewer", "python-reviewer"):
-            src_dir = self.workspace_path / "src"
-            eval_target = src_dir if src_dir.exists() else self.workspace_path
-            eval_report = SemanticCodeEvaluator(workspace_root=eval_target).evaluate()
-            output = (
-                f"Revisão Estática ({member.role}): "
-                f"score={eval_report.composite_score}/100 (grade={eval_report.letter_grade}), "
-                f"files={eval_report.total_files_evaluated}, "
-                f"violations={eval_report.total_violations}."
+            eval_reports = [
+                SemanticCodeEvaluator(
+                    workspace_root=scope if scope.is_dir() else scope.parent
+                ).evaluate()
+                for scope in scopes
+            ]
+            composite = round(
+                sum(report.composite_score for report in eval_reports) / len(eval_reports), 2
             )
-            if not eval_report.passed_gate:
+            total_files = sum(report.total_files_evaluated for report in eval_reports)
+            total_violations = sum(report.total_violations for report in eval_reports)
+            grades = ", ".join(sorted({report.letter_grade for report in eval_reports}))
+            output = (
+                f"Revisão Estática ({member.role}, escopo: {scope_label}): "
+                f"score={composite}/100 (grade={grades}), "
+                f"files={total_files}, violations={total_violations}."
+            )
+            failing = [report for report in eval_reports if not report.passed_gate]
+            if failing:
                 err = (
-                    f"SemanticCodeEvaluator gate failed: score={eval_report.composite_score} "
-                    f"< {eval_report.min_passing_score} (grade={eval_report.letter_grade})"
+                    f"SemanticCodeEvaluator gate failed: score={composite} "
+                    f"< {min(report.min_passing_score for report in failing)} (grade={grades})"
                 )
                 return output, False, err
             return output, True, None
 
         if member.role == "rag-pipeline-reviewer":
-            if self._has_python_sources():
-                with self._lock:
-                    symbol_names = CachedASTCodebaseIndexer(
-                        root_path=self.workspace_path
-                    ).get_all_symbol_names()
-            else:
-                symbol_names = set()
+            symbol_names: set[str] = set()
+            for scope in scopes:
+                target = scope if scope.is_dir() else scope.parent
+                if self._has_python_sources():
+                    with self._lock:
+                        symbol_names |= CachedASTCodebaseIndexer(
+                            root_path=target
+                        ).get_all_symbol_names()
             output = (
-                f"Auditoria de Code Intelligence ({self.workspace_path}): "
+                f"Auditoria de Code Intelligence (escopo: {scope_label}): "
                 f"{len(symbol_names)} símbolo(s) AST indexados."
             )
             return output, True, None
@@ -241,7 +331,8 @@ class SwarmCoordinator:
             connected_count = len(wiring_report.connected_modules)
             total_count = wiring_report.total_modules
             output = (
-                f"Auditoria de Arquitetura & Wiring ({self.workspace_path}): "
+                f"Auditoria de Arquitetura & Wiring (workspace: {self.workspace_path}; "
+                f"escopo solicitado: {scope_label}): "
                 f"{connected_count}/{total_count} módulos conectados "
                 f"(passed={wiring_report.passed})."
             )
@@ -301,6 +392,7 @@ class SwarmCoordinator:
             if self.role_executor is not None:
                 output = self.role_executor(member, prompt, tool_records)
                 task_status = "COMPLETED" if success else "FAILED"
+                execution_kind = SwarmExecutionKind.AGENT_EXECUTED
             elif member.role not in _DETERMINISTIC_ANALYZER_ROLES and not tool_records:
                 skip_reason = (
                     f"No role_executor or deterministic analyzer for role '{member.role}'."
@@ -309,6 +401,7 @@ class SwarmCoordinator:
                 success = False
                 error_msg = skip_reason
                 task_status = "SKIPPED"
+                execution_kind = SwarmExecutionKind.SKIPPED
             else:
                 output, role_ok, role_err = self._execute_deterministic_role(
                     member, prompt, tool_records
@@ -321,6 +414,7 @@ class SwarmCoordinator:
                         else (role_err or error_msg)
                     )
                 task_status = "COMPLETED" if success else "FAILED"
+                execution_kind = SwarmExecutionKind.STATIC_PROXY
 
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
             with self._lock:
@@ -335,6 +429,7 @@ class SwarmCoordinator:
                 execution_time_ms=elapsed_ms,
                 tools_called=tools_called,
                 error=error_msg,
+                execution_kind=execution_kind,
             )
         except Exception:
             with self._lock:
@@ -407,18 +502,32 @@ class SwarmCoordinator:
         execution_mode = (
             "custom-executor" if self.role_executor is not None else "deterministic-analyzer"
         )
+        agent_executed = sum(
+            1 for r in results if r.execution_kind == SwarmExecutionKind.AGENT_EXECUTED
+        )
+        static_proxy = sum(
+            1 for r in results if r.execution_kind == SwarmExecutionKind.STATIC_PROXY
+        )
+        provenance = (
+            f"origem: {agent_executed} AGENT_EXECUTED, {static_proxy} STATIC_PROXY, "
+            f"{skipped_tasks} SKIPPED"
+        )
 
         if failed_tasks == 0 and skipped_tasks == 0:
-            consensus = f"APPROVED: {successful_tasks}/{len(results)} tarefas concluídas com sucesso no swarm."
+            consensus = (
+                f"APPROVED: {successful_tasks}/{len(results)} tarefas concluídas com sucesso "
+                f"no swarm ({provenance})."
+            )
         elif failed_tasks == 0 and skipped_tasks > 0:
             consensus = (
                 f"REJECTED (SKIPPED): {successful_tasks}/{len(results)} concluída(s); "
-                f"{skipped_tasks} tarefa(s) ignorada(s) sem role_executor ou analisador determinístico."
+                f"{skipped_tasks} tarefa(s) ignorada(s) sem role_executor ou analisador "
+                f"determinístico ({provenance})."
             )
         else:
             consensus = (
                 f"REJECTED: {failed_tasks} tarefa(s) falharam e {skipped_tasks} ignorada(s) "
-                "durante a execução concorrente."
+                f"durante a execução concorrente ({provenance})."
             )
 
         recommendations = [
@@ -441,6 +550,8 @@ class SwarmCoordinator:
             results=results,
             execution_time_ms=total_elapsed_ms,
             recommendations=recommendations,
+            agent_executed_tasks=agent_executed,
+            static_proxy_tasks=static_proxy,
         )
 
     def run_consensus(
@@ -476,7 +587,9 @@ class SwarmCoordinator:
         if all_ok:
             consensus_msg = (
                 f"APPROVED: Revisão multi-perspectiva concluída por {len(roles)} especialistas "
-                f"(execution_mode={execution_mode}). "
+                f"(execution_mode={execution_mode}; origem: "
+                f"{report.agent_executed_tasks} AGENT_EXECUTED, "
+                f"{report.static_proxy_tasks} STATIC_PROXY). "
                 "Todos os pareceres atenderam aos critérios de aceitação corporativos."
             )
             recommendations = [
@@ -502,7 +615,9 @@ class SwarmCoordinator:
             issues_text = "; ".join(issue_parts) or "nenhum parecer concluído"
             consensus_msg = (
                 f"REJECTED: Revisão multi-perspectiva concluída por {len(roles)} especialistas "
-                f"(execution_mode={execution_mode}). {issues_text}."
+                f"(execution_mode={execution_mode}; origem: "
+                f"{report.agent_executed_tasks} AGENT_EXECUTED, "
+                f"{report.static_proxy_tasks} STATIC_PROXY). {issues_text}."
             )
             recommendations = [
                 *report.recommendations,

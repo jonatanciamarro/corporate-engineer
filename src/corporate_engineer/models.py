@@ -432,6 +432,15 @@ class ContextPruningReport(_FrozenDTO):
     fallback_reason: str | None = None
 
 
+class MCPTransportKind(str, Enum):
+    """Resolved transport backing a hub server (IMP-0061 / ADR-056)."""
+
+    STDIO = "STDIO"
+    SSE = "SSE"
+    IN_PROCESS = "IN_PROCESS"
+    UNAVAILABLE = "UNAVAILABLE"
+
+
 class MCPServerDefinition(_FrozenDTO):
     command: str | None = None
     args: list[str] = Field(default_factory=list)
@@ -462,6 +471,12 @@ class MCPHubStatus(_FrozenDTO):
     circuit_states: dict[str, str] = Field(default_factory=dict)
     total_tools: int = 0
     tools_by_server: dict[str, int] = Field(default_factory=dict)
+    transport_kinds: dict[str, str] = Field(
+        default_factory=dict, description="Resolved transport per server (IMP-0061)"
+    )
+    unavailable_servers: list[str] = Field(
+        default_factory=list, description="Servers without any real transport"
+    )
 
 
 class FixDetail(_FrozenDTO):
@@ -549,6 +564,14 @@ class SwarmMember(BaseModel):
     status: str = "IDLE"  # IDLE, WORKING, COMPLETED, FAILED
 
 
+class SwarmExecutionKind(str, Enum):
+    """How a swarm task result was produced (IMP-0061 / ADR-056)."""
+
+    AGENT_EXECUTED = "AGENT_EXECUTED"
+    STATIC_PROXY = "STATIC_PROXY"
+    SKIPPED = "SKIPPED"
+
+
 class SwarmTaskResult(_FrozenDTO):
     agent_id: str
     role: str
@@ -558,6 +581,7 @@ class SwarmTaskResult(_FrozenDTO):
     execution_time_ms: float = 0.0
     tools_called: list[str] = Field(default_factory=list)
     error: str | None = None
+    execution_kind: SwarmExecutionKind = SwarmExecutionKind.STATIC_PROXY
 
 
 class SwarmGoalReport(_FrozenDTO):
@@ -572,6 +596,8 @@ class SwarmGoalReport(_FrozenDTO):
     results: list[SwarmTaskResult] = Field(default_factory=list)
     execution_time_ms: float = 0.0
     recommendations: list[str] = Field(default_factory=list)
+    agent_executed_tasks: int = 0
+    static_proxy_tasks: int = 0
 
 
 class RevisedPromptSpec(_FrozenDTO):

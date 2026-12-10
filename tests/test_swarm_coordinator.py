@@ -166,7 +166,11 @@ def test_swarm_coordinator_fan_out() -> None:
 
     # Quando uma ferramenta MCP real é fornecida ao papel sem analisador, ele executa e aprova
     hub = MCPEnterpriseHub()
-    hub.register_server(name="pytest_mcp", config=MCPServerDefinition(command="echo"))
+    hub.register_server(
+        name="pytest_mcp",
+        config=MCPServerDefinition(command="echo"),
+        handler=lambda tool, args: {"status": "ok", "tool": tool},
+    )
     hub.register_tool(
         MCPNamespacedTool(
             server_name="pytest_mcp",
@@ -264,7 +268,11 @@ def test_swarm_cli_execution() -> None:
 def test_swarm_custom_role_executor(tmp_path: Path) -> None:
     """Verifica que role_executor injetado recebe (member, prompt, tool_records) e define a saída."""
     hub = MCPEnterpriseHub()
-    hub.register_server(name="lint", config=MCPServerDefinition(command="echo"))
+    hub.register_server(
+        name="lint",
+        config=MCPServerDefinition(command="echo"),
+        handler=lambda tool, args: {"status": "ok", "tool": tool},
+    )
     hub.register_tool(
         MCPNamespacedTool(
             server_name="lint",

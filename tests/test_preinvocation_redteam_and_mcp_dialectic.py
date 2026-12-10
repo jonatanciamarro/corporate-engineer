@@ -69,7 +69,8 @@ def test_proactive_anticipator_runs_redteam_and_transcendence_for_medium_high_ri
     assert plan.risk_level in ("MEDIUM", "HIGH")
     assert plan.adversarial_verdict is not None
     assert plan.adversarial_verdict.bypassed is False
-    assert plan.adversarial_verdict.status == RedTeamVerdictStatus.VERIFIED
+    # IMP-0060 / ADR-055: template-only proposals cannot self-certify.
+    assert plan.adversarial_verdict.status == RedTeamVerdictStatus.HARDEN_REQUIRED
     assert len(plan.adversarial_verdict.chaos_matrix) >= 1
     assert "RT:" in plan.dialectical_summary
 
@@ -182,7 +183,8 @@ def test_mcp_server_exposes_and_executes_read_only_dialectic_tool(tmp_path: Path
     ok_res = responses[1]["result"]
     assert ok_res["isError"] is False
     payload = json.loads(ok_res["content"][0]["text"])
-    assert payload["verdict"]["status"] == "VERIFIED"
+    # IMP-0060 / ADR-055: a template-only plan is blocked instead of sealed.
+    assert payload["verdict"]["status"] == "HARDEN_REQUIRED"
     assert payload["initial_attack"]["total_vulnerabilities"] >= 1
     assert len(payload["transcendence"]["structural_invariants"]) >= 1
     assert len(payload["verdict"]["chaos_matrix"]) >= 1

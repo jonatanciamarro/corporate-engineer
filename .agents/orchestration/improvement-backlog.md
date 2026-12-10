@@ -1012,7 +1012,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0063: Aceleração da Suíte Pytest sem Perda de Qualidade (ADR-052)
 - **Categoria**: `EFFICIENCY` | `OPTIMIZATION` | `RELIABILITY`
-- **Status**: `VERIFIED` (Ref: `ADR-052`, `PR-CORP-059.md`, branch `feat/IMP-0060-test-suite-acceleration`)
+- **Status**: `VERIFIED` (Ref: `ADR-052`, `PR-CORP-059.md`, `PR #66` / merge `4f16554`, branch `feat/IMP-0060-test-suite-acceleration`)
 - **Data de Descoberta**: 2026-12-06
 - **Problema / Limitação Atual**: A suíte integral havia atingido `657.99s` (`587` testes) e o smoke `102.60s` (`379` testes), com `95.7%` do custo de `run_pipeline()` preso em recargas e chamadas redundantes do modelo ONNX DeBERTa em CPU, além de `rglob` não-podado percorrendo `.venv/`, gravação `O(N^2)` do cache AST, ausência de paralelismo e sub-sandboxes sem calibração de tier.
 - **Solução Implementada**: Cache em processo thread-safe (`threading.RLock`) em `ONNXNLIDecisionEngine` com invalidação por path resolvido/`size`/`mtime_ns`/identidade de loader + kill-switch `CORP_DISABLE_ONNX_CACHE` + `clear_onnx_runtime_cache()` exportada e limite de `1` thread intra/inter-op sob `pytest-xdist`; eliminação da dupla chamada `refiner.refine()` em `graph.py` via `anticipate_with_spec()` e injeção `self._router`; `os.walk` podado em `scorecard.py`, `impact.py` e `fixer.py`; escrita atômica + batch + isolamento `PYTEST_XDIST_WORKER` em `CachedASTCodebaseIndexer`; sufixo único em `persist_eval_report()`; `pytest-xdist` em `pyproject.toml`/`gate.py`/`audit --workers`/`pre-push`/`ci.yml`; recalibração de `tests/suite_tiers.py` + canários ONNX reais 100% preservados.
@@ -1044,7 +1044,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0066: Dialética Orientada a Evidência (proposta)
 - **Categoria**: `SECURITY` | `RELIABILITY` | `ORCHESTRATION`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-059`, `PLAN-IMP-0066-evidence-driven-dialectic.md`, branch `feat/IMP-0066-evidence-driven-dialectic`; Pre-Flight 2026-12-10: smoke 525 PASS, full 748 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
+- **Status**: `VERIFIED` (Ref: `ADR-059`, `PLAN-IMP-0066-evidence-driven-dialectic.md`, `PR #75`, branch `feat/IMP-0066-evidence-driven-dialectic`; Pre-Flight 2026-12-10: smoke 525 PASS, full 748 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Problema / Limitação Atual**: `ArchitectureTranscender.transcend()` usa um dicionário fixo de templates e o `re_verify()` valida o texto da própria proposta; a rodada 2 repete os mesmos templates sem evidência nova, tornando o loop 1.6→1.7 determinístico e incapaz de convergir de forma honesta.
 - **Solução Proposta**: hardening como prova executável (teste RED/AST por vulnerabilidade), oráculo baseado em artefatos (resultado de teste, AST do diff, git), grafo de evidência tipado, curto-circuito quando não há evidência nova e juiz NLI apenas como filtro de falso positivo (nunca elevando para `VERIFIED`).
 - **Componentes Afetados**: `src/corporate_engineer/orchestrator/adversarial.py`, `src/corporate_engineer/models.py`, `src/corporate_engineer/mcp/server.py`, `src/corporate_engineer/cli/commands/orchestrator.py`, `tests/`.
@@ -1052,7 +1052,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0067: Swarm Ativo nos Gates (proposta)
 - **Categoria**: `ORCHESTRATION` | `CAPABILITY` | `RELIABILITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-060`, `PLAN-IMP-0067-swarm-active-gates-ecc.md`, branch `feat/IMP-0067-swarm-active-gates-ecc`; Pre-Flight 2026-12-10: full 761 PASS, Ruff 0, Mypy 0, `audit --wiring --strict` PASS)
+- **Status**: `VERIFIED` (Ref: `ADR-060`, `PLAN-IMP-0067-swarm-active-gates-ecc.md`, `PR #76` / merge `944697a`, branch `feat/IMP-0067-swarm-active-gates-ecc`; Pre-Flight 2026-12-10: full 761 PASS, Ruff 0, Mypy 0, `audit --wiring --strict` PASS)
 - **Problema / Limitação Atual**: o `SwarmCoordinator` só é instanciado pela CLI `swarm` e pela tool MCP `swarm_consensus`; nunca participa do pipeline principal, então o usuário jamais o vê ativo.
 - **Solução Proposta**: nos Gates 1/2, executar fan-out multi-perspectiva (architect, security-reviewer, tdd-guide) com `role_executor` real, anexando o consenso ao advisory do Gate; papel `SKIPPED` nunca aprova. Expor no relatório de execução.
 - **Componentes Afetados**: `src/corporate_engineer/orchestrator/graph.py`, `src/corporate_engineer/orchestrator/swarm.py`, `src/corporate_engineer/models.py`, `tests/`.

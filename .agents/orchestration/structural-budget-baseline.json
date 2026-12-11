@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "entries": {
+    "class_methods:src/corporate_engineer/mcp/server.py:CorporateEngineerMCPServer": 46,
+    "class_methods:src/corporate_engineer/orchestrator/graph.py:AutonomousEngineeringGraph": 32,
+    "class_methods:src/corporate_engineer/quality/contract_enforcer.py:ContractEnforcer": 17,
+    "class_methods:src/corporate_engineer/system_one/nli_engine.py:ONNXNLIDecisionEngine": 28,
+    "file_loc:src/corporate_engineer/mcp/server.py:": 1390,
+    "file_loc:src/corporate_engineer/models.py:": 1549,
+    "file_loc:src/corporate_engineer/orchestrator/adversarial.py:": 1671,
+    "file_loc:src/corporate_engineer/orchestrator/graph.py:": 1487,
+    "file_loc:src/corporate_engineer/orchestrator/sysinit.py:": 807,
+    "file_loc:src/corporate_engineer/system_one/nli_engine.py:": 988,
+    "function_loc:src/corporate_engineer/cli/commands/mcp.py:handle_mcp": 137,
+    "function_loc:src/corporate_engineer/cli/commands/quality.py:handle_audit": 157,
+    "function_loc:src/corporate_engineer/cli/commands/system_one.py:handle_decide": 209,
+    "function_loc:src/corporate_engineer/eval/scorecard.py:SemanticCodeEvaluator._build_aggregated_report": 147,
+    "function_loc:src/corporate_engineer/orchestrator/adversarial.py:AdversarialRedTeam.attack": 129,
+    "function_loc:src/corporate_engineer/orchestrator/anticipator.py:ProactiveAnticipator._anticipate_impl": 200,
+    "function_loc:src/corporate_engineer/orchestrator/graph.py:AutonomousEngineeringGraph.run_pipeline": 557,
+    "function_loc:src/corporate_engineer/orchestrator/swarm.py:SwarmCoordinator._execute_deterministic_role": 124,
+    "function_loc:src/corporate_engineer/orchestrator/swarm.py:SwarmCoordinator.run_fan_out": 121,
+    "function_loc:src/corporate_engineer/prompt/refiner.py:ContextAwarePromptRefiner.refine": 161,
+    "function_loc:src/corporate_engineer/quality/mutation.py:ASTMutationEngine._run_in_environment": 176,
+    "function_loc:src/corporate_engineer/rag/impact.py:BlastRadiusAnalyzer.analyze_files": 124,
+    "function_loc:src/corporate_engineer/system_one/benchmark.py:SystemOneBenchmark.run": 155,
+    "function_loc:src/corporate_engineer/system_one/heuristic_engine.py:HeuristicDecisionEngine.__init__": 139,
+    "function_loc:src/corporate_engineer/system_one/trainer.py:SystemOneTrainer._build_causal_notebook_cells": 189,
+    "function_loc:src/corporate_engineer/system_one/trainer.py:SystemOneTrainer._generate_nli_colab_recipe": 138,
+    "function_loc:src/corporate_engineer/system_one/trainer.py:SystemOneTrainer.generate_colab_recipe": 133
+  }
+}

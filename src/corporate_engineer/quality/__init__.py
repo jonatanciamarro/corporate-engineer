@@ -17,6 +17,7 @@ from corporate_engineer.quality.phase_contract import (
 from corporate_engineer.quality.reality_auditor import RealityAuditEngine
 from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
 from corporate_engineer.quality.storage_cleaner import SafeStorageCleaner
+from corporate_engineer.quality.structural_budget import StructuralBudgetAuditor
 from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
 from corporate_engineer.quality.tool_auto_healer import handle_post_tool_use
 from corporate_engineer.quality.tool_security_guard import evaluate_tool_security
@@ -33,6 +34,7 @@ __all__ = [
     "QualityGateRunner",
     "RealityAuditEngine",
     "SafeStorageCleaner",
+    "StructuralBudgetAuditor",
     "SurgicalTestRunner",
     "evaluate_tool_security",
     "handle_post_tool_use",

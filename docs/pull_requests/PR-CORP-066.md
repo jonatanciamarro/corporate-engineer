@@ -1,99 +1,70 @@
-# PR-CORP-066 -- feat(quality): IMP-0069 -- Orçamento Estrutural com Ratchet (ADR-061)
+# PR-CORP-066 -- docs(governance): IMP-0063 -- Reconciliação de Registros Pós-Merge (PR #66 / IMP-0066 / IMP-0067)
 
-> **Branch**: `feat/IMP-0069-structural-budget-ratchet`
+> **Branch**: `docs/IMP-0063-verified-reconciliation`
 > **Base**: `main` (`944697a`, pós-merge `PR #76`)
-> **ADR**: `docs/adr/ADR-061-god-file-decomposition-and-structural-budget.md`
-> **Data**: `2026-12-11`
-> **Pre-Flight**: `APPROVED (full 772 passed | Ruff 0 [302 files formatted] | Mypy 0 [158] | Secrets 0 | audit --wiring --strict PASS | reachability 51 modules 0 orphans | audit --structure PASS)`
+> **ADR**: — (bookkeeping documental; nenhum ADR novo)
+> **Data**: `2026-12-10`
+> **Pre-Flight**: `APPROVED (Smoke 538/538 PASS em 88.66s [-n auto --dist loadgroup] | Ruff 0 [299 arquivos] | Mypy 0 [156 arquivos] | Secrets 0 | audit --wiring --strict 64/64 + Reachability 50/50 PASS | contracts_audit PASS)`
 
 ## 1. Identificação da Demanda
 
 | Campo | Valor |
 |---|---|
-| ID | `IMP-0069` |
-| Categoria | `QUALITY` / `GOVERNANCE` |
-| Título | Orçamento Estrutural com Ratchet (`ruff` C901/PLR + verificador AST no Quality Gate) |
-| ADR | `ADR-061` |
-| Branch | `feat/IMP-0069-structural-budget-ratchet` |
-| Risco | `HIGH` (contratos de qualidade, gate e catálogo MCP) |
+| ID | `IMP-0063` (reconciliação de registros do Gate 2 já mergeado) |
+| Categoria | `DOCS` / `GOVERNANCE` |
+| Título | Reconciliação de Registros Pós-Merge: `IMP-0063` → `VERIFIED` (`PR #66`), `IMP-0066`/`IMP-0067` → `VERIFIED` (`PR #75`/`#76`) e correção de drift do `state.md` |
+| Branch | `docs/IMP-0063-verified-reconciliation` |
+| Tipo de Mudança | **Somente documentação** (`state.md`, `improvement-backlog.md`, este documento) |
 
-## 2. Pre-Flight Final
+## 2. Problema / Limitação Atual
 
-| Check | Resultado | Detalhe |
-|---|---|---|
-| Suíte completa (`pytest`) | PASS | `772 passed in 286.44s` |
-| Ruff check / format | PASS | `All checks passed!` / `302 files already formatted` |
-| Mypy | PASS | `0 issues` em `158` arquivos |
-| Secret Scanner | PASS | `0 secrets` |
-| Wiring / Reachability | PASS | strict PASS; `51` módulos, `0` órfãos, `0` CLI-only |
-| Structural Budget | PASS | `audit --structure` com baseline de `27` violações congeladas |
+O Gate 2 do `IMP-0063` **já foi entregue e mergeado** no GitHub como **PR #66** (`4f16554`, `2026-12-08T12:15:05Z`), mas os registros locais ficaram defasados:
 
-## 3. Resumo das Mudanças
+1. `state.md` marcava `IMP-0063` como `IMPLEMENTED` e não citava o `PR #66` (nem no resumo da onda, nem no checklist de próximos passos).
+2. `.agents/orchestration/improvement-backlog.md` marcava `IMP-0066` (`PR #75`) e `IMP-0067` (`PR #76`) como `IMPLEMENTED`, apesar de ambos estarem mergeados em `main` (`944697a`).
+3. `Branch Ativa` no `state.md` apontava para `feat/IMP-0067-swarm-active-gates-ecc` (PR já mergeado).
+4. A contagem de tools MCP no `state.md` dizia `18`, mas o catálogo vivo do Code Mode expõe **21** tools (incluindo `contracts_audit` e `phase_contract`).
+5. O checklist de próximos passos mantinha `IMP-0067` como `[ ] ... aguardando PR`.
 
-1. **Contratos (`models.py`)**: `StructuralBudgetSeverity`, `StructuralBudgetViolation` e
-   `StructuralBudgetReport` (`_FrozenDTO`; `passed` como `computed_field` — `WARN` nunca bloqueia).
-2. **Motor (`quality/structural_budget.py`, novo)**: auditoria 100% AST medindo arquivo/função/classe;
-   tetos arquivo `FAIL > 800` / `WARN > 400`, função `FAIL > 120`, classe `FAIL > 15` métodos;
-   baseline JSON com ratchet (`baseline_growth` = FAIL, `baseline_stale` = WARN);
-   kill switch `CORP_STRUCTURAL_BUDGET=off`.
-3. **Ratchet ruff (`pyproject.toml`)**: `C901=10`, `PLR0915=60`, `PLR0912=12`; ofensores atuais
-   congelados em `per-file-ignores` (27 arquivos; nunca adicionar novos).
-4. **6 elos**: `QualityGateRunner.run_structure_audit()`, CLI `audit --structure`,
-   tool MCP read-only `structure_audit` (24ª), domínio `quality` no `ContextAwarePromptRefiner`,
-   export em `quality/__init__.py` e baseline versionado em
-   `.agents/orchestration/structural-budget-baseline.json`.
-5. **ADR-061**: status atualizado para Aceito (Gate 1 em 2026-12-11).
+Risco: o drift de registros faz uma entrega mergeada parecer pendente — exatamente o tipo de "teatro documental" que o roadmap anti-teatro combate.
 
-## 4. Contratos
+## 3. Evidência Verificada
 
-```python
-class StructuralBudgetSeverity(str, Enum):
-    WARN = "WARN"
-    FAIL = "FAIL"
+| Evidência | Resultado |
+|---|---|
+| `gh pr view 66 --json state,mergedAt,url` | `MERGED`, `2026-12-08T12:15:05Z`, <https://github.com/jonatanciamarro/corporate-engineer/pull/66> |
+| `git rev-list --left-right --count origin/main...HEAD` (branch antiga) | `36  0` (zero commits à frente — branch já contida em `main`) |
+| `git merge-base --is-ancestor HEAD origin/main` | `true` |
+| `git log --merges` em `origin/main` | `PR #75` (`7127440`), `PR #76` (`944697a`) |
+| Catálogo MCP da sessão | `21` tools, incluindo `sysinit_probe`, `contracts_audit`, `phase_contract` |
 
+### Nota sobre a numeração
 
-class StructuralBudgetViolation(_FrozenDTO):
-    rule: str
-    path: str
-    symbol: str = ""
-    measured: int
-    limit: int
-    severity: StructuralBudgetSeverity
+O GitHub mostra o título **`PR-CORP-058`** no PR #66 porque o PR foi aberto **antes** da renumeração para `IMP-0063` / `ADR-052` / `PR-CORP-059` (o `PR-CORP-058` já pertencia ao `IMP-0058` / `ADR-051`). O documento canônico deste trabalho continua sendo [PR-CORP-059](PR-CORP-059.md); nenhuma nova entrega de código é feita aqui.
 
+## 4. Mudanças
 
-class StructuralBudgetReport(_FrozenDTO):
-    violations: tuple[StructuralBudgetViolation, ...] = ()
-    baseline_size: int = 0
-    files_scanned: int = 0
-    timestamp: str
+1. **`state.md`**:
+   - `Branch Ativa` → `docs/IMP-0063-verified-reconciliation` (derivada de `main` `944697a`).
+   - Registros de capacidades: `IMP-0001`–`IMP-0052` e `IMP-0054`–`IMP-0067` `VERIFIED`.
+   - Onda do `IMP-0063`: `Onda Ativa`/`IMPLEMENTED` → `Onda Concluída`/`VERIFIED (MERGED PR #66 / 4f16554; PR-CORP-059)`.
+   - Checklist item 22 → `VERIFIED (PR #66 / 4f16554)`; item 25 (`IMP-0067`) → `VERIFIED (PR #76 / 944697a)`.
+   - Checklist item 18 (Roadmap Anti-Teatro): `[ ]` → `[x]`, com Sprints 1–4 `VERIFIED` (`PR #65`/`#69`/`#71`/`#73`).
+   - Checklist item 15: `gh auth login` concluído (`keyring`, conta `jonatanciamarro`).
+   - Contagem de tools MCP no Code Mode: `18` → `21`; Ruff `299` arquivos e Mypy `156` arquivos medidos em `2026-12-10`.
+   - Nova linha "Onda Ativa: nenhuma em execução" + entrada no histórico de modificações.
+2. **`.agents/orchestration/improvement-backlog.md`**:
+   - `IMP-0063`: `Ref` ganha `PR #66` / merge `4f16554` (status já era `VERIFIED`).
+   - `IMP-0066`: `IMPLEMENTED` → `VERIFIED` (`PR #75`).
+   - `IMP-0067`: `IMPLEMENTED` → `VERIFIED` (`PR #76` / `944697a`).
+3. **`docs/pull_requests/PR-CORP-066.md`**: este documento (contrato `pr-document` do `audit --contracts`).
 
-    @computed_field
-    @property
-    def passed(self) -> bool: ...
-```
+## 5. Risco, Blast Radius & Rollback
 
-## 5. TDD & Evidências
+- **Blast radius**: zero código-fonte, zero testes, zero hooks, zero tools MCP. Apenas 3 arquivos Markdown.
+- **Reachability/Wiring**: inalterados por construção (nenhum módulo ou símbolo novo).
+- **Rollback**: `git revert` do commit único desta branch — sem migração, sem estado persistido.
 
-- `tests/test_structural_budget.py` (11 testes, RED confirmado antes da implementação): DTOs
-  congelados, medição AST (arquivo/função/classe), `WARN` não bloqueia, ratchet (congelamento,
-  crescimento, stale), kill switch, integração no `QualityGateRunner`, CLI, MCP read-only,
-  refiner/exports/ratchet ruff e o repositório real respeitando o baseline.
-- Red Team (`dialectic`): `VERIFIED`, `0` vulnerabilidades. A matriz de caos `CHAOS-001`
-  (cancellation/cleanup) permanece no tier de resiliência do projeto; o auditor é read-only
-  (sem subprocessos/threads próprios).
+## 6. Gate 2
 
-## 6. Riscos & Rollback
-
-- **Riscos**: `per-file-ignores` é por arquivo (complexidade pode crescer dentro dos congelados) —
-  mitigado pelo ratchet AST de LOC/classe e pelo follow-up de calibração; baseline pode mascarar
-  piora — mitigado pela regra de não-crescimento.
-- **Rollback**: `CORP_STRUCTURAL_BUDGET=off` desliga o budget AST; `git revert` do PR remove o
-  ratchet ruff e o baseline.
-
-## 7. Checklist
-
-- [x] TDD RED→GREEN
-- [x] Pre-Flight completo
-- [x] `audit --wiring --strict` + reachability
-- [x] `state.md` e backlog atualizados
-- [x] ADR-061 aceito
+- PR preenchido com este documento; merge autorizado explicitamente pelo usuário na sessão de `2026-12-10`, condicionado a Pre-Flight verde.

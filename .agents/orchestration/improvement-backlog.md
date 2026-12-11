@@ -1070,7 +1070,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0069: Orçamento Estrutural com Ratchet (`ruff` C901/PLR + verificador AST no Quality Gate)
 - **Categoria**: `QUALITY` | `GOVERNANCE`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-061`, branch `feat/IMP-0069-structural-budget-ratchet`; Pre-Flight 2026-12-11: full **772 passed**, Ruff `0`, Mypy `0` [158], secrets `0`, wiring strict **PASS**, reachability `51` módulos `0` órfãos, `audit --structure` **PASS**)
+- **Status**: `IMPLEMENTED` (Ref: `ADR-061`, [PR #78](https://github.com/jonatanciamarro/corporate-engineer/pull/78), branch `feat/IMP-0069-structural-budget-ratchet`; Pre-Flight 2026-12-11: full **772 passed**, Ruff `0`, Mypy `0` [158], secrets `0`, wiring strict **PASS**, reachability `51` módulos `0` órfãos, `audit --structure` **PASS**)
 - **Data de Descoberta**: 2026-12-10
 - **Problema / Limitação Atual**: o `pyproject.toml` não impõe teto de complexidade, tamanho de função ou número de métodos. Hoje há arquivos de 1.299–1.672 LOC, classes com 43 métodos e funções de 557 LOC, e nada impede que cresçam.
 - **Solução Proposta**: ativar `mccabe` (`C901 max-complexity=10`) e `pylint` (`PLR0915=60`, `PLR0912=12`, `PLR0904=20`) no ruff e adicionar um verificador AST ao `QualityGateRunner` (arquivo FAIL > 800 LOC, função FAIL > 120 LOC, classe FAIL > 15 métodos) com DTOs `StructuralBudgetViolation`/`StructuralBudgetReport`, baseline em `.agents/orchestration/structural-budget-baseline.json` (ratchet) e regra "arquivo no baseline não pode crescer".

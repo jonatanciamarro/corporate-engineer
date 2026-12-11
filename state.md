@@ -199,7 +199,7 @@
 23. `[x]` ~~**`IMP-0065` / `ADR-058`** ([ADR-058](docs/adr/ADR-058-auto-pipeline-enforcement-contracts.md)): Auto-Pipeline Enforcement (contratos de branch/commit/PR/state/ADR/registros/reachability, `audit --contracts`, hooks)~~ — **VERIFIED** (`PR #74`).
 24. `[x]` ~~**`IMP-0066` / `ADR-059`** ([ADR-059](docs/adr/ADR-059-evidence-driven-dialectic.md)): Dialética Orientada a Evidência (probe executável RED→GREEN, cadeia de evidência tipada, curto-circuito por digest, NLI só como filtro)~~ — **VERIFIED** (`PR #75`).
 25. `[x]` ~~**`IMP-0067` / `ADR-060`** ([ADR-060](docs/adr/ADR-060-swarm-active-gates-and-ecc-integration.md)): Swarm Ativo nos Gates & Integração ECC (consenso no Gate, contratos de agente, skill routing, prompts MCP)~~ — **VERIFIED** (`PR #76` MERGED em 2026-12-10).
-26. `[ ]` 🟡 **`IMP-0069`–`IMP-0073` / `ADR-061`** ([ADR-061](docs/adr/ADR-061-god-file-decomposition-and-structural-budget.md)): Orçamento Estrutural com Ratchet + decomposição de god files (`graph.py`, `mcp/server.py`, `models.py`, `adversarial.py`, `nli_engine.py`) — `IMP-0069` **IMPLEMENTED** (Gate 2 aprovado, PR em criação); `IMP-0070`–`IMP-0073` aguardando caracterização.
+26. `[ ]` 🟡 **`IMP-0069`–`IMP-0073` / `ADR-061`** ([ADR-061](docs/adr/ADR-061-god-file-decomposition-and-structural-budget.md)): Orçamento Estrutural com Ratchet + decomposição de god files (`graph.py`, `mcp/server.py`, `models.py`, `adversarial.py`, `nli_engine.py`) — `IMP-0069` **IMPLEMENTED** ([PR #78](https://github.com/jonatanciamarro/corporate-engineer/pull/78)); `IMP-0070`–`IMP-0073` aguardando caracterização.
 
 ---
 

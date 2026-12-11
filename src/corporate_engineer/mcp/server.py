@@ -453,6 +453,21 @@ _TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
             },
         },
     ),
+    MCPServerToolSpec(
+        name="structure_audit",
+        description=(
+            "Run the read-only structural budget audit with ratchet baseline: file LOC "
+            "(FAIL > 800, WARN > 400), function LOC (FAIL > 120) and methods per class "
+            "(FAIL > 15); a frozen baseline entry that grows is reported as failure."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "workspace_path": {"type": "string", "default": "."},
+            },
+        },
+    ),
 )
 
 ToolHandler = Callable[[dict[str, Any]], dict[str, Any]]
@@ -550,6 +565,7 @@ class CorporateEngineerMCPServer:
             "reality_audit": self._tool_reality_audit,
             "phase_contract": self._tool_phase_contract,
             "contracts_audit": self._tool_contracts_audit,
+            "structure_audit": self._tool_structure_audit,
         }
         return {spec.name: (spec, handlers[spec.name]) for spec in _TOOL_SPECS}
 
@@ -1349,6 +1365,17 @@ class CorporateEngineerMCPServer:
             default_subpath=".",
         )
         return PhaseContractAuditor(workspace_root=safe_workspace).run_gate_probe().model_dump()
+
+    def _tool_structure_audit(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Run the structural budget audit read-only inside the confined workspace."""
+        from corporate_engineer.quality.structural_budget import StructuralBudgetAuditor
+
+        raw_workspace = args.get("workspace_path", ".")
+        safe_workspace = self._resolve_safe_path(
+            str(raw_workspace) if raw_workspace is not None else ".",
+            default_subpath=".",
+        )
+        return StructuralBudgetAuditor(workspace_root=safe_workspace).run().model_dump()
 
     def _tool_contracts_audit(self, args: dict[str, Any]) -> dict[str, Any]:
         """Run governance contracts read-only inside the confined workspace."""

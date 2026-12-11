@@ -87,6 +87,17 @@ class QualityGateRunner:
             "strict_reachability": strict_reachability,
         }
 
+    def run_structure_audit(self) -> dict[str, Any]:
+        """Execute the structural budget audit with ratchet baseline (IMP-0069)."""
+        from corporate_engineer.quality.structural_budget import StructuralBudgetAuditor
+
+        report = StructuralBudgetAuditor(workspace_root=self.project_root).run()
+        return {
+            "passed": report.passed,
+            "violations": [violation.model_dump() for violation in report.violations],
+            "report": report.model_dump(),
+        }
+
     def run_tests(
         self,
         command: str | list[str] = "pytest",

@@ -1066,3 +1066,73 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Componentes Afetados**: `src/corporate_engineer/orchestrator/staff_mentor.py`, `src/corporate_engineer/models.py`, `tests/`.
 - **Complexidade**: Média (M).
 
+---
+
+### 🔹 IMP-0069: Orçamento Estrutural com Ratchet (`ruff` C901/PLR + verificador AST no Quality Gate)
+- **Categoria**: `QUALITY` | `GOVERNANCE`
+- **Status**: `IMPLEMENTED` (Ref: `ADR-061`, branch `feat/IMP-0069-structural-budget-ratchet`; Pre-Flight 2026-12-11: full **772 passed**, Ruff `0`, Mypy `0` [158], secrets `0`, wiring strict **PASS**, reachability `51` módulos `0` órfãos, `audit --structure` **PASS**)
+- **Data de Descoberta**: 2026-12-10
+- **Problema / Limitação Atual**: o `pyproject.toml` não impõe teto de complexidade, tamanho de função ou número de métodos. Hoje há arquivos de 1.299–1.672 LOC, classes com 43 métodos e funções de 557 LOC, e nada impede que cresçam.
+- **Solução Proposta**: ativar `mccabe` (`C901 max-complexity=10`) e `pylint` (`PLR0915=60`, `PLR0912=12`, `PLR0904=20`) no ruff e adicionar um verificador AST ao `QualityGateRunner` (arquivo FAIL > 800 LOC, função FAIL > 120 LOC, classe FAIL > 15 métodos) com DTOs `StructuralBudgetViolation`/`StructuralBudgetReport`, baseline em `.agents/orchestration/structural-budget-baseline.json` (ratchet) e regra "arquivo no baseline não pode crescer".
+- **Benefícios Esperados**: contenção mecânica da degradação estrutural; código novo já nasce dentro do teto sem forçar um big-bang.
+- **Componentes Afetados**: `pyproject.toml`, `src/corporate_engineer/quality/gate.py`, `src/corporate_engineer/models.py`, `src/corporate_engineer/cli/commands/quality.py`, `src/corporate_engineer/mcp/server.py`, `src/corporate_engineer/prompt/refiner.py`, `tests/`.
+- **Complexidade**: Média-Alta (M-L).
+- **Riscos**: baseline mascarar piora em arquivos já acima do teto (mitigado pela regra de não-crescimento); falsos positivos de complexidade em dispatch legítimo (calibrar no primeiro ciclo).
+- **Critérios de Aceite**: `audit --structure` retorna `passed=False` para violação nova e `passed=True` para o baseline; tool MCP read-only `structure_audit`; domínio `quality` no refiner; 6 elos conectados (ou `OFFLINE_TOOL` justificado); TDD com RED→GREEN em `tests/`.
+
+---
+
+### 🔹 IMP-0070: Decomposição do `orchestrator/graph.py` (fases de `run_pipeline` em step executors)
+- **Categoria**: `MAINTAINABILITY` | `ARCHITECTURE`
+- **Status**: `PROPOSED` (Ref: `ADR-061`; depende de `IMP-0069` e da caracterização)
+- **Data de Descoberta**: 2026-12-10
+- **Problema / Limitação Atual**: `AutonomousEngineeringGraph` tem 1.324 LOC e 31 métodos, e `run_pipeline` concentra 557 LOC numa única função misturando orquestração, checkpoints, retry e telemetria. É o maior god object + god function do repo.
+- **Solução Proposta**: extrair as fases de `run_pipeline` em step executors que reutilizam os métodos `step_*` já existentes, mantendo a ordem de efeitos colaterais (checkpoint/rollback) e a FSM `PIPELINE_PHASES`/`PIPELINE_TRANSITIONS`. Meta: `run_pipeline` ≤ 80 LOC, classe ≤ 15 métodos, arquivo ≤ 800 LOC.
+- **Benefícios Esperados**: pipeline testável por fase; menor blast radius de mudanças no loop principal; leitura acionável do fluxo.
+- **Componentes Afetados**: `src/corporate_engineer/orchestrator/graph.py`, `tests/`.
+- **Complexidade**: Alta (L).
+- **Riscos**: mudar silenciosamente a ordem de checkpoint/rollback (o pior modo de falha); mitigado por golden transcripts e Chaos Matrix antes/depois.
+- **Critérios de Aceite**: golden transcripts de `RunExecutionReport`/`TraceReport` idênticos nas fases; FSM Mermaid inalterada; suíte completa verde; budget estrutural verde.
+
+---
+
+### 🔹 IMP-0071: Decomposição do `mcp/server.py` (registry de handlers por domínio)
+- **Categoria**: `MAINTAINABILITY` | `ARCHITECTURE` | `SECURITY`
+- **Status**: `PROPOSED` (Ref: `ADR-061`)
+- **Data de Descoberta**: 2026-12-10
+- **Problema / Limitação Atual**: `CorporateEngineerMCPServer` tem 43 métodos e 27 imports internos: protocolo JSON-RPC, dispatch, validação de envelope e todos os `_tool_*` de domínio num único objeto. É a fronteira de confiança do sistema e a maior superfície de dispatch.
+- **Solução Proposta**: mover os `_tool_*` para um registry por domínio (quality, orchestrator, system_one, eval, rag, telemetry), mantendo no núcleo apenas protocolo, dispatch e confinamento de path. Meta: núcleo ≤ 300 LOC e ≤ 10 imports internos; paridade do catálogo verificada por contract test.
+- **Benefícios Esperados**: cada tool testável isoladamente; menos colisão de imports; menor risco de uma tool nova quebrar o protocolo.
+- **Componentes Afetados**: `src/corporate_engineer/mcp/server.py`, `src/corporate_engineer/mcp/`, `tests/`.
+- **Complexidade**: Alta (L).
+- **Riscos**: quebra do catálogo/contrato JSON-RPC exposto ao harness (mitigado por contract test de `get_capabilities()` antes/depois).
+- **Critérios de Aceite**: catálogo de tools idêntico (contagem e nomes); envelope/dispatch validados; alcance de runtime preservado (`LIVE_MCP`); suíte verde.
+
+---
+
+### 🔹 IMP-0072: Decomposição do `models.py` em pacote `models/` por domínio (re-export retrocompatível)
+- **Categoria**: `ARCHITECTURE` | `MAINTAINABILITY`
+- **Status**: `PROPOSED` (Ref: `ADR-061`)
+- **Data de Descoberta**: 2026-12-10
+- **Problema / Limitação Atual**: 1.492 LOC e 117 classes DTO num único módulo importado por 48 módulos. Qualquer extensão de DTO mexe no arquivo de maior fan-in do repo (god module kernel).
+- **Solução Proposta**: criar o pacote `models/` com submódulos por domínio (`orchestration`, `mcp`, `system_one`, `quality`, `telemetry`, `lora`, `eval`) e re-export integral no `__init__.py`, preservando todos os imports existentes (`from corporate_engineer.models import X`).
+- **Benefícios Esperados**: menores conflitos de merge e blast radius de mudança; localização por domínio; sem quebra de importadores.
+- **Componentes Afetados**: `src/corporate_engineer/models.py` → `src/corporate_engineer/models/`, `tests/`.
+- **Complexidade**: Média-Alta (M-L).
+- **Riscos**: ciclo de import entre submódulos ou perda de símbolo no re-export (mitigado por teste que compara `__all__` e `dir()` antes/depois).
+- **Critérios de Aceite**: conjunto de símbolos públicos idêntico ao atual; zero ciclo de import; `RuntimeReachabilityAudit` sem órfãos; suíte verde.
+
+---
+
+### 🔹 IMP-0073: Decomposição do `adversarial.py` (estágios) e do `nli_engine.py` (runtime ONNX × decisão)
+- **Categoria**: `MAINTAINABILITY` | `ARCHITECTURE`
+- **Status**: `PROPOSED` (Ref: `ADR-061`)
+- **Data de Descoberta**: 2026-12-10
+- **Problema / Limitação Atual**: `orchestrator/adversarial.py` tem 1.672 LOC com regras/AST, red team, transcendência, coordenação dialética e Chaos Matrix no mesmo arquivo; `system_one/nli_engine.py` tem 28 métodos misturando sessão/cache/feed ONNX com lógica de decisão.
+- **Solução Proposta**: dividir o adversarial em 3 módulos por estágio (regras/AST, red team, coordenação/chaos) mantendo os exports atuais; separar o runtime ONNX (sessão, cache, feed dict) da camada de decisão no NLI. Meta: nenhum arquivo > 800 LOC.
+- **Benefícios Esperados**: módulos com responsabilidade única; testes de decisão independentes do runtime ONNX; menor tempo de leitura.
+- **Componentes Afetados**: `src/corporate_engineer/orchestrator/adversarial.py`, `src/corporate_engineer/system_one/nli_engine.py`, `tests/`.
+- **Complexidade**: Média-Alta (M-L).
+- **Riscos**: quebra de imports internos (mitigado por re-export nos módulos originais); regressão no probe RED/GREEN.
+- **Critérios de Aceite**: imports existentes preservados; probes da dialética e suíte `tests/test_evidence_driven_dialectic.py` verdes; budget estrutural verde.
+

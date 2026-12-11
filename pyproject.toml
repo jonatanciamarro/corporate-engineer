@@ -68,6 +68,49 @@ line-length = 100
 target-version = "py311"
 extend-exclude = [".agents"]
 
+# IMP-0069 / ADR-061 structural ratchet: complexity/size rules are enabled with
+# per-file ignores freezing today's offenders (never allowed to grow).
+[tool.ruff.lint]
+extend-select = ["C901", "PLR0912", "PLR0915"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-branches = 12
+max-statements = 60
+
+# Ratchet allowlist: files frozen at the 2026-12-11 measurement (IMP-0069).
+# Never add a new file here; shrink entries as the god files are decomposed.
+[tool.ruff.lint.per-file-ignores]
+"src/corporate_engineer/cli/commands/lora.py" = ["C901", "PLR0912"]
+"src/corporate_engineer/cli/commands/mcp.py" = ["C901", "PLR0912", "PLR0915"]
+"src/corporate_engineer/cli/commands/orchestrator.py" = ["C901", "PLR0912"]
+"src/corporate_engineer/cli/commands/quality.py" = ["C901", "PLR0912", "PLR0915"]
+"src/corporate_engineer/cli/commands/system_one.py" = ["C901", "PLR0912", "PLR0915"]
+"src/corporate_engineer/eval/scorecard.py" = ["C901", "PLR0912"]
+"src/corporate_engineer/git_utils.py" = ["C901", "PLR0912"]
+"src/corporate_engineer/lora/validator.py" = ["C901", "PLR0912"]
+"src/corporate_engineer/mcp/client.py" = ["C901", "PLR0912"]
+"src/corporate_engineer/orchestrator/adversarial.py" = ["C901", "PLR0912"]
+"src/corporate_engineer/orchestrator/anticipator.py" = ["C901", "PLR0912", "PLR0915"]
+"src/corporate_engineer/orchestrator/graph.py" = ["C901", "PLR0912", "PLR0915"]
+"src/corporate_engineer/orchestrator/swarm.py" = ["C901", "PLR0912"]
+"src/corporate_engineer/orchestrator/sysinit.py" = ["C901"]
+"src/corporate_engineer/prompt/refiner.py" = ["C901"]
+"src/corporate_engineer/quality/contract_enforcer.py" = ["C901", "PLR0912"]
+"src/corporate_engineer/quality/mutation.py" = ["C901", "PLR0912", "PLR0915"]
+"src/corporate_engineer/quality/storage_cleaner.py" = ["C901", "PLR0912"]
+"src/corporate_engineer/quality/surgical_runner.py" = ["C901", "PLR0912"]
+"src/corporate_engineer/quality/tool_auto_healer.py" = ["C901"]
+"src/corporate_engineer/quality/tool_security_guard.py" = ["C901"]
+"src/corporate_engineer/quality/wiring_auditor.py" = ["C901", "PLR0912"]
+"src/corporate_engineer/rag/impact.py" = ["C901", "PLR0912"]
+"src/corporate_engineer/system_one/benchmark.py" = ["C901", "PLR0912", "PLR0915"]
+"src/corporate_engineer/system_one/nli_engine.py" = ["C901", "PLR0912", "PLR0915"]
+"src/corporate_engineer/system_one/outlines_engine.py" = ["C901", "PLR0912", "PLR0915"]
+"src/corporate_engineer/system_one/repo_extractor.py" = ["C901"]
+
 [tool.mypy]
 python_version = "3.11"
 files = ["src", "tests"]

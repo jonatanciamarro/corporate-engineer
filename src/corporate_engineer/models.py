@@ -11,7 +11,7 @@ except ImportError:
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 
 class _FrozenDTO(BaseModel):
@@ -1331,6 +1331,43 @@ class PhaseContractReport(_FrozenDTO):
     rules_checked: int = Field(default=0, description="Contract rules evaluated")
     contract_version: str = Field(default="1.0")
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
+class StructuralBudgetSeverity(str, Enum):
+    """Severity of a structural budget finding (IMP-0069 / ADR-061)."""
+
+    WARN = "WARN"
+    FAIL = "FAIL"
+
+
+class StructuralBudgetViolation(_FrozenDTO):
+    """One measured structural budget violation (IMP-0069 / ADR-061)."""
+
+    rule: str = Field(
+        description="file_loc | function_loc | class_methods | baseline_growth | baseline_stale"
+    )
+    path: str = Field(description="Workspace-relative POSIX path of the measured file")
+    symbol: str = Field(default="", description="Function/method/class qualname when applicable")
+    measured: int = Field(ge=0, description="Measured value (LOC or method count)")
+    limit: int = Field(ge=0, description="Limit or frozen baseline value that was exceeded")
+    severity: StructuralBudgetSeverity
+
+
+class StructuralBudgetReport(_FrozenDTO):
+    """Consolidated structural budget audit with ratchet baseline (IMP-0069)."""
+
+    violations: tuple[StructuralBudgetViolation, ...] = ()
+    baseline_size: int = Field(default=0, description="Frozen baseline entries loaded")
+    files_scanned: int = Field(default=0, description="Python files measured")
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def passed(self) -> bool:
+        """Return True when no FAIL-level violation is present (WARN never blocks)."""
+        return not any(
+            violation.severity is StructuralBudgetSeverity.FAIL for violation in self.violations
+        )
 
 
 class GatePhase(str, Enum):

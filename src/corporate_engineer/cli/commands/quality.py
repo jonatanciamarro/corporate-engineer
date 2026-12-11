@@ -22,6 +22,7 @@ from corporate_engineer.quality.reality_auditor import (
     RealityAuditEngine,
     format_reality_report,
 )
+from corporate_engineer.quality.structural_budget import StructuralBudgetAuditor
 
 
 def register_audit_parser(subparsers: Any) -> argparse.ArgumentParser:
@@ -48,6 +49,11 @@ def register_audit_parser(subparsers: Any) -> argparse.ArgumentParser:
         "--phases",
         action="store_true",
         help="Run the executable phase-order contract audit (IMP-0064)",
+    )
+    audit_parser.add_argument(
+        "--structure",
+        action="store_true",
+        help="Run the structural budget audit with ratchet baseline (IMP-0069 / ADR-061)",
     )
     audit_parser.add_argument(
         "--contracts",
@@ -270,6 +276,12 @@ def handle_audit(args: argparse.Namespace) -> int:
         if not phase_report.passed:
             strict_passed = False
 
+    structure_report = None
+    if getattr(args, "structure", False):
+        structure_report = StructuralBudgetAuditor(workspace_root=target).run()
+        if not structure_report.passed:
+            strict_passed = False
+
     contract_report = None
     if getattr(args, "contracts", False):
         contract_report = ContractEnforcer(workspace_root=target).audit(
@@ -291,6 +303,7 @@ def handle_audit(args: argparse.Namespace) -> int:
             "wiring_audit": wiring_res,
             "reality_audit": reality_report.model_dump() if reality_report else None,
             "phase_contract": phase_report.model_dump() if phase_report else None,
+            "structure_audit": structure_report.model_dump() if structure_report else None,
             "contract_audit": contract_report.model_dump() if contract_report else None,
             "mutation_report": mutation_report.model_dump() if mutation_report else None,
         }
@@ -329,6 +342,18 @@ def handle_audit(args: argparse.Namespace) -> int:
                     print(
                         f" - [{phase_violation.rule_id}] {phase_violation.phase}: esperado "
                         f"{phase_violation.expected} | observado {phase_violation.observed}"
+                    )
+
+        if structure_report:
+            if structure_report.passed:
+                print("✅ Structural Budget PASS: nenhuma violação FAIL de orçamento estrutural.")
+            else:
+                print("❌ Structural Budget FAIL: violações detectadas:")
+                for budget_violation in structure_report.violations:
+                    print(
+                        f" - [{budget_violation.severity.value}] {budget_violation.rule} "
+                        f"{budget_violation.path}:{budget_violation.symbol} "
+                        f"{budget_violation.measured}>{budget_violation.limit}"
                     )
 
         if contract_report:

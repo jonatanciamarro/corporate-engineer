@@ -1098,7 +1098,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0071: Decomposição do `mcp/server.py` (registry de handlers por domínio)
 - **Categoria**: `MAINTAINABILITY` | `ARCHITECTURE` | `SECURITY`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-061`, branch `feat/IMP-0071-mcp-server-registry`; `mcp/server.py` 1390→436 LOC, specs em `mcp/tool_specs.py` e handlers por domínio em `mcp/tool_handlers.py`; núcleo de protocolo/dispatch/confinamento preservado com catálogo idêntico. Pre-Flight 2026-12-12: `audit --strict` PASS, Ruff `0`, Mypy `0` [164], secrets `0`, wiring **PASS**)
+- **Status**: `VERIFIED` (Ref: `ADR-061`, [PR #86](https://github.com/jonatanciamarro/corporate-engineer/pull/86) / merge `e318cb6`; `mcp/server.py` 1390→436 LOC, specs em `mcp/tool_specs.py` e handlers por domínio em `mcp/tool_handlers.py`; núcleo de protocolo/dispatch/confinamento preservado com catálogo idêntico. Pre-Flight 2026-12-12: `audit --strict` PASS, Ruff `0`, Mypy `0` [164], secrets `0`, wiring **PASS**)
 - **Data de Descoberta**: 2026-12-10
 - **Problema / Limitação Atual**: `CorporateEngineerMCPServer` tem 43 métodos e 27 imports internos: protocolo JSON-RPC, dispatch, validação de envelope e todos os `_tool_*` de domínio num único objeto. É a fronteira de confiança do sistema e a maior superfície de dispatch.
 - **Solução Proposta**: mover os `_tool_*` para um registry por domínio (quality, orchestrator, system_one, eval, rag, telemetry), mantendo no núcleo apenas protocolo, dispatch e confinamento de path. Meta: núcleo ≤ 300 LOC e ≤ 10 imports internos; paridade do catálogo verificada por contract test.

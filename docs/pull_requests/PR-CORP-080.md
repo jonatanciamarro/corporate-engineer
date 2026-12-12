@@ -3,6 +3,8 @@
 > **Branch**: `chore/IMP-0077-onnx-artifact-cleanup`
 > **Base**: `main` (`3b05d59`, pós-merge `PR #103`)
 > **Ref**: `ADR-062 §6`/`§9`, `IMP-0077`, `IMP-0025` / `ADR-023`
+> **Merge**: [PR #104](https://github.com/jonatanciamarro/corporate-engineer/pull/104) / `c01bd4b` (2026-12-12)
+> **Status**: `MERGED`
 > **Data**: `2026-12-12`
 > **Pre-Flight**: `APPROVED` (audit --strict **811 passed** | smoke **588 passed** | Ruff 0 [347 files] | Mypy 0 [186] | Secrets 0 | audit --wiring --strict PASS)
 

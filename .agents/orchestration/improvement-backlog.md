@@ -1168,7 +1168,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0076: Calibração/Threshold do Sistema 1 -- Reavaliação com Evidência (`ADR-063`)
 - **Categoria**: `QUALITY` | `EVALUATION`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-063`, branch `docs/IMP-0076-calibration-decision`; Pre-Flight 2026-12-12: `audit --strict` PASS [803 coletados], Ruff `0`, Mypy `0` [182], secrets `0`, wiring **PASS**)
+- **Status**: `VERIFIED` (Ref: `ADR-063`, [PR #98](https://github.com/jonatanciamarro/corporate-engineer/pull/98) / merge `3fe384b`; Pre-Flight 2026-12-12: `audit --strict` PASS [803 coletados], Ruff `0`, Mypy `0` [182], secrets `0`, wiring **PASS**)
 - **Data de Descoberta**: 2026-12-12
 - **Problema / Limitação Atual**: `ADR-048 §7` avaliou calibração com `n=21` e deixou threshold pendente de aprovação; com o v2 (`n=41`, ECE `0.076`) a decisão podia ser reavaliada com poder real.
 - **Solução Proposta**: experimento determinístico (5-fold CV) comparando probabilidade bruta, Platt e isotônica em ECE/Brier/log-loss/AUC, mais varredura de threshold; decisão registrada em ADR.

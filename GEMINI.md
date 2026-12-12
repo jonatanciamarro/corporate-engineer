@@ -26,7 +26,7 @@ O **Corp-Pipeline** não é apenas um agente ou comando isolado: ele é a **cama
   - `orchestrator/`: Motor de orquestração de DAGs, execução paralela de nós e checkpoints determinísticos.
   - `quality/`: Quality gates, verificadores e regras de auditoria estática e credenciais.
   - `rag/`: Indexador AST (Abstract Syntax Tree) para extração de classes, herança, imports e call graphs.
-  - `models.py`: Esquemas e contratos DTO estritamente validados via Pydantic v2.
+  - `models/`: Esquemas e contratos DTO estritamente validados via Pydantic v2, divididos por domínio com re-export integral no `__init__.py` (IMP-0072).
   - `cli.py`: Ponto de entrada CLI corporativa com subcomandos `audit`, `index`, `dag` e `mcp`.
 
 ---

@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from corporate_engineer.models import (
+from corporate_engineer.models.adversarial import (
     AdversarialEvidenceKind,
     AdversarialVerdict,
     ChaosExecutionResult,

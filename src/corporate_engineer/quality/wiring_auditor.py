@@ -411,6 +411,8 @@ DEFAULT_OFFLINE_TOOL_ALLOWLIST: tuple[str, ...] = (
     "corporate_engineer.lora.validator",
     "corporate_engineer.mcp.circuit_breaker",
     "corporate_engineer.mcp.client",
+    # DTO contracts consumed by the offline LoRA tooling (IMP-0072 model package split).
+    "corporate_engineer.models.lora",
     "corporate_engineer.quality.storage_cleaner",
     "corporate_engineer.system_one.benchmark",
     "corporate_engineer.system_one.outlines_engine",

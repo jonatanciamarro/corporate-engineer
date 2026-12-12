@@ -11,15 +11,17 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-from corporate_engineer.models import (
+from corporate_engineer.models.adversarial import (
     AdversarialVerdict,
+    DialecticalLoopResult,
+)
+from corporate_engineer.models.orchestration import (
     AnticipationPlan,
     AnticipationStep,
-    DialecticalLoopResult,
-    FallbackEvent,
     GateAdvisoryReport,
     RevisedPromptSpec,
 )
+from corporate_engineer.models.telemetry import FallbackEvent
 from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
 from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine

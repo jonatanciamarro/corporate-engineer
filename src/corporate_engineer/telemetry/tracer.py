@@ -20,7 +20,10 @@ except ImportError:
 
     UTC = timezone.utc  # type: ignore[assignment] # noqa: UP017
 
-from corporate_engineer.models import AgentSpan, TraceReport
+from corporate_engineer.models.telemetry import (
+    AgentSpan,
+    TraceReport,
+)
 
 
 def generate_trace_id() -> str:

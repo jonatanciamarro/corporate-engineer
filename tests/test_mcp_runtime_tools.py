@@ -17,7 +17,8 @@ from types import ModuleType
 
 import pytest
 
-from corporate_engineer.mcp.server import _TOOL_SPECS, CorporateEngineerMCPServer
+from corporate_engineer.mcp.server import CorporateEngineerMCPServer
+from corporate_engineer.mcp.tool_specs import TOOL_SPECS
 from corporate_engineer.quality.gate import QualityGateRunner
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -59,7 +60,7 @@ def _load_turnover_hook() -> ModuleType:
 
 def test_runtime_tools_are_registered_and_read_only() -> None:
     """Every IMP-0052 runtime tool must be exposed and non-mutating."""
-    specs = {spec.name: spec for spec in _TOOL_SPECS}
+    specs = {spec.name: spec for spec in TOOL_SPECS}
     for tool_name in RUNTIME_TOOLS:
         assert tool_name in specs, f"missing MCP tool spec: {tool_name}"
         assert specs[tool_name].mutating is False

@@ -1,11 +1,10 @@
 {
   "version": 1,
   "entries": {
-    "class_methods:src/corporate_engineer/mcp/server.py:CorporateEngineerMCPServer": 46,
+    "class_methods:src/corporate_engineer/mcp/server.py:CorporateEngineerMCPServer": 19,
     "class_methods:src/corporate_engineer/orchestrator/graph.py:AutonomousEngineeringGraph": 32,
     "class_methods:src/corporate_engineer/quality/contract_enforcer.py:ContractEnforcer": 17,
     "class_methods:src/corporate_engineer/system_one/nli_engine.py:ONNXNLIDecisionEngine": 28,
-    "file_loc:src/corporate_engineer/mcp/server.py:": 1390,
     "file_loc:src/corporate_engineer/models.py:": 1549,
     "file_loc:src/corporate_engineer/orchestrator/adversarial.py:": 1671,
     "file_loc:src/corporate_engineer/orchestrator/graph.py:": 1015,

@@ -112,11 +112,11 @@ def test_reality_audit_flags_empty_workspace(tmp_path: Path) -> None:
 
 def test_reality_audit_cli_and_mcp_wiring() -> None:
     from corporate_engineer.cli.parser import build_parser
-    from corporate_engineer.mcp.server import _TOOL_SPECS
+    from corporate_engineer.mcp.tool_specs import TOOL_SPECS
 
     args = build_parser().parse_args(["audit", "--reality"])
     assert args.reality is True
-    spec = next(s for s in _TOOL_SPECS if s.name == "reality_audit")
+    spec = next(s for s in TOOL_SPECS if s.name == "reality_audit")
     assert spec.mutating is False
 
 

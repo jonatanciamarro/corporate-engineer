@@ -283,7 +283,7 @@ def test_cli_and_mcp_expose_contracts_audit() -> None:
     import argparse
 
     from corporate_engineer.cli.commands.quality import register_audit_parser
-    from corporate_engineer.mcp.server import _TOOL_SPECS
+    from corporate_engineer.mcp.tool_specs import TOOL_SPECS
 
     parser = argparse.ArgumentParser()
     subparsers = parser.add_subparsers(dest="command")
@@ -292,7 +292,7 @@ def test_cli_and_mcp_expose_contracts_audit() -> None:
     assert args.contracts is True
     assert args.contracts_scope == "stop"
 
-    spec = next(s for s in _TOOL_SPECS if s.name == "contracts_audit")
+    spec = next(s for s in TOOL_SPECS if s.name == "contracts_audit")
     assert spec.mutating is False
     assert "workspace_path" in spec.input_schema["properties"]
 

@@ -35,6 +35,8 @@ from corporate_engineer.models.eval import (
     EvaluationAxisScore,
     FixDetail,
     FixReport,
+    PairedComparison,
+    SealVerdict,
     SemanticEvaluationReport,
 )
 from corporate_engineer.models.lora import (
@@ -215,6 +217,7 @@ __all__ = [
     "MutationReport",
     "NodeExecutionResult",
     "NoulDecision",
+    "PairedComparison",
     "PhaseContractReport",
     "PhaseContractStatus",
     "PhaseContractViolation",
@@ -239,6 +242,7 @@ __all__ = [
     "RunExecutionStatus",
     "RuntimeReachabilityReport",
     "ScoreDecision",
+    "SealVerdict",
     "SemanticEvaluationReport",
     "SkillRouteCandidate",
     "SkillRouteReport",

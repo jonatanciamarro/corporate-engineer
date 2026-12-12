@@ -1084,7 +1084,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0070: Decomposição do `orchestrator/graph.py` (fases de `run_pipeline` em step executors)
 - **Categoria**: `MAINTAINABILITY` | `ARCHITECTURE`
-- **Status**: `PROPOSED` (Ref: `ADR-061`; depende de `IMP-0069` e da caracterização)
+- **Status**: `IMPLEMENTED` (Ref: `ADR-061`, branch `feat/IMP-0070-graph-phase-executors`; entrega parcial: caracterização golden + fases TDD/Gate 1/Gate 2/DELIVER em `graph_phases.py`, `run_pipeline` 557→357 LOC; meta final ≤80 LOC segue como follow-up. Pre-Flight 2026-12-11: full **776 passed**, Ruff `0`, Mypy `0` [160], secrets `0`, wiring **PASS**)
 - **Data de Descoberta**: 2026-12-10
 - **Problema / Limitação Atual**: `AutonomousEngineeringGraph` tem 1.324 LOC e 31 métodos, e `run_pipeline` concentra 557 LOC numa única função misturando orquestração, checkpoints, retry e telemetria. É o maior god object + god function do repo.
 - **Solução Proposta**: extrair as fases de `run_pipeline` em step executors que reutilizam os métodos `step_*` já existentes, mantendo a ordem de efeitos colaterais (checkpoint/rollback) e a FSM `PIPELINE_PHASES`/`PIPELINE_TRANSITIONS`. Meta: `run_pipeline` ≤ 80 LOC, classe ≤ 15 métodos, arquivo ≤ 800 LOC.

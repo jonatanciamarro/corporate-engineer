@@ -35,6 +35,7 @@ from corporate_engineer.models import (
     TranscendencePlan,
 )
 from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
+from corporate_engineer.orchestrator.graph_phases import PipelinePhaseExecutor
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
 from corporate_engineer.quality.phase_contract import (
     ENGINE_ADVISORY,
@@ -86,6 +87,7 @@ class AutonomousEngineeringGraph:
         from corporate_engineer.quality.gate import QualityGateRunner
 
         self.quality_runner = QualityGateRunner(project_root=self.workspace_path)
+        self._phase_executor = PipelinePhaseExecutor(self)
 
     @property
     def workspace_path(self) -> Path:
@@ -785,7 +787,6 @@ class AutonomousEngineeringGraph:
             from corporate_engineer.eval.scorecard import SemanticCodeEvaluator
             from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
             from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
-            from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
 
             anticipator = ProactiveAnticipator(
                 workspace_path=self.workspace_path,
@@ -886,102 +887,37 @@ class AutonomousEngineeringGraph:
                     )
 
                 # GATE 1 automÃ¡tico (Frontier Staff Advisor + confirmaÃ§Ã£o humana)
-                g1_advisory = self.step_gate_1(
-                    topic=current_prompt,
-                    risk_level=getattr(anticipation_plan, "risk_level", "MEDIUM"),
-                    target_files=list(anticipation_plan.blast_radius_estimate),
+                gate_1_outcome = self._phase_executor.run_gate_1_phase(
+                    current_prompt=current_prompt,
+                    anticipation_plan=anticipation_plan,
                     adversarial_verdict=dialectical_res.verdict,
+                    gate_handler=gate_handler,
+                    auto_approve_gates=auto_approve_gates,
+                    max_reprompts=max_reprompts,
+                    reprompt_count=reprompt_count,
+                    warnings=warnings,
+                    details=details,
+                    checkpoints_created=checkpoints_created,
+                    is_simulated=is_simulated,
+                    dry_run=dry_run,
+                    t0=t0,
                 )
-                details["gate_1_advisory"] = g1_advisory.model_dump()
-                g1_decision = self._evaluate_gate_handler(
-                    g1_advisory,
-                    gate_handler,
-                    warnings,
-                    allow_auto_approve=auto_approve_gates,
-                )
-                details["gate_history"] = [d.model_dump() for d in self.state.gate_history]
-
-                if g1_decision.action == HumanGateAction.DENY:
-                    self.state = self.state.model_copy(
-                        update={
-                            "phase": "GATE_1",
-                            "needs_human_approval": True,
-                            "error": g1_decision.rationale or "Denied at Gate 1.",
-                        }
-                    )
-                    cp_g1 = self.save_checkpoint()
-                    checkpoints_created.append(cp_g1.name)
-                    return RunExecutionReport(
-                        ticket_id=self.task.ticket_id,
-                        task_description=current_prompt,
-                        status=RunExecutionStatus.GATE_1_DENIED,
-                        final_phase="GATE_1",
-                        iterations=self.state.iteration_count,
-                        checkpoints_created=checkpoints_created,
-                        refined_plan=self.state.plan,
-                        test_files=self.state.test_files,
-                        code_changes_count=len(self.state.code_changes),
-                        audit_passed=False,
-                        is_simulated=is_simulated,
-                        warnings=warnings,
-                        duration_seconds=round(time.perf_counter() - t0, 4),
-                        dry_run=dry_run,
-                        details=details,
-                    )
-
-                if g1_decision.action == HumanGateAction.REPROMPT:
-                    if reprompt_count >= max_reprompts:
-                        self.state = self.state.model_copy(
-                            update={
-                                "phase": "GATE_1",
-                                "needs_human_approval": True,
-                                "error": f"Gate 1 reprompt limit ({max_reprompts}) exceeded.",
-                            }
-                        )
-                        return RunExecutionReport(
-                            ticket_id=self.task.ticket_id,
-                            task_description=current_prompt,
-                            status=RunExecutionStatus.GATE_REPROMPT_LIMIT,
-                            final_phase="GATE_1",
-                            iterations=self.state.iteration_count,
-                            checkpoints_created=checkpoints_created,
-                            refined_plan=self.state.plan,
-                            test_files=self.state.test_files,
-                            code_changes_count=len(self.state.code_changes),
-                            audit_passed=False,
-                            is_simulated=is_simulated,
-                            warnings=warnings,
-                            duration_seconds=round(time.perf_counter() - t0, 4),
-                            dry_run=dry_run,
-                            details=details,
-                        )
+                if gate_1_outcome.terminal_report is not None:
+                    return gate_1_outcome.terminal_report
+                if gate_1_outcome.reprompt_prompt is not None:
                     reprompt_count += 1
-                    if g1_decision.new_prompt.strip():
-                        current_prompt = g1_decision.new_prompt.strip()
+                    if gate_1_outcome.reprompt_prompt.strip():
+                        current_prompt = gate_1_outcome.reprompt_prompt.strip()
                     continue
 
                 # Fase 2: Shift-Left TDD com Surgical Test Runner
-                surgical_runner = SurgicalTestRunner(root_path=self.workspace_path)
-                changed_files = surgical_runner.collect_changed_files()
-                affected_tests = surgical_runner.resolve_affected_tests(changed_files)
-                details["surgical_test"] = {
-                    "changed_files": changed_files,
-                    "affected_tests": affected_tests,
-                }
-
-                if affected_tests:
-                    test_target = affected_tests[0]
-                elif spec.tdd_test_scenarios:
-                    test_target = spec.tdd_test_scenarios[0]
-                else:
-                    test_target = f"tests/test_{self.task.ticket_id.lower().replace('-', '_')}.py"
-
-                self.step_tdd(test_target, dry_run=dry_run or no_executor)
-                if affected_tests:
-                    merged_tests = list(dict.fromkeys([*self.state.test_files, *affected_tests]))
-                    self.state = self.state.model_copy(update={"test_files": merged_tests})
-                cp2 = self.save_checkpoint()
-                checkpoints_created.append(cp2.name)
+                checkpoints_created.append(
+                    self._phase_executor.run_tdd_phase(
+                        spec,
+                        dry_run=dry_run or no_executor,
+                        details=details,
+                    )
+                )
 
                 # Fase 3: ImplementaÃ§Ã£o CirÃºrgica (Executor PlugÃ¡vel ou Pipeline AST DeterminÃ­stico)
                 code_target = (
@@ -1111,80 +1047,29 @@ class AutonomousEngineeringGraph:
 
                 # GATE 2 automÃ¡tico (Advisor + Mentor) somente apÃ³s auditoria aprovada.
                 PhaseEventRecorder.record(GATE_2, ENGINE_AUDIT)
-                g2_advisory = self.step_gate_2(
-                    topic=current_prompt,
+                gate_2_outcome = self._phase_executor.run_gate_2_phase(
+                    current_prompt=current_prompt,
+                    anticipation_plan=anticipation_plan,
                     audit_passed=audit_passed,
-                    risk_level=getattr(anticipation_plan, "risk_level", "MEDIUM"),
-                    target_files=list(anticipation_plan.blast_radius_estimate),
-                    secret_scan_passed=secret_ok,
-                    wiring_passed=wiring_ok,
+                    secret_ok=secret_ok,
+                    wiring_ok=wiring_ok,
+                    gate_handler=gate_handler,
+                    auto_approve_gates=auto_approve_gates,
+                    max_reprompts=max_reprompts,
+                    reprompt_count=reprompt_count,
+                    warnings=warnings,
+                    details=details,
+                    checkpoints_created=checkpoints_created,
+                    is_simulated=is_simulated,
+                    dry_run=dry_run,
+                    t0=t0,
                 )
-                details["gate_2_advisory"] = g2_advisory.model_dump()
-                g2_decision = self._evaluate_gate_handler(
-                    g2_advisory,
-                    gate_handler,
-                    warnings,
-                    allow_auto_approve=auto_approve_gates,
-                )
-                details["gate_history"] = [d.model_dump() for d in self.state.gate_history]
-
-                if g2_decision.action == HumanGateAction.DENY:
-                    self.state = self.state.model_copy(
-                        update={
-                            "phase": "GATE_2",
-                            "needs_human_approval": True,
-                            "error": g2_decision.rationale or "Denied at Gate 2.",
-                        }
-                    )
-                    cp_g2 = self.save_checkpoint()
-                    checkpoints_created.append(cp_g2.name)
-                    return RunExecutionReport(
-                        ticket_id=self.task.ticket_id,
-                        task_description=current_prompt,
-                        status=RunExecutionStatus.GATE_2_DENIED,
-                        final_phase="GATE_2",
-                        iterations=self.state.iteration_count,
-                        checkpoints_created=checkpoints_created,
-                        refined_plan=self.state.plan,
-                        test_files=self.state.test_files,
-                        code_changes_count=len(self.state.code_changes),
-                        audit_passed=False,
-                        is_simulated=is_simulated,
-                        warnings=warnings,
-                        duration_seconds=round(time.perf_counter() - t0, 4),
-                        dry_run=dry_run,
-                        details=details,
-                    )
-
-                if g2_decision.action == HumanGateAction.REPROMPT:
-                    if reprompt_count >= max_reprompts:
-                        self.state = self.state.model_copy(
-                            update={
-                                "phase": "GATE_2",
-                                "needs_human_approval": True,
-                                "error": f"Gate 2 reprompt limit ({max_reprompts}) exceeded.",
-                            }
-                        )
-                        return RunExecutionReport(
-                            ticket_id=self.task.ticket_id,
-                            task_description=current_prompt,
-                            status=RunExecutionStatus.GATE_REPROMPT_LIMIT,
-                            final_phase="GATE_2",
-                            iterations=self.state.iteration_count,
-                            checkpoints_created=checkpoints_created,
-                            refined_plan=self.state.plan,
-                            test_files=self.state.test_files,
-                            code_changes_count=len(self.state.code_changes),
-                            audit_passed=False,
-                            is_simulated=is_simulated,
-                            warnings=warnings,
-                            duration_seconds=round(time.perf_counter() - t0, 4),
-                            dry_run=dry_run,
-                            details=details,
-                        )
+                if gate_2_outcome.terminal_report is not None:
+                    return gate_2_outcome.terminal_report
+                if gate_2_outcome.reprompt_prompt is not None:
                     reprompt_count += 1
-                    if g2_decision.new_prompt.strip():
-                        current_prompt = g2_decision.new_prompt.strip()
+                    if gate_2_outcome.reprompt_prompt.strip():
+                        current_prompt = gate_2_outcome.reprompt_prompt.strip()
                     continue
 
                 break
@@ -1193,100 +1078,17 @@ class AutonomousEngineeringGraph:
             duration = round(t1 - t0, 4)
 
             # Fase 5: Entrega (DELIVER)
-            if auto_deliver:
-                self.state = self.state.model_copy(update={"needs_human_approval": False})
-
-            import corporate_engineer.git_utils
-
-            pr_url: str | None = None
-            pr_result: dict[str, Any] | None = None
-            delivery: dict[str, Any] = {"auth": "skipped", "pr_created": False}
-            wants_delivery = create_pr and not dry_run and auto_deliver
-
-            # Auth preflight runs BEFORE the push so automatic delivery never
-            # pushes a branch it cannot open a PR for. Existing gh sessions
-            # (keyring) are reused; the browser OAuth flow needs explicit consent.
-            if wants_delivery:
-                try:
-                    delivery["auth"] = corporate_engineer.git_utils.ensure_github_auth(
-                        self.workspace_path, allow_web_login=allow_web_auth
-                    )
-                except Exception as exc:  # noqa: BLE001
-                    delivery["auth"] = "none"
-                    delivery["reason"] = f"auth error: {exc}"
-                if delivery["auth"] == "none":
-                    warnings.append(
-                        "GitHub auth unavailable: run `gh auth login` or pass --allow-web-auth."
-                    )
-
-            auth_ok = delivery["auth"] != "none"
-            try:
-                raw_pr_result = corporate_engineer.git_utils.generate_pr_url(
-                    repo_path=self.workspace_path,
-                    ensure_pushed=not dry_run and auth_ok,
-                )
-                if isinstance(raw_pr_result, dict):
-                    pr_result = raw_pr_result
-                    raw_url = pr_result.get("url")
-                    pr_url = str(raw_url) if raw_url else None
-                    if not pr_url:
-                        warnings.append("generate_pr_url returned no PR URL; pr_url set to None.")
-                elif isinstance(raw_pr_result, str) and raw_pr_result.strip():
-                    pr_url = raw_pr_result.strip()
-                else:
-                    warnings.append("generate_pr_url returned empty result; pr_url set to None.")
-            except Exception as exc:  # noqa: BLE001
-                pr_url = None
-                warnings.append(f"Failed to generate PR URL during DELIVER: {exc}")
-
-            if wants_delivery and auth_ok:
-                try:
-                    branch = corporate_engineer.git_utils.get_current_branch(self.workspace_path)
-                    pr_doc = corporate_engineer.git_utils.find_pr_document(
-                        self.workspace_path, branch
-                    )
-                    title = pr_result.get("title") if pr_result else None
-                    created = corporate_engineer.git_utils.create_pull_request(
-                        repo_path=self.workspace_path,
-                        base="main",
-                        branch=branch,
-                        title=str(title) if title else None,
-                        body_file=pr_doc if pr_doc else None,
-                    )
-                    delivery.update(created)
-                    if created.get("url"):
-                        pr_url = str(created["url"])
-                    else:
-                        warnings.append(f"PR not created: {created.get('reason')}")
-                except Exception as exc:  # noqa: BLE001
-                    delivery["reason"] = f"delivery error: {exc}"
-                    warnings.append(f"Automatic delivery failed: {exc}")
-
-            details["delivery"] = delivery
-            details["pr_url"] = pr_url
-
-            final_status = (
-                RunExecutionStatus.DRY_RUN_SIMULATED if dry_run else RunExecutionStatus.SUCCESS
-            )
-            final_phase = (
-                "AUDIT" if is_simulated and self.state.phase == "DELIVER" else self.state.phase
-            )
-            return RunExecutionReport(
-                ticket_id=self.task.ticket_id,
-                task_description=current_prompt,
-                status=final_status,
-                final_phase=final_phase,
-                iterations=self.state.iteration_count,
-                checkpoints_created=checkpoints_created,
-                refined_plan=self.state.plan,
-                test_files=self.state.test_files,
-                code_changes_count=len(self.state.code_changes),
-                audit_passed=True,
-                is_simulated=is_simulated,
-                warnings=warnings,
-                duration_seconds=duration,
-                dry_run=dry_run,
+            return self._phase_executor.run_delivery_phase(
+                current_prompt=current_prompt,
                 details=details,
+                warnings=warnings,
+                dry_run=dry_run,
+                auto_deliver=auto_deliver,
+                create_pr=create_pr,
+                allow_web_auth=allow_web_auth,
+                is_simulated=is_simulated,
+                duration=duration,
+                checkpoints_created=checkpoints_created,
             )
 
     def get_trace_report(self) -> TraceReport:

@@ -1,0 +1,72 @@
+{
+  "status": "DRY_RUN_SIMULATED",
+  "final_phase": "AUDIT",
+  "audit_passed": true,
+  "is_simulated": true,
+  "dry_run": true,
+  "iterations": 7,
+  "checkpoint_count": 7,
+  "checkpoint_phases": [
+    "RED_TEAM",
+    "TRANSCENDENCE",
+    "REVERIFY",
+    "TDD",
+    "IMPLEMENT",
+    "AUDIT",
+    "DELIVER"
+  ],
+  "test_files": [
+    "test_sysinit_happy_path: Validação do fluxo principal de execução com parâmetros válidos."
+  ],
+  "code_changes_count": 1,
+  "warnings": [
+    "Dry-run simulation mode active: source mutations and remote git push are disabled.",
+    "Gate GATE_1 auto-approved via --auto-approve-gates.",
+    "Gate GATE_2 auto-approved via --auto-approve-gates."
+  ],
+  "adversarial_verdict": "INSUFFICIENT_EVIDENCE",
+  "chaos_tdd_scenarios": [
+    "test_chaos_baseline_cancellation"
+  ],
+  "gate_history_len": 2,
+  "phase_history": [
+    "PLANNING",
+    "RED_TEAM",
+    "TRANSCENDENCE",
+    "REVERIFY",
+    "TDD",
+    "IMPLEMENT",
+    "AUDIT"
+  ],
+  "delivery": {
+    "auth": "skipped",
+    "pr_created": false
+  },
+  "pr_url": "https://example.test/pull/1",
+  "git_calls": [
+    [
+      "url",
+      false
+    ]
+  ],
+  "details_keys": [
+    "adversarial_verdict",
+    "anticipation_plan",
+    "chaos_matrix",
+    "chaos_tdd_scenarios",
+    "delivery",
+    "dialectical_result",
+    "execution_mode",
+    "gate_1_advisory",
+    "gate_2_advisory",
+    "gate_history",
+    "is_simulated",
+    "phase_history",
+    "pr_url",
+    "secret_scan",
+    "semantic_evaluation",
+    "surgical_test",
+    "test_run",
+    "wiring_audit"
+  ]
+}

@@ -14,7 +14,8 @@ from typing import Any
 
 import pytest
 
-from corporate_engineer.mcp.server import _TOOL_SPECS, CorporateEngineerMCPServer
+from corporate_engineer.mcp.server import CorporateEngineerMCPServer
+from corporate_engineer.mcp.tool_specs import TOOL_SPECS
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -126,7 +127,7 @@ def test_eval_holdout_cli_and_mcp_tool(capsys: Any) -> None:
     """CLI eval-holdout runs on the real frozen split; MCP tool is registered read-only."""
     from corporate_engineer.cli.main import main as cli_main
 
-    specs = {spec.name: spec for spec in _TOOL_SPECS}
+    specs = {spec.name: spec for spec in TOOL_SPECS}
     assert specs["eval_holdout"].mutating is False
 
     server = CorporateEngineerMCPServer(workspace_root=REPO_ROOT)

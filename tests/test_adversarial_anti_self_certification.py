@@ -383,7 +383,7 @@ def test_chaos_executor_is_wired_into_exports_cli_and_mcp() -> None:
 
     import corporate_engineer
     from corporate_engineer.cli.commands.orchestrator import register_dialectic_parser
-    from corporate_engineer.mcp.server import _TOOL_SPECS
+    from corporate_engineer.mcp.tool_specs import TOOL_SPECS
     from corporate_engineer.orchestrator import ChaosMatrixExecutor as ExportedExecutor
 
     assert ExportedExecutor is ChaosMatrixExecutor
@@ -395,7 +395,7 @@ def test_chaos_executor_is_wired_into_exports_cli_and_mcp() -> None:
     args = parser.parse_args(["dialectic", "plano", "--execute-chaos"])
     assert args.execute_chaos is True
 
-    spec = next(s for s in _TOOL_SPECS if s.name == "dialectic")
+    spec = next(s for s in TOOL_SPECS if s.name == "dialectic")
     assert "execute_chaos" in spec.input_schema["properties"]
 
 

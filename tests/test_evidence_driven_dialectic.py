@@ -314,7 +314,7 @@ def test_probe_runner_and_target_files_are_wired() -> None:
 
     import corporate_engineer
     from corporate_engineer.cli.commands.orchestrator import register_dialectic_parser
-    from corporate_engineer.mcp.server import _TOOL_SPECS
+    from corporate_engineer.mcp.tool_specs import TOOL_SPECS
     from corporate_engineer.orchestrator import ProbeRunner as ExportedRunner
 
     assert ExportedRunner is ProbeRunner
@@ -328,5 +328,5 @@ def test_probe_runner_and_target_files_are_wired() -> None:
     )
     assert args.target_files == ["src/a.py", "src/b.py"]
 
-    spec = next(s for s in _TOOL_SPECS if s.name == "dialectic")
+    spec = next(s for s in TOOL_SPECS if s.name == "dialectic")
     assert "target_files" in spec.input_schema["properties"]

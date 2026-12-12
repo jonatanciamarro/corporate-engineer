@@ -14,7 +14,8 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from corporate_engineer.mcp.server import _TOOL_SPECS, CorporateEngineerMCPServer
+from corporate_engineer.mcp.server import CorporateEngineerMCPServer
+from corporate_engineer.mcp.tool_specs import TOOL_SPECS
 from corporate_engineer.models import ChoiceDecision, MutationReport, NoulDecision
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
 from corporate_engineer.quality.mutation import ASTMutationEngine
@@ -318,7 +319,7 @@ def test_summarize_active_learning(tmp_path: Path) -> None:
 
 def test_wave3_mcp_tools_registered_and_read_only() -> None:
     """skill_route and active_learning_report are live, read-only MCP tools."""
-    specs = {spec.name: spec for spec in _TOOL_SPECS}
+    specs = {spec.name: spec for spec in TOOL_SPECS}
     for tool_name in ("skill_route", "active_learning_report"):
         assert tool_name in specs
         assert specs[tool_name].mutating is False

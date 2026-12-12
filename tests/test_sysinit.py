@@ -159,7 +159,8 @@ def test_sysinit_handles_git_error_without_silent_main_fallback(tmp_path: Path) 
 def test_sysinit_cli_and_mcp_probe_privilege_separation(tmp_path: Path) -> None:
     """CLI sysinit allows SAFE_LOCAL fix=True while MCP sysinit_probe forces fix=False."""
     from corporate_engineer.cli.commands.sysinit import handle_sysinit, register_sysinit_parser
-    from corporate_engineer.mcp.server import _TOOL_SPECS, CorporateEngineerMCPServer
+    from corporate_engineer.mcp.server import CorporateEngineerMCPServer
+    from corporate_engineer.mcp.tool_specs import TOOL_SPECS
 
     parser = argparse.ArgumentParser()
     subparsers = parser.add_subparsers(dest="command")
@@ -171,7 +172,7 @@ def test_sysinit_cli_and_mcp_probe_privilege_separation(tmp_path: Path) -> None:
     assert parsed_no_fix.fix is False
     assert parsed_no_fix.skip_mcp_probe is True
 
-    specs = {spec.name: spec for spec in _TOOL_SPECS}
+    specs = {spec.name: spec for spec in TOOL_SPECS}
     assert "sysinit_probe" in specs
     assert specs["sysinit_probe"].mutating is False
 

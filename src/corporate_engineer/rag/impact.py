@@ -8,7 +8,10 @@ from collections import deque
 from collections.abc import Sequence
 from pathlib import Path
 
-from corporate_engineer.models import BlastRadiusReport, ImpactNode
+from corporate_engineer.models.rag import (
+    BlastRadiusReport,
+    ImpactNode,
+)
 from corporate_engineer.rag.cached_ast_indexer import CachedASTCodebaseIndexer
 
 

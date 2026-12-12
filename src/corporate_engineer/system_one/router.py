@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import Any, ClassVar
 
-from corporate_engineer.models import (
+from corporate_engineer.models.system_one import (
     ChoiceDecision,
     ContextPruningReport,
     FailureActionDecision,

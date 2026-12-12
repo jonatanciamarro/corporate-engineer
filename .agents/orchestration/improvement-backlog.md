@@ -1112,7 +1112,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0072: Decomposição do `models.py` em pacote `models/` por domínio (re-export retrocompatível)
 - **Categoria**: `ARCHITECTURE` | `MAINTAINABILITY`
-- **Status**: `PROPOSED` (Ref: `ADR-061`)
+- **Status**: `IMPLEMENTED` (Ref: `ADR-061`, branch `feat/IMP-0072-models-package`; `models.py` 1549 LOC → pacote `models/` com 10 domínios, maior submódulo 459 LOC, superfície pública congelada por golden [122 nomes]. Pre-Flight 2026-12-12: `audit --strict` PASS [785 coletados], Ruff `0`, Mypy `0` [175], secrets `0`, wiring **PASS**, reachability `64` módulos `0` órfãos)
 - **Data de Descoberta**: 2026-12-10
 - **Problema / Limitação Atual**: 1.492 LOC e 117 classes DTO num único módulo importado por 48 módulos. Qualquer extensão de DTO mexe no arquivo de maior fan-in do repo (god module kernel).
 - **Solução Proposta**: criar o pacote `models/` com submódulos por domínio (`orchestration`, `mcp`, `system_one`, `quality`, `telemetry`, `lora`, `eval`) e re-export integral no `__init__.py`, preservando todos os imports existentes (`from corporate_engineer.models import X`).

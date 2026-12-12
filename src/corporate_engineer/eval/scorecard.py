@@ -7,7 +7,10 @@ import ast
 from pathlib import Path
 from typing import Any
 
-from corporate_engineer.models import EvaluationAxisScore, SemanticEvaluationReport
+from corporate_engineer.models.eval import (
+    EvaluationAxisScore,
+    SemanticEvaluationReport,
+)
 
 
 class FunctionMetricsVisitor(ast.NodeVisitor):

@@ -4,7 +4,7 @@ Repository-wide operating standards and instructions for AI agents working in `c
 
 ## Architecture & Codebase Map
 
-- `src/corporate_engineer/models.py`: Strongly typed Pydantic v2 data models.
+- `src/corporate_engineer/models/`: Strongly typed Pydantic v2 DTOs split by domain (`base`, `orchestration`, `adversarial`, `quality`, `system_one`, `mcp`, `eval`, `lora`, `telemetry`, `rag`) with the full historical surface re-exported by `__init__.py` (IMP-0072).
 - `src/corporate_engineer/mcp/`: MCP client (stdio & SSE) and protocol handling.
 - `src/corporate_engineer/orchestrator/`: DAG orchestrator, parallel execution, and graph runtime.
 - `src/corporate_engineer/quality/`: Static and runtime quality enforcement (pre-flight).

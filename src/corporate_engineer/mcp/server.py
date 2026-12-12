@@ -15,7 +15,7 @@ from typing import Any, TextIO
 
 from corporate_engineer.mcp.tool_handlers import CorporateToolHandlers
 from corporate_engineer.mcp.tool_specs import TOOL_SPECS, ToolHandler
-from corporate_engineer.models import (
+from corporate_engineer.models.mcp import (
     MCPServerCapabilitiesReport,
     MCPServerToolSpec,
 )

@@ -25,6 +25,11 @@ from corporate_engineer.models import (
     RunExecutionReport,
     RunExecutionStatus,
 )
+from corporate_engineer.quality.phase_contract import (
+    ENGINE_AUDIT,
+    GATE_2,
+    PhaseEventRecorder,
+)
 
 if TYPE_CHECKING:
     from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph
@@ -57,6 +62,21 @@ class AuditLoopOutcome(NamedTuple):
     audit_passed: bool = False
     secret_ok: bool = False
     wiring_ok: bool = False
+
+
+class LoopOutcome(NamedTuple):
+    """Result of the phase orchestration loop (IMP-0070)."""
+
+    current_prompt: str
+    terminal_report: RunExecutionReport | None = None
+
+
+def advance_gate_reprompt(
+    new_prompt: str, reprompt_count: int, current_prompt: str
+) -> tuple[int, str]:
+    """Apply one Gate reprompt: bump the shared counter and swap the prompt when given."""
+    stripped = new_prompt.strip()
+    return reprompt_count + 1, stripped or current_prompt
 
 
 class PipelinePhaseExecutor:
@@ -588,167 +608,120 @@ class PipelinePhaseExecutor:
             warnings.append("Executable hardening probes are not GREEN; AUDIT failed (IMP-0066).")
         return audit_passed, secret_ok, wiring_ok
 
-    # -- Phase 5: DELIVER -------------------------------------------------
+    # -- Orchestration loop ------------------------------------------------
 
-    def run_delivery_phase(
+    def run_pipeline_loop(
         self,
         *,
-        current_prompt: str,
-        details: dict[str, Any],
-        warnings: list[str],
         dry_run: bool,
-        auto_deliver: bool,
-        create_pr: bool,
-        allow_web_auth: bool,
+        strict_audit: bool,
+        code_executor: Callable[[str, RevisedPromptSpec], list[CodeDiff] | str] | None,
+        gate_handler: Callable[[GateAdvisoryReport], GateHumanDecision] | None,
+        max_reprompts: int,
+        auto_approve_gates: bool,
+        no_executor: bool,
         is_simulated: bool,
-        duration: float,
         checkpoints_created: list[str],
-    ) -> RunExecutionReport:
-        """Run the DELIVER phase (git auth preflight, PR URL, optional PR creation)."""
-        if auto_deliver:
-            self.graph.state = self.graph.state.model_copy(update={"needs_human_approval": False})
-
-        pr_url, delivery = self._run_git_delivery(
-            dry_run=dry_run,
-            create_pr=create_pr,
-            auto_deliver=auto_deliver,
-            allow_web_auth=allow_web_auth,
-            warnings=warnings,
-        )
-        details["delivery"] = delivery
-        details["pr_url"] = pr_url
-
-        final_status = (
-            RunExecutionStatus.DRY_RUN_SIMULATED if dry_run else RunExecutionStatus.SUCCESS
-        )
-        final_phase = (
-            "AUDIT"
-            if is_simulated and self.graph.state.phase == "DELIVER"
-            else self.graph.state.phase
-        )
-        return RunExecutionReport(
-            ticket_id=self.graph.task.ticket_id,
-            task_description=current_prompt,
-            status=final_status,
-            final_phase=final_phase,
-            iterations=self.graph.state.iteration_count,
-            checkpoints_created=checkpoints_created,
-            refined_plan=self.graph.state.plan,
-            test_files=self.graph.state.test_files,
-            code_changes_count=len(self.graph.state.code_changes),
-            audit_passed=True,
-            is_simulated=is_simulated,
-            warnings=warnings,
-            duration_seconds=duration,
-            dry_run=dry_run,
-            details=details,
-        )
-
-    def _run_git_delivery(
-        self,
-        *,
-        dry_run: bool,
-        create_pr: bool,
-        auto_deliver: bool,
-        allow_web_auth: bool,
         warnings: list[str],
-    ) -> tuple[str | None, dict[str, Any]]:
-        """Auth preflight -> PR URL -> optional PR creation, preserving the original order.
+        details: dict[str, Any],
+        t0: float,
+    ) -> LoopOutcome:
+        """Drive phases 1-1.7, TDD, IMPLEMENT/AUDIT and both Gates until delivery.
 
-        Auth runs BEFORE the push so automatic delivery never pushes a branch it
-        cannot open a PR for. Existing gh sessions (keyring) are reused; the
-        browser OAuth flow needs explicit consent.
+        Returns a terminal report when a phase blocks, otherwise the (possibly
+        reprompted) prompt ready for the DELIVER phase.
         """
-        delivery: dict[str, Any] = {"auth": "skipped", "pr_created": False}
-        wants_delivery = create_pr and not dry_run and auto_deliver
-        if wants_delivery:
-            self._resolve_delivery_auth(delivery, allow_web_auth, warnings)
-        auth_ok = delivery["auth"] != "none"
-        pr_url, pr_result = self._resolve_pr_url(dry_run, auth_ok, warnings)
-        if wants_delivery and auth_ok:
-            created_url = self._create_pull_request(pr_result, delivery, warnings)
-            if created_url:
-                pr_url = created_url
-        return pr_url, delivery
+        from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
 
-    def _resolve_delivery_auth(
-        self,
-        delivery: dict[str, Any],
-        allow_web_auth: bool,
-        warnings: list[str],
-    ) -> str:
-        """Resolve GitHub auth for automatic delivery (never raises)."""
-        from corporate_engineer import git_utils
-
-        try:
-            auth = git_utils.ensure_github_auth(
-                self.graph.workspace_path, allow_web_login=allow_web_auth
+        graph = self.graph
+        current_prompt = graph.task.description
+        reprompt_count = 0
+        anticipator = ProactiveAnticipator(
+            workspace_path=graph.workspace_path,
+            router=graph._router,
+        )
+        while True:
+            planning = self.run_planning_dialectic_phase(
+                current_prompt=current_prompt,
+                anticipator=anticipator,
+                strict_audit=strict_audit,
+                details=details,
+                checkpoints_created=checkpoints_created,
+                warnings=warnings,
+                is_simulated=is_simulated,
+                dry_run=dry_run,
+                t0=t0,
             )
-        except Exception as exc:  # noqa: BLE001
-            delivery["reason"] = f"auth error: {exc}"
-            auth = "none"
-        delivery["auth"] = auth
-        if auth == "none":
-            warnings.append(
-                "GitHub auth unavailable: run `gh auth login` or pass --allow-web-auth."
+            if planning.terminal_report is not None:
+                return LoopOutcome(current_prompt, planning.terminal_report)
+
+            gate_1_outcome = self.run_gate_1_phase(
+                current_prompt=current_prompt,
+                anticipation_plan=planning.anticipation_plan,
+                adversarial_verdict=planning.dialectical_result.verdict,
+                gate_handler=gate_handler,
+                auto_approve_gates=auto_approve_gates,
+                max_reprompts=max_reprompts,
+                reprompt_count=reprompt_count,
+                warnings=warnings,
+                details=details,
+                checkpoints_created=checkpoints_created,
+                is_simulated=is_simulated,
+                dry_run=dry_run,
+                t0=t0,
             )
-        return auth
+            if gate_1_outcome.terminal_report is not None:
+                return LoopOutcome(current_prompt, gate_1_outcome.terminal_report)
+            if gate_1_outcome.reprompt_prompt is not None:
+                reprompt_count, current_prompt = advance_gate_reprompt(
+                    gate_1_outcome.reprompt_prompt, reprompt_count, current_prompt
+                )
+                continue
 
-    def _resolve_pr_url(
-        self,
-        dry_run: bool,
-        auth_ok: bool,
-        warnings: list[str],
-    ) -> tuple[str | None, dict[str, Any] | None]:
-        """Compute the PR URL (pushing first when allowed) and the raw PR result."""
-        from corporate_engineer import git_utils
-
-        pr_url: str | None = None
-        pr_result: dict[str, Any] | None = None
-        try:
-            raw_pr_result = git_utils.generate_pr_url(
-                repo_path=self.graph.workspace_path,
-                ensure_pushed=not dry_run and auth_ok,
+            checkpoints_created.append(
+                self.run_tdd_phase(planning.spec, dry_run=dry_run or no_executor, details=details)
             )
-            if isinstance(raw_pr_result, dict):
-                pr_result = raw_pr_result
-                raw_url = pr_result.get("url")
-                pr_url = str(raw_url) if raw_url else None
-                if not pr_url:
-                    warnings.append("generate_pr_url returned no PR URL; pr_url set to None.")
-            elif isinstance(raw_pr_result, str) and raw_pr_result.strip():
-                pr_url = raw_pr_result.strip()
-            else:
-                warnings.append("generate_pr_url returned empty result; pr_url set to None.")
-        except Exception as exc:  # noqa: BLE001
-            warnings.append(f"Failed to generate PR URL during DELIVER: {exc}")
-        return pr_url, pr_result
 
-    def _create_pull_request(
-        self,
-        pr_result: dict[str, Any] | None,
-        delivery: dict[str, Any],
-        warnings: list[str],
-    ) -> str | None:
-        """Create the PR through gh when delivery is authorized (never raises)."""
-        from corporate_engineer import git_utils
-
-        try:
-            branch = git_utils.get_current_branch(self.graph.workspace_path)
-            pr_doc = git_utils.find_pr_document(self.graph.workspace_path, branch)
-            title = pr_result.get("title") if pr_result else None
-            created = git_utils.create_pull_request(
-                repo_path=self.graph.workspace_path,
-                base="main",
-                branch=branch,
-                title=str(title) if title else None,
-                body_file=pr_doc if pr_doc else None,
+            audit_loop = self.run_implement_audit_loop(
+                spec=planning.spec,
+                dialectical_result=planning.dialectical_result,
+                code_executor=code_executor,
+                dry_run=dry_run,
+                no_executor=no_executor,
+                is_simulated=is_simulated,
+                strict_audit=strict_audit,
+                current_prompt=current_prompt,
+                details=details,
+                warnings=warnings,
+                checkpoints_created=checkpoints_created,
+                t0=t0,
             )
-            delivery.update(created)
-            if created.get("url"):
-                return str(created["url"])
-            warnings.append(f"PR not created: {created.get('reason')}")
-        except Exception as exc:  # noqa: BLE001
-            delivery["reason"] = f"delivery error: {exc}"
-            warnings.append(f"Automatic delivery failed: {exc}")
-        return None
+            if audit_loop.terminal_report is not None:
+                return LoopOutcome(current_prompt, audit_loop.terminal_report)
+
+            PhaseEventRecorder.record(GATE_2, ENGINE_AUDIT)
+            gate_2_outcome = self.run_gate_2_phase(
+                current_prompt=current_prompt,
+                anticipation_plan=planning.anticipation_plan,
+                audit_passed=audit_loop.audit_passed,
+                secret_ok=audit_loop.secret_ok,
+                wiring_ok=audit_loop.wiring_ok,
+                gate_handler=gate_handler,
+                auto_approve_gates=auto_approve_gates,
+                max_reprompts=max_reprompts,
+                reprompt_count=reprompt_count,
+                warnings=warnings,
+                details=details,
+                checkpoints_created=checkpoints_created,
+                is_simulated=is_simulated,
+                dry_run=dry_run,
+                t0=t0,
+            )
+            if gate_2_outcome.terminal_report is not None:
+                return LoopOutcome(current_prompt, gate_2_outcome.terminal_report)
+            if gate_2_outcome.reprompt_prompt is not None:
+                reprompt_count, current_prompt = advance_gate_reprompt(
+                    gate_2_outcome.reprompt_prompt, reprompt_count, current_prompt
+                )
+                continue
+            return LoopOutcome(current_prompt)

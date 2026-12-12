@@ -34,12 +34,12 @@ from corporate_engineer.models import (
     TraceReport,
     TranscendencePlan,
 )
+from corporate_engineer.orchestrator.delivery_phases import DeliveryPhaseExecutor
 from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
 from corporate_engineer.orchestrator.graph_phases import PipelinePhaseExecutor
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
 from corporate_engineer.quality.phase_contract import (
     ENGINE_ADVISORY,
-    ENGINE_AUDIT,
     ENGINE_MENTOR,
     GATE_1,
     GATE_2,
@@ -71,6 +71,21 @@ PIPELINE_TRANSITIONS: tuple[dict[str, str], ...] = (
 )
 
 
+def _initial_run_warnings(dry_run: bool, no_executor: bool) -> list[str]:
+    """Build the run warnings for simulation modes (dry-run / no executor)."""
+    warnings: list[str] = []
+    if dry_run:
+        warnings.append(
+            "Dry-run simulation mode active: source mutations and remote git push are disabled."
+        )
+    if no_executor:
+        warnings.append(
+            "No code_executor provided for live run (dry_run=False); "
+            "delivery blocked (SIMULATED_NO_EXECUTOR)."
+        )
+    return warnings
+
+
 class AutonomousEngineeringGraph:
     def __init__(
         self,
@@ -88,6 +103,7 @@ class AutonomousEngineeringGraph:
 
         self.quality_runner = QualityGateRunner(project_root=self.workspace_path)
         self._phase_executor = PipelinePhaseExecutor(self)
+        self._delivery_executor = DeliveryPhaseExecutor(self)
 
     @property
     def workspace_path(self) -> Path:
@@ -754,16 +770,7 @@ class AutonomousEngineeringGraph:
         checkpoints_created: list[str] = []
         no_executor = (not dry_run) and (code_executor is None)
         is_simulated = dry_run or no_executor
-        warnings: list[str] = []
-        if dry_run:
-            warnings.append(
-                "Dry-run simulation mode active: source mutations and remote git push are disabled."
-            )
-        if no_executor:
-            warnings.append(
-                "No code_executor provided for live run (dry_run=False); "
-                "delivery blocked (SIMULATED_NO_EXECUTOR)."
-            )
+        warnings = _initial_run_warnings(dry_run, no_executor)
         execution_mode = (
             "custom-code-executor" if code_executor is not None else "deterministic-pipeline"
         )
@@ -771,9 +778,6 @@ class AutonomousEngineeringGraph:
             "execution_mode": execution_mode,
             "is_simulated": is_simulated,
         }
-
-        current_prompt = self.task.description
-        reprompt_count = 0
 
         with self.tracer.span(
             "dag.lifecycle.pipeline",
@@ -784,120 +788,24 @@ class AutonomousEngineeringGraph:
                 "is_simulated": is_simulated,
             },
         ):
-            from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
-
-            anticipator = ProactiveAnticipator(
-                workspace_path=self.workspace_path,
-                router=self._router,
+            loop_outcome = self._phase_executor.run_pipeline_loop(
+                dry_run=dry_run,
+                strict_audit=strict_audit,
+                code_executor=code_executor,
+                gate_handler=gate_handler,
+                max_reprompts=max_reprompts,
+                auto_approve_gates=auto_approve_gates,
+                no_executor=no_executor,
+                is_simulated=is_simulated,
+                checkpoints_created=checkpoints_created,
+                warnings=warnings,
+                details=details,
+                t0=t0,
             )
-            while True:
-                # Fase 1: Planejamento & AntecipaÃ§Ã£o Proativa
-                planning = self._phase_executor.run_planning_dialectic_phase(
-                    current_prompt=current_prompt,
-                    anticipator=anticipator,
-                    strict_audit=strict_audit,
-                    details=details,
-                    checkpoints_created=checkpoints_created,
-                    warnings=warnings,
-                    is_simulated=is_simulated,
-                    dry_run=dry_run,
-                    t0=t0,
-                )
-                if planning.terminal_report is not None:
-                    return planning.terminal_report
-                anticipation_plan = planning.anticipation_plan
-                spec = planning.spec
-                dialectical_res = planning.dialectical_result
-
-                # GATE 1 automÃ¡tico (Frontier Staff Advisor + confirmaÃ§Ã£o humana)
-                gate_1_outcome = self._phase_executor.run_gate_1_phase(
-                    current_prompt=current_prompt,
-                    anticipation_plan=anticipation_plan,
-                    adversarial_verdict=dialectical_res.verdict,
-                    gate_handler=gate_handler,
-                    auto_approve_gates=auto_approve_gates,
-                    max_reprompts=max_reprompts,
-                    reprompt_count=reprompt_count,
-                    warnings=warnings,
-                    details=details,
-                    checkpoints_created=checkpoints_created,
-                    is_simulated=is_simulated,
-                    dry_run=dry_run,
-                    t0=t0,
-                )
-                if gate_1_outcome.terminal_report is not None:
-                    return gate_1_outcome.terminal_report
-                if gate_1_outcome.reprompt_prompt is not None:
-                    reprompt_count += 1
-                    if gate_1_outcome.reprompt_prompt.strip():
-                        current_prompt = gate_1_outcome.reprompt_prompt.strip()
-                    continue
-
-                # Fase 2: Shift-Left TDD com Surgical Test Runner
-                checkpoints_created.append(
-                    self._phase_executor.run_tdd_phase(
-                        spec,
-                        dry_run=dry_run or no_executor,
-                        details=details,
-                    )
-                )
-
-                # Fase 3: ImplementaÃ§Ã£o CirÃºrgica (Executor PlugÃ¡vel ou Pipeline AST DeterminÃ­stico)
-                audit_loop = self._phase_executor.run_implement_audit_loop(
-                    spec=spec,
-                    dialectical_result=dialectical_res,
-                    code_executor=code_executor,
-                    dry_run=dry_run,
-                    no_executor=no_executor,
-                    is_simulated=is_simulated,
-                    strict_audit=strict_audit,
-                    current_prompt=current_prompt,
-                    details=details,
-                    warnings=warnings,
-                    checkpoints_created=checkpoints_created,
-                    t0=t0,
-                )
-                if audit_loop.terminal_report is not None:
-                    return audit_loop.terminal_report
-                audit_passed = audit_loop.audit_passed
-                secret_ok = audit_loop.secret_ok
-                wiring_ok = audit_loop.wiring_ok
-
-                # GATE 2 automÃ¡tico (Advisor + Mentor) somente apÃ³s auditoria aprovada.
-                PhaseEventRecorder.record(GATE_2, ENGINE_AUDIT)
-                gate_2_outcome = self._phase_executor.run_gate_2_phase(
-                    current_prompt=current_prompt,
-                    anticipation_plan=anticipation_plan,
-                    audit_passed=audit_passed,
-                    secret_ok=secret_ok,
-                    wiring_ok=wiring_ok,
-                    gate_handler=gate_handler,
-                    auto_approve_gates=auto_approve_gates,
-                    max_reprompts=max_reprompts,
-                    reprompt_count=reprompt_count,
-                    warnings=warnings,
-                    details=details,
-                    checkpoints_created=checkpoints_created,
-                    is_simulated=is_simulated,
-                    dry_run=dry_run,
-                    t0=t0,
-                )
-                if gate_2_outcome.terminal_report is not None:
-                    return gate_2_outcome.terminal_report
-                if gate_2_outcome.reprompt_prompt is not None:
-                    reprompt_count += 1
-                    if gate_2_outcome.reprompt_prompt.strip():
-                        current_prompt = gate_2_outcome.reprompt_prompt.strip()
-                    continue
-
-                break
-
-            t1 = time.perf_counter()
-            duration = round(t1 - t0, 4)
-
-            # Fase 5: Entrega (DELIVER)
-            return self._phase_executor.run_delivery_phase(
-                current_prompt=current_prompt,
+            if loop_outcome.terminal_report is not None:
+                return loop_outcome.terminal_report
+            return self._delivery_executor.run_delivery_phase(
+                current_prompt=loop_outcome.current_prompt,
                 details=details,
                 warnings=warnings,
                 dry_run=dry_run,
@@ -905,7 +813,7 @@ class AutonomousEngineeringGraph:
                 create_pr=create_pr,
                 allow_web_auth=allow_web_auth,
                 is_simulated=is_simulated,
-                duration=duration,
+                duration=round(time.perf_counter() - t0, 4),
                 checkpoints_created=checkpoints_created,
             )
 

@@ -25,9 +25,9 @@ GOLDEN_DIR = Path(__file__).resolve().parent / "golden"
 PIPELINE_GOLDEN = GOLDEN_DIR / "run_pipeline_dry_run.json"
 CATALOG_GOLDEN = GOLDEN_DIR / "mcp_tool_catalog.json"
 
-# IMP-0070 ratchet: 557 LOC originally, 357 after the first wave (TDD/Gate 1/Gate 2/
-# DELIVER). This wave extracts PLANNING+DIALECTIC and the IMPLEMENT/AUDIT loop.
-RUN_PIPELINE_LOC_LIMIT = 175
+# IMP-0070 ratchet: 557 LOC originally, 357 after wave 1, 175 after wave 2, 67 after
+# wave 3 (setup + orchestration loop extracted) -- inside the ADR-061 target of <= 80.
+RUN_PIPELINE_LOC_LIMIT = 67
 
 
 def _measure_method(name: str) -> int:
@@ -144,6 +144,7 @@ def test_mcp_tool_catalog_contract_is_frozen(tmp_path: Path) -> None:
 
 def test_phase_executor_is_exported_and_wired() -> None:
     import corporate_engineer.orchestrator as orchestrator_pkg
+    from corporate_engineer.orchestrator.delivery_phases import DeliveryPhaseExecutor
     from corporate_engineer.orchestrator.graph_phases import (
         AuditLoopOutcome,
         GatePhaseOutcome,
@@ -153,12 +154,14 @@ def test_phase_executor_is_exported_and_wired() -> None:
 
     for name in (
         "AuditLoopOutcome",
+        "DeliveryPhaseExecutor",
         "GatePhaseOutcome",
         "PipelinePhaseExecutor",
         "PlanningPhaseOutcome",
     ):
         assert name in orchestrator_pkg.__all__
     assert orchestrator_pkg.PipelinePhaseExecutor is PipelinePhaseExecutor
+    assert orchestrator_pkg.DeliveryPhaseExecutor is DeliveryPhaseExecutor
     assert GatePhaseOutcome().terminal_report is None
     assert GatePhaseOutcome().reprompt_prompt is None
     assert AuditLoopOutcome().terminal_report is None

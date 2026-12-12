@@ -10,6 +10,7 @@ from corporate_engineer.orchestrator.adversarial import (
     ProbeRunner,
 )
 from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
+from corporate_engineer.orchestrator.delivery_phases import DeliveryPhaseExecutor
 from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
 from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph, ExecutionGraph
 from corporate_engineer.orchestrator.graph_phases import (
@@ -30,6 +31,7 @@ __all__ = [
     "AuditLoopOutcome",
     "AutonomousEngineeringGraph",
     "ChaosMatrixExecutor",
+    "DeliveryPhaseExecutor",
     "ExecutionGraph",
     "FrontierStaffAdvisorEngine",
     "GatePhaseOutcome",

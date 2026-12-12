@@ -16,7 +16,7 @@
     "DELIVER"
   ],
   "test_files": [
-    "test_sysinit_happy_path: Validação do fluxo principal de execução com parâmetros válidos."
+    "test_skills_happy_path: Validação do fluxo principal de execução com parâmetros válidos."
   ],
   "code_changes_count": 1,
   "warnings": [

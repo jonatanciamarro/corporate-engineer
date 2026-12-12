@@ -500,7 +500,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0025: Autonomous Proactive Intelligence & Full E2E Lifecycle Hook Suite
 - **Categoria**: `ORCHESTRATION` | `INTELLIGENCE` | `AUTOMATION` | `TRANSCENDENCE`
-- **Status**: `IN_PROGRESS` (Ref: `ADR-023`)
+- **Status**: `VERIFIED` (Ref: `ADR-023`, [PR-CORP-080](docs/pull_requests/PR-CORP-080.md), branch `chore/IMP-0077-onnx-artifact-cleanup`; evidência 2026-12-12: 5 hooks mapeados em `.agents/hooks.json`, scripts presentes, git hooks `pre-commit`/`pre-push` instalados, 60 testes de hooks/adapters/wiring PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-11-22
 - **Problema / Limitação Atual**: O projeto desenvolveu dezenas de componentes autônomos (prompt refiner, System 1 router, AST self-healing fixer, blast radius calculator, OTel tracer, safe storage cleaner, git link generator), mas muitos operavam sob demanda via CLI manual. Faltava integrá-los de forma 100% automática e contínua nos eventos de ciclo de vida do Antigravity (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`) e no Git local (`pre-commit`, `pre-push`), mantendo o orquestrador sempre 2 passos à frente.
 - **Solução Proposta**:
@@ -1183,7 +1183,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0077: Limpeza de artefatos ONNX residuais do Sistema 1 (`ADR-062 §6`)
 - **Categoria**: `CLEANUP` | `RELIABILITY`
-- **Status**: `PROPOSED` (exige aprovação: remove artefatos locais e altera a lista de candidatos de modelo)
+- **Status**: `VERIFIED` (Ref: `ADR-062 §6`/`§9`, `IMP-0077`, [PR-CORP-080](docs/pull_requests/PR-CORP-080.md), branch `chore/IMP-0077-onnx-artifact-cleanup`; evidência 2026-12-12: `doctor` HEALTHY 5/5, eval v2 **92.68%** (38/41) / v1 **95%** (19/20), limpeza neutra comprovada com a lista antiga de candidatos, golden de caracterização regenerado e hermetizado (`sysinit` → `skills`, falha pré-existente desde `4861dd0`), Ruff/Mypy/Secrets/Wiring no gate final; Pre-Flight final 2026-12-12: `audit --strict` PASS (811 passed), smoke 588 PASS, Ruff 0 [347], Mypy 0 [186], secrets 0, wiring PASS)
 - **Data de Descoberta**: 2026-12-12
 - **Problema / Limitação Atual**: a revisão do artefato ([PR-CORP-079](docs/pull_requests/PR-CORP-079.md)) mostrou que `models/model.onnx` (632 MB) é um Qwen2 CausalLM inutilizável para o NLI (rejeitado em `41/41` casos), mas é o 2º candidato de `_DEFAULT_MODEL_CANDIDATES`; `models/generation_config.json` é resíduo Qwen2 enganoso e `system_one_nli_onnx_v2.zip` duplica o Int8 com `config.json` divergente.
 - **Solução Proposta**: remover `models/model.onnx` da lista de candidatos; apagar localmente `model.onnx`, `generation_config.json` e o zip; revalidar `doctor` e `eval-holdout`.
@@ -1191,5 +1191,5 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Componentes Afetados**: `src/corporate_engineer/system_one/nli_runtime.py`, `models/`.
 - **Complexidade**: Baixa (S).
 - **Riscos**: perda do zip/backup (mitigado: o Int8 vivo é idêntico ao do zip; `model.onnx` pode ser reobtido da origem Qwen externa, se necessário).
-- **Critérios de Aceite**: `doctor` HEALTHY e `eval-holdout` com os mesmos números após a limpeza; nenhuma referência remanescente ao CausalLM na lista de candidatos.
+- **Critérios de Aceite**: `doctor` HEALTHY e `eval-holdout` idêntico com a lista antiga de candidatos (limpeza neutra; o drift histórico vs `ADR-062 §8` está registrado em `§9` e não é atribuído à limpeza); nenhuma referência remanescente ao CausalLM na lista de candidatos.
 

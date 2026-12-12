@@ -109,3 +109,26 @@ McNemar ONNX × maioria: `b=17 c=1 p=0.0001` (**significativo**); selo de 70%:
 estatístico, não falta de sinal. Ressalva: `val.jsonl` pode ter informado seleção de
 modelo/calibração (`ADR-048`) — o v2 mede estabilidade pareada; o veredito limpo de
 generalização continua no v1.
+
+## 9. Revalidação pós-limpeza (2026-12-12, `IMP-0077`)
+
+Após remover os candidatos CausalLM de `_DEFAULT_MODEL_CANDIDATES` e apagar
+`models/model.onnx` + `models/generation_config.json` (zip já ausente), o harness foi
+reexecutado sobre os mesmos splits selados e o `models/model_int8.onnx` local
+(sha256 `3221a38f...`; a medição original do §8 não registrou o hash do peso):
+
+| Split | ONNX | CI95 | ECE | AUC | McNemar vs maioria |
+|---|---|---|---|---|---|
+| v2 (`test_v2.jsonl`, 41 respondíveis/84) | **92.68%** (38/41) | [82.93%, 100%] | 0.0652 | 0.9857 | `b=17 c=0 p=0.000015` (sig.) |
+| v1 (`test.jsonl`, 20) | **95.00%** (19/20) | [85.00%, 100%] | 0.1076 | 0.9688 | `b=8 c=1 p=0.039062` (sig.) |
+
+Os números são estáveis entre execuções e idênticos com a lista antiga de candidatos
+restaurada em runtime, provando que a limpeza é neutra. A divergência em relação à tabela do
+§8 (`37/41` e `17/20`) é **pré-existente** e não atribuída à limpeza: o split (`07c8d482...`),
+o tokenizer (`3ce4ce37...`) e o `config.json` (`68511fed...`) conferem com o
+manifesto/[PR-CORP-079](../pull_requests/PR-CORP-079.md), e não houve mudança de código de
+scoring entre `8690c05` e `HEAD` (`git diff` vazio em `eval/` e `system_one/`). O hash do peso
+ONNX não foi registrado na medição original, então não é possível provar que o binário era o
+mesmo; a hipótese mais provável é diferença de artefato/ambiente na medição histórica. A
+tabela do §8 é mantida como registro histórico; esta seção registra os números reproduzíveis e
+a necessidade de re-baseline documental.

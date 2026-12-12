@@ -20,6 +20,10 @@ from corporate_engineer.orchestrator.graph_phases import (
     PlanningPhaseOutcome,
 )
 from corporate_engineer.orchestrator.hooks_runner import generate_pre_invocation_hook_output
+from corporate_engineer.orchestrator.mentor_profiles import (
+    KnowledgeProfile,
+    select_knowledge_profile,
+)
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
 from corporate_engineer.orchestrator.swarm import SwarmCoordinator
 from corporate_engineer.orchestrator.sysinit import UniversalSysInitEngine
@@ -35,6 +39,7 @@ __all__ = [
     "ExecutionGraph",
     "FrontierStaffAdvisorEngine",
     "GatePhaseOutcome",
+    "KnowledgeProfile",
     "PipelinePhaseExecutor",
     "PlanningPhaseOutcome",
     "ProactiveAnticipator",
@@ -46,4 +51,5 @@ __all__ = [
     # it defines no symbol of its own, so the AST wiring oracle needs the name.
     "adversarial",
     "generate_pre_invocation_hook_output",
+    "select_knowledge_profile",
 ]

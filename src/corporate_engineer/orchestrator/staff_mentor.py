@@ -6,6 +6,7 @@ workspace AST symbols, Blast Radius, and Red-Team/Transcendence invariants.
 
 from __future__ import annotations
 
+import ast
 import hashlib
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +22,10 @@ from corporate_engineer.models import (
     StaffMentorDepth,
     StaffQuizFeedback,
     StaffQuizQuestion,
+)
+from corporate_engineer.orchestrator.mentor_profiles import (
+    KnowledgeProfile,
+    select_knowledge_profile,
 )
 from corporate_engineer.rag.cached_ast_indexer import CachedASTCodebaseIndexer
 from corporate_engineer.rag.impact import BlastRadiusAnalyzer
@@ -43,282 +48,26 @@ _STAFF_CALIBRATION_SIGNALS: tuple[tuple[str, str], ...] = (
 
 
 @dataclass(frozen=True)
-class _KnowledgeProfile:
-    """Data-driven pedagogical and Staff interview profile for a technical theme."""
+class _TargetFacts:
+    """Concrete AST facts measured on the confined target files (IMP-0068)."""
 
-    domain: str
-    keywords: tuple[str, ...]
-    analogy: LaymanAnalogyBlock
-    tips: tuple[ProductionTipBlock, ...]
-    chosen_approach: str
-    rejected_alternative: str
-    invariant_protected: str
-    follow_ups: tuple[str, str]
-    quiz_prompt: str
-    quiz_rubric: tuple[str, ...]
+    files: tuple[str, ...]
+    classes: tuple[str, ...]
+    functions: tuple[str, ...]
+    biggest_function: str
+    biggest_function_loc: int
+    max_class: str
+    max_class_methods: int
+    broad_excepts: int
 
 
-_PROFILES: tuple[_KnowledgeProfile, ...] = (
-    _KnowledgeProfile(
-        domain="mcp",
-        keywords=(
-            "mcp",
-            "circuitbreaker",
-            "circuit breaker",
-            "sse",
-            "stdio",
-            "json-rpc",
-            "timeout",
-        ),
-        analogy=LaymanAnalogyBlock(
-            title="Disjuntor Elétrico & Porteiro de Protocolo",
-            everyday_analogy=(
-                "Imagine o disjuntor do quadro de energia da sua casa: se um chuveiro entra em curto, "
-                "o disjuntor desarma na hora para não queimar a fiação do prédio inteiro. Em APIs/MCP, "
-                "quando um servidor externo trava, o Circuit Breaker corta a chamada rápido (fail-fast) "
-                "em vez de deixar todas as requisições presas na fila."
-            ),
-            code_bridge=(
-                "No cliente MCP/SSE, estados CLOSED/OPEN/HALF_OPEN combinados com timeouts explícitos e "
-                "confinamento de caminho impedem que um endpoint lento ou malicioso congele ou vaze o servidor."
-            ),
-        ),
-        tips=(
-            ProductionTipBlock(
-                title="Timeouts + Circuit Breaker antes de Retries cegos",
-                deep_explanation=(
-                    "Retries sem backoff nem Circuit Breaker multiplicam o tráfego em serviços já degradados "
-                    "(retry storm), esgotando threads e file descriptors."
-                ),
-                production_trick=(
-                    "Sempre defina timeout explícito de I/O, limite de retentativas com backoff e isole "
-                    "cada conector por estado de circuito independente."
-                ),
-                pitfall_to_avoid=(
-                    "Usar subprocess/HTTP sem timeout ou aceitar paths relativos não confinados em tools MCP."
-                ),
-            ),
-            ProductionTipBlock(
-                title="Menor Privilégio em Ferramentas MCP (allow_mutations=False)",
-                deep_explanation=(
-                    "Separar tools read-only de mutações impede que prompts ambíguos alterem arquivos ou "
-                    "executem código fora do workspace confinado."
-                ),
-                production_trick=(
-                    "Valide paths com resolve().relative_to(workspace_root) e bloqueie bytes nulos antes de abrir arquivos."
-                ),
-                pitfall_to_avoid=(
-                    "Confiar em checagens de string como `'..' not in path` em vez de resolução canônica do Path."
-                ),
-            ),
-        ),
-        chosen_approach="Isolamento com timeout explícito, CircuitBreaker e confinamento estrito de caminho",
-        rejected_alternative="Retries síncronos ilimitados sem estado de circuito ou checagem superficial de string",
-        invariant_protected="Fail-fast previsível sem cascata de travamentos nem path traversal",
-        follow_ups=(
-            "Se o endpoint externo voltar intermitente no estado HALF_OPEN, como você evita um thundering herd de múltiplas threads testando ao mesmo tempo?",
-            "Qual métrica ou alerta de telemetria prova em produção que o Circuit Breaker está protegendo o SLA sem gerar falsos positivos?",
-        ),
-        quiz_prompt=(
-            "Por que um Circuit Breaker com fail-fast e confinamento de caminho supera um loop simples de retry "
-            "ao integrar ferramentas MCP/SSE em produção?"
-        ),
-        quiz_rubric=("fail-fast", "timeout", "blast radius", "cascata"),
-    ),
-    _KnowledgeProfile(
-        domain="orchestrator",
-        keywords=(
-            "thread",
-            "rlock",
-            "lock",
-            "worker",
-            "pool",
-            "concorr",
-            "race",
-            "dag",
-            "swarm",
-            "rollback",
-        ),
-        analogy=LaymanAnalogyBlock(
-            title="Cozinha com Comandas Individuais vs Balcão Único",
-            everyday_analogy=(
-                "Se três cozinheiros tentarem escrever ao mesmo tempo na mesma folha de papel rasurando os pedidos, "
-                "os pratos saem errados. A solução é cada um trabalhar com uma cópia imutável da comanda e usar "
-                "um semáforo (lock reentrante) apenas na hora de registrar o pedido pronto no quadro."
-            ),
-            code_bridge=(
-                "Modelos Pydantic `_FrozenDTO` evitam mutação concorrente silenciosa, enquanto `RLock` protege "
-                "somente as seções críticas compartilhadas com isolamento por worker."
-            ),
-        ),
-        tips=(
-            ProductionTipBlock(
-                title="Imutabilidade (_FrozenDTO) elimina metade dos bugs de concorrência",
-                deep_explanation=(
-                    "Objetos mutáveis compartilhados entre threads criam race conditions difíceis de reproduzir; "
-                    "`model_copy(update=...)` gera uma nova versão sem alterar referências em voo."
-                ),
-                production_trick=(
-                    "Mantenha DTOs de entrada/saída congelados (`frozen=True`) e confine mutações controladas "
-                    "a um único coordenador protegido por `threading.RLock`."
-                ),
-                pitfall_to_avoid=(
-                    "Fazer monkeypatch em estado global (como `os.name`) ou mutar listas/dicts recebidos por referência."
-                ),
-            ),
-            ProductionTipBlock(
-                title="Degradação Graciosa & Rollback Atômico",
-                deep_explanation=(
-                    "Em pipelines multi-etapa ou paralelos, uma falha parcial não pode deixar arquivos corrompidos "
-                    "nem engolir exceções silenciosamente."
-                ),
-                production_trick=(
-                    "Modele estados explícitos de erro/skip (`SKIPPED`, `SIMULATED_NO_EXECUTOR`) em vez de retornar sucesso falso."
-                ),
-                pitfall_to_avoid=(
-                    "Usar `except Exception: pass` escondendo falhas de timeout, I/O ou dependências ausentes."
-                ),
-            ),
-        ),
-        chosen_approach="Contratos imutáveis `_FrozenDTO` + sincronização reentrante (`RLock`) e estados explícitos",
-        rejected_alternative="Estado mutável compartilhado in-place ou supressão silenciosa de falhas",
-        invariant_protected="Integridade de estado sob concorrência e honestidade determinística de execução",
-        follow_ups=(
-            "Quando o custo de copiar DTOs imutáveis com `model_copy` passa a ser um gargalo, e como você mediria antes de otimizar?",
-            "Como garantir que a ordem de aquisição de múltiplos locks nunca produza deadlock sob carga?",
-        ),
-        quiz_prompt=(
-            "Como DTOs imutáveis (`_FrozenDTO`) e isolamento de estado evitam race conditions em pools concorrentes "
-            "e qual o trade-off dessa escolha?"
-        ),
-        quiz_rubric=("imutab", "race", "trade-off", "lock"),
-    ),
-    _KnowledgeProfile(
-        domain="rag",
-        keywords=("ast", "blast", "radius", "cache", "sha", "index", "symbol", "grafo"),
-        analogy=LaymanAnalogyBlock(
-            title="Planta Hidráulica com Etiqueta de Lacração",
-            everyday_analogy=(
-                "Antes de quebrar uma parede, um engenheiro olha a planta para saber quais apartamentos ficam sem água "
-                "(Blast Radius). E se a parede não mudou desde a última inspeção (hash SHA-256 igual), ele não precisa "
-                "quebrar o reboco de novo para conferir."
-            ),
-            code_bridge=(
-                "O `BlastRadiusAnalyzer` percorre o grafo reverso de chamadas/imports via AST, e o cache por hash "
-                "SHA-256 de conteúdo invalida automaticamente apenas os arquivos que realmente mudaram."
-            ),
-        ),
-        tips=(
-            ProductionTipBlock(
-                title="AST vence regex/substring em auditoria de código",
-                deep_explanation=(
-                    "Busca textual por substring gera falsos positivos em comentários e strings; a árvore sintática (AST) "
-                    "enxerga imports, aliases e referências reais com precisão estrutural."
-                ),
-                production_trick=(
-                    "Indexe cache pelo SHA-256 do conteúdo em vez do timestamp/caminho para manter determinismo em CI e branches."
-                ),
-                pitfall_to_avoid=(
-                    "Confiar em `mtime` de arquivos em containers/CI onde o checkout redefine todas as datas de modificação."
-                ),
-            ),
-            ProductionTipBlock(
-                title="Testes Cirúrgicos orientados pelo Raio de Impacto",
-                deep_explanation=(
-                    "Cruzar `git diff` com o grafo reverso permite rodar primeiro os testes impactados (feedback em segundos) "
-                    "antes da suíte global de regressão."
-                ),
-                production_trick=(
-                    "Sempre tenha fallback determinístico para a suíte completa quando a mudança atingir modelos centrais (`models.py`)."
-                ),
-                pitfall_to_avoid=(
-                    "Pular a regressão global após validar apenas testes unitários locais."
-                ),
-            ),
-        ),
-        chosen_approach="Análise estrutural via AST + cache endereçado por conteúdo (SHA-256)",
-        rejected_alternative="Busca textual por regex/substring ou cache baseado em timestamp/caminho",
-        invariant_protected="Zero falsos positivos por comentários e invalidação automática de cache",
-        follow_ups=(
-            "Como você trata imports dinâmicos (`importlib`) que não são visíveis estaticamente na AST?",
-            "O que acontece com o tamanho do cache em monorepos de 50 mil arquivos e qual política de eviction você adotaria?",
-        ),
-        quiz_prompt=(
-            "Por que invalidar cache de análise estática por hash SHA-256 de conteúdo e usar AST em vez de regex "
-            "é superior em pipelines de CI/CD?"
-        ),
-        quiz_rubric=("sha", "ast", "determin", "falso"),
-    ),
-    _KnowledgeProfile(
-        domain="quality",
-        keywords=(
-            "test",
-            "tdd",
-            "pytest",
-            "wiring",
-            "audit",
-            "secret",
-            "ruff",
-            "mypy",
-            "quality",
-            "mentor",
-        ),
-        analogy=LaymanAnalogyBlock(
-            title="Checklist Pré-Voo + Inspetor de Fiação",
-            everyday_analogy=(
-                "Um avião não decola só porque o motor ligou: existe um checklist pré-voo que confere combustível, "
-                "sensores e se nenhum fio ficou solto no painel. Aqui, `pytest`, `ruff`, `mypy`, `secret_scanner` e "
-                "`audit --wiring` garantem que nenhuma peça nova nasceu desconectada."
-            ),
-            code_bridge=(
-                "Shift-Left TDD prova o erro antes da implementação (RED → GREEN), enquanto o `CapabilityWiringAuditor` "
-                "verifica via AST que todo módulo em `src/` tem export, teste e conexão real."
-            ),
-        ),
-        tips=(
-            ProductionTipBlock(
-                title="Injete dependências na borda (Boundary Injection) para testes limpos",
-                deep_explanation=(
-                    "Mutar variáveis globais de ambiente ou módulos da stdlib (`os.name`) contamina o runtime inteiro do "
-                    "processo de teste (como `pathlib` e plugins do `pytest`)."
-                ),
-                production_trick=(
-                    "Passe `os_name: str | None = None` ou objetos `Path`/`Clock` como parâmetros opcionais testáveis."
-                ),
-                pitfall_to_avoid=(
-                    "Usar mocks excessivos que testam a implementação interna em vez do contrato observável."
-                ),
-            ),
-            ProductionTipBlock(
-                title="Auto-Wiring evita 'código zumbi' no repositório",
-                deep_explanation=(
-                    "Módulos criados sem exportação em `__all__`, sem registro em CLI/Refiner e sem teste dedicado viram "
-                    "dívida técnica silenciosa."
-                ),
-                production_trick=(
-                    "Rode `audit --strict --wiring` e o scanner de segredos antes de todo commit para zerar regressões."
-                ),
-                pitfall_to_avoid=(
-                    "Aprovar PRs com módulos órfãos ou segredos mascarados apenas em logs."
-                ),
-            ),
-        ),
-        chosen_approach="Shift-Left TDD + Portões estáticos (`ruff`, `mypy`, `secret_scan`, `audit --wiring`)",
-        rejected_alternative="Testar apenas após concluir todo o código ou ignorar verificação de wiring/tipos",
-        invariant_protected="Contratos verificáveis, zero segredos expostos e zero módulos órfãos",
-        follow_ups=(
-            "Como evitar que uma suíte de testes Shift-Left fique acoplada demais à implementação e quebre a cada refatoração?",
-            "Qual a diferença prática entre cobertura de linha (line coverage) e mutation testing para confiar em testes gerados por IA?",
-        ),
-        quiz_prompt=(
-            "Qual é a diferença real entre testar um contrato na borda com injeção explícita versus mutar estado global, "
-            "e por que o auto-wiring importa na escala de equipe?"
-        ),
-        quiz_rubric=("contrato", "inje", "global", "wiring"),
-    ),
-)
-
-_FALLBACK_PROFILE = _PROFILES[-1]
+def _is_broad_handler(node: ast.AST) -> bool:
+    """Return True for bare/Exception/BaseException except handlers (IMP-0068)."""
+    if not isinstance(node, ast.ExceptHandler):
+        return False
+    if node.type is None:
+        return True
+    return isinstance(node.type, ast.Name) and node.type.id in {"Exception", "BaseException"}
 
 
 class StaffMentorEngine:
@@ -344,13 +93,26 @@ class StaffMentorEngine:
         if normalized_risk not in ("LOW", "MEDIUM", "HIGH", "CRITICAL"):
             normalized_risk = "MEDIUM"
 
-        profile = self._select_profile(clean_topic, domain)
+        profile = select_knowledge_profile(clean_topic, domain)
         effective_domain = (domain or profile.domain).strip().lower() or profile.domain
         evidence_summary = self._collect_workspace_evidence(
             target_files=target_files or [],
             dialectical_result=dialectical_result,
             adversarial_verdict=adversarial_verdict,
         )
+        facts = self._scan_target_facts(target_files or [])
+        if facts is None:
+            # Labeled fallback: no confined target file was measurable.
+            analogy = profile.analogy
+            tips = list(profile.tips)
+            quiz_prompt = profile.quiz_prompt
+            quiz_rubric = list(profile.quiz_rubric)
+            context_source = "template"
+        else:
+            analogy = self._derive_analogy(profile, facts, effective_domain)
+            tips = self._derive_tips(profile, facts)
+            quiz_prompt, quiz_rubric = self._derive_quiz(profile, facts)
+            context_source = "ast"
 
         if normalized_risk not in _HIGH_DEPTH_RISKS:
             return StaffBriefReport(
@@ -360,9 +122,10 @@ class StaffMentorEngine:
                 depth=StaffMentorDepth.QUICK_TIP,
                 evidence_summary=evidence_summary,
                 analogy=None,
-                production_tips=[profile.tips[0]],
+                production_tips=[tips[0]],
                 interview_defense=None,
                 quiz_challenge=None,
+                context_source=context_source,
             )
 
         star_narrative = (
@@ -381,8 +144,8 @@ class StaffMentorEngine:
         qid = "STAFF-" + hashlib.sha256(clean_topic.encode("utf-8")).hexdigest()[:6].upper()
         quiz = StaffQuizQuestion(
             question_id=qid,
-            prompt=profile.quiz_prompt,
-            expected_rubric=list(profile.quiz_rubric),
+            prompt=quiz_prompt,
+            expected_rubric=quiz_rubric,
             target_level="Senior/Staff",
         )
 
@@ -392,11 +155,187 @@ class StaffMentorEngine:
             risk_level=normalized_risk,
             depth=StaffMentorDepth.FULL_STAFF_DOSSIER,
             evidence_summary=evidence_summary,
-            analogy=profile.analogy,
-            production_tips=list(profile.tips),
+            analogy=analogy,
+            production_tips=tips,
             interview_defense=defense,
             quiz_challenge=quiz,
+            context_source=context_source,
         )
+
+    def _scan_target_facts(self, target_files: list[str]) -> _TargetFacts | None:
+        """Parse confined target files and extract concrete structural facts (IMP-0068)."""
+        files: list[str] = []
+        classes: list[str] = []
+        functions: list[str] = []
+        biggest_function, biggest_loc = "", 0
+        max_class, max_methods = "", 0
+        broad_excepts = 0
+        for raw_file in target_files[:5]:
+            candidate = self._resolve_confined_file(raw_file)
+            if candidate is None or candidate.suffix != ".py":
+                continue
+            try:
+                tree = ast.parse(candidate.read_text(encoding="utf-8", errors="ignore"))
+            except (OSError, SyntaxError):
+                continue
+            files.append(str(candidate.relative_to(self.workspace_root)).replace("\\", "/"))
+            for node in tree.body:
+                if isinstance(node, ast.ClassDef):
+                    classes.append(node.name)
+                    method_count = sum(
+                        isinstance(member, (ast.FunctionDef, ast.AsyncFunctionDef))
+                        for member in node.body
+                    )
+                    if method_count > max_methods:
+                        max_class, max_methods = node.name, method_count
+                elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    functions.append(node.name)
+                    span = (node.end_lineno or node.lineno) - node.lineno + 1
+                    if span > biggest_loc:
+                        biggest_function, biggest_loc = node.name, span
+            broad_excepts += sum(1 for node in ast.walk(tree) if _is_broad_handler(node))
+        if not files:
+            return None
+        return _TargetFacts(
+            files=tuple(files),
+            classes=tuple(classes),
+            functions=tuple(functions),
+            biggest_function=biggest_function,
+            biggest_function_loc=biggest_loc,
+            max_class=max_class,
+            max_class_methods=max_methods,
+            broad_excepts=broad_excepts,
+        )
+
+    def _derive_analogy(
+        self, profile: KnowledgeProfile, facts: _TargetFacts, domain: str
+    ) -> LaymanAnalogyBlock:
+        """Anchor the profile metaphor in the measured target structure (IMP-0068)."""
+        class_part = (
+            f"a classe {facts.max_class} concentra {facts.max_class_methods} métodos"
+            if facts.max_class
+            else "não há classes no alvo"
+        )
+        function_part = (
+            f"a função {facts.biggest_function} ocupa {facts.biggest_function_loc} linhas"
+            if facts.biggest_function
+            else "nenhuma função de topo foi medida"
+        )
+        return LaymanAnalogyBlock(
+            title=f"{profile.analogy.title} — medido em {domain}",
+            everyday_analogy=(
+                f"{profile.analogy.everyday_analogy} No alvo real: {class_part} e {function_part}."
+            ),
+            code_bridge=(
+                f"Em código: {', '.join(facts.files)}; {facts.broad_excepts} bloco(s) de "
+                "exceção ampla detectados. Trate esses pontos concretos antes de generalizar."
+            ),
+        )
+
+    def _derive_tips(
+        self, profile: KnowledgeProfile, facts: _TargetFacts
+    ) -> list[ProductionTipBlock]:
+        """Build tips from measured facts; never silently reuse the template."""
+        tips: list[ProductionTipBlock] = []
+        if facts.biggest_function and facts.biggest_function_loc > 120:
+            tips.append(
+                ProductionTipBlock(
+                    title=f"Função {facts.biggest_function} com {facts.biggest_function_loc} LOC",
+                    deep_explanation=(
+                        "Funções longas misturam orquestração, efeitos e decisão, "
+                        "dificultando testes por unidade."
+                    ),
+                    production_trick=(
+                        "Extraia por fase com testes de caracterização antes do move "
+                        "(padrão IMP-0070)."
+                    ),
+                    pitfall_to_avoid=(
+                        "Decompor sem oráculo comportamental gera regressão silenciosa."
+                    ),
+                )
+            )
+        if facts.broad_excepts:
+            tips.append(
+                ProductionTipBlock(
+                    title=f"{facts.broad_excepts} exceção(ões) ampla(s) no alvo",
+                    deep_explanation=(
+                        "except Exception/BaseException captura falhas de programação e "
+                        "de infraestrutura no mesmo fluxo."
+                    ),
+                    production_trick=(
+                        "Estreite para as exceções esperadas e registre o resto com "
+                        "fallback explícito."
+                    ),
+                    pitfall_to_avoid=(
+                        "Suprimir erros silenciosamente esconde timeout, I/O e dependência ausente."
+                    ),
+                )
+            )
+        if facts.max_class and facts.max_class_methods > 15:
+            tips.append(
+                ProductionTipBlock(
+                    title=f"Classe {facts.max_class} com {facts.max_class_methods} métodos",
+                    deep_explanation=(
+                        "Classes grandes concentram responsabilidades e ampliam o blast "
+                        "radius de mudanças."
+                    ),
+                    production_trick=(
+                        "Separe domínios coesos (mixins/registry) e trave um orçamento "
+                        "estrutural em teste."
+                    ),
+                    pitfall_to_avoid=(
+                        "Continuar adicionando métodos ao god object 'porque já está lá'."
+                    ),
+                )
+            )
+        tips.append(
+            ProductionTipBlock(
+                title=(
+                    f"Mapa do alvo: {len(facts.classes)} classe(s), "
+                    f"{len(facts.functions)} função(ões)"
+                ),
+                deep_explanation=(
+                    f"Medido em {', '.join(facts.files)}; maior função "
+                    f"{facts.biggest_function or 'n/a'} ({facts.biggest_function_loc} LOC)."
+                ),
+                production_trick=(
+                    "Priorize símbolos de maior impacto e congele contratos públicos "
+                    "com _FrozenDTO."
+                ),
+                pitfall_to_avoid="Tratar todos os símbolos como iguais sem medir impacto.",
+            )
+        )
+        if len(tips) == 1:
+            tips.append(
+                ProductionTipBlock(
+                    title="Contratos congelados no alvo",
+                    deep_explanation=(
+                        f"{len(facts.classes)} classe(s) e {len(facts.functions)} função(ões) "
+                        f"de topo medidas em {', '.join(facts.files)}."
+                    ),
+                    production_trick=(
+                        "Exponha o que é público e mantenha o resto privado com "
+                        "_FrozenDTO nos contratos."
+                    ),
+                    pitfall_to_avoid="Expor tipos mutáveis na borda pública do módulo.",
+                )
+            )
+        return tips
+
+    def _derive_quiz(self, profile: KnowledgeProfile, facts: _TargetFacts) -> tuple[str, list[str]]:
+        """Anchor the Active Recall question in the most concentrated target symbol."""
+        focus = facts.biggest_function or (facts.classes[0] if facts.classes else "o módulo")
+        prompt = (
+            f"No alvo {', '.join(facts.files)}, {focus} é o ponto mais concentrado. "
+            "Como você o decomporia preservando o comportamento observável, e que "
+            "evidência usaria para provar a equivalência?"
+        )
+        rubric = [
+            "Caracterização antes do move (golden/contract tests)",
+            "Separação de responsabilidades por fase ou domínio",
+            *profile.quiz_rubric[:2],
+        ]
+        return prompt, rubric
 
     def evaluate_quiz_answer(
         self,
@@ -555,20 +494,6 @@ class StaffMentorEngine:
             )
 
         return "\n".join(lines)
-
-    @staticmethod
-    def _select_profile(topic: str, domain: str | None) -> _KnowledgeProfile:
-        """Select the best matching pedagogical profile via topic keywords or explicit domain."""
-        topic_lower = topic.lower()
-        for profile in _PROFILES:
-            if any(kw in topic_lower for kw in profile.keywords):
-                return profile
-        if domain:
-            dom_lower = domain.strip().lower()
-            for profile in _PROFILES:
-                if profile.domain == dom_lower:
-                    return profile
-        return _FALLBACK_PROFILE
 
     def _collect_workspace_evidence(
         self,

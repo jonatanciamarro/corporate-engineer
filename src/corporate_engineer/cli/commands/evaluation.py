@@ -80,8 +80,27 @@ def handle_eval_holdout(args: argparse.Namespace) -> int:
         f"🧮 Casos             : {report.total_cases}",
     ]
     for name, stats in sorted(report.engines.items()):
+        ci = (
+            f" ci95=[{stats.accuracy_ci_low:.0%}, {stats.accuracy_ci_high:.0%}]"
+            if stats.accuracy_ci_low is not None and stats.accuracy_ci_high is not None
+            else ""
+        )
         lines.append(
-            f"📈 {name:<20}: accuracy={stats.accuracy:.2%} ece={stats.ece:.3f} ({stats.correct}/{stats.predicted})"
+            f"📈 {name:<20}: accuracy={stats.accuracy:.2%} ece={stats.ece:.3f} "
+            f"({stats.correct}/{stats.predicted}){ci}"
+        )
+    for comparison in report.comparisons:
+        verdict = "SIGNIFICANT" if comparison.significant else "not significant"
+        lines.append(
+            f"⚖️  {comparison.engine} vs {comparison.baseline}: "
+            f"b={comparison.engine_only_correct} c={comparison.baseline_only_correct} "
+            f"p={comparison.p_value:.4f} {verdict}"
+        )
+    if report.seal is not None:
+        lines.append(
+            f"🏷️  Selo {report.seal.target:.0%} ({report.seal.engine}): "
+            f"claimed={report.seal.claimed} "
+            f"statistically_supported={report.seal.statistically_supported}"
         )
     for name, reason in sorted(report.skipped_engines.items()):
         lines.append(f"⏭️  {name:<20}: SKIPPED — {reason}")

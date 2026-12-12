@@ -111,6 +111,42 @@ class EngineEvalStats(_FrozenDTO):
         default=None,
         description="Populated when roc_auc < 0.5, i.e. the confidence signal looks inverted",
     )
+    accuracy_ci_low: float | None = Field(
+        default=None, description="Bootstrap 95% CI lower bound for accuracy (IMP-0074)"
+    )
+    accuracy_ci_high: float | None = Field(
+        default=None, description="Bootstrap 95% CI upper bound for accuracy (IMP-0074)"
+    )
+
+
+class PairedComparison(_FrozenDTO):
+    """Exact McNemar test between an engine and a baseline on the same cases (IMP-0074)."""
+
+    engine: str
+    baseline: str
+    engine_only_correct: int = Field(
+        default=0, description="Discordant pairs where only the engine is correct"
+    )
+    baseline_only_correct: int = Field(
+        default=0, description="Discordant pairs where only the baseline is correct"
+    )
+    discordant_pairs: int = Field(default=0, description="Total discordant pairs (b + c)")
+    p_value: float = Field(default=1.0, ge=0.0, le=1.0, description="Exact two-sided p-value")
+    significant: bool = Field(default=False, description="p_value < 0.05")
+
+
+class SealVerdict(_FrozenDTO):
+    """Honest reading of the 70% accuracy seal: point estimate vs statistical support (IMP-0074)."""
+
+    engine: str = "onnx"
+    target: float = 0.70
+    point_estimate: float | None = None
+    ci_low: float | None = None
+    ci_high: float | None = None
+    claimed: bool = Field(default=False, description="point_estimate >= target")
+    statistically_supported: bool = Field(
+        default=False, description="ci_low > target (95% confidence interval excludes it)"
+    )
 
 
 class EvalReport(_FrozenDTO):
@@ -132,6 +168,12 @@ class EvalReport(_FrozenDTO):
     )
     split_path: str = Field(default="", description="Frozen split file path")
     split_sha256: str = Field(default="", description="SHA-256 of the split contents")
+    comparisons: list[PairedComparison] = Field(
+        default_factory=list, description="Exact McNemar tests vs the majority baseline (IMP-0074)"
+    )
+    seal: SealVerdict | None = Field(
+        default=None, description="70% accuracy seal verdict with uncertainty (IMP-0074)"
+    )
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 

@@ -9,6 +9,8 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
+import random
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable
@@ -19,6 +21,8 @@ from corporate_engineer.models import (
     EngineEvalStats,
     EvalCase,
     EvalReport,
+    PairedComparison,
+    SealVerdict,
 )
 
 logger = logging.getLogger(__name__)
@@ -117,8 +121,86 @@ def _brier(predictions: list[tuple[float, bool]]) -> float | None:
     return round(total / len(predictions), 4)
 
 
+def _bootstrap_accuracy_ci(
+    correct_flags: list[bool], iterations: int = 2000, seed: int = 42
+) -> tuple[float | None, float | None]:
+    """Percentile bootstrap 95% CI for accuracy (deterministic seed, stdlib only).
+
+    With n=20 the interval is intentionally wide: it is the honest uncertainty of
+    the point estimate, not a decoration (IMP-0074 / ADR-062).
+    """
+    if not correct_flags:
+        return None, None
+    rng = random.Random(seed)
+    total = len(correct_flags)
+    accuracies = sorted(
+        sum(correct_flags[rng.randrange(total)] for _ in range(total)) / total
+        for _ in range(iterations)
+    )
+    low = accuracies[int(0.025 * iterations)]
+    high = accuracies[min(iterations - 1, int(0.975 * iterations))]
+    return round(low, 4), round(high, 4)
+
+
+def _mcnemar_exact(engine_only: int, baseline_only: int) -> float:
+    """Exact two-sided McNemar p-value via the binomial distribution (no scipy)."""
+    pairs = engine_only + baseline_only
+    if pairs == 0:
+        return 1.0
+    smaller = min(engine_only, baseline_only)
+    tail = sum(math.comb(pairs, k) for k in range(smaller + 1)) / (2**pairs)
+    return round(min(1.0, 2 * tail), 6)
+
+
+def _paired_comparisons(
+    engine_correct: dict[str, list[bool]], baseline: str = "majority_baseline"
+) -> list[PairedComparison]:
+    """Exact McNemar of every engine against the baseline on the same cases."""
+    baseline_flags = engine_correct.get(baseline)
+    if baseline_flags is None:
+        return []
+    comparisons: list[PairedComparison] = []
+    for engine, flags in sorted(engine_correct.items()):
+        if engine == baseline or len(flags) != len(baseline_flags):
+            continue
+        engine_only = sum(1 for flag, base in zip(flags, baseline_flags) if flag and not base)
+        baseline_only = sum(1 for flag, base in zip(flags, baseline_flags) if base and not flag)
+        p_value = _mcnemar_exact(engine_only, baseline_only)
+        comparisons.append(
+            PairedComparison(
+                engine=engine,
+                baseline=baseline,
+                engine_only_correct=engine_only,
+                baseline_only_correct=baseline_only,
+                discordant_pairs=engine_only + baseline_only,
+                p_value=p_value,
+                significant=p_value < 0.05,
+            )
+        )
+    return comparisons
+
+
+def _seal_verdict(engine: str, stats: EngineEvalStats, target: float = 0.70) -> SealVerdict:
+    """Read the accuracy seal honestly: claimed by point estimate vs supported by CI."""
+    point = stats.accuracy if stats.predicted else None
+    ci_low = stats.accuracy_ci_low
+    return SealVerdict(
+        engine=engine,
+        target=target,
+        point_estimate=point,
+        ci_low=ci_low,
+        ci_high=stats.accuracy_ci_high,
+        claimed=point is not None and point >= target,
+        # Strictly above: a CI lower bound equal to the target still includes it.
+        statistically_supported=ci_low is not None and ci_low > target,
+    )
+
+
 def _evaluate_engine(
-    name: str, cases: list[EvalCase], decide: Callable[[str], tuple[str, float]]
+    name: str,
+    cases: list[EvalCase],
+    decide: Callable[[str], tuple[str, float]],
+    correct_flags: list[bool] | None = None,
 ) -> EngineEvalStats:
     """Evaluate one decision function over the cases with calibration statistics.
 
@@ -137,6 +219,8 @@ def _evaluate_engine(
         probability = max(0.0, min(1.0, float(confidence)))
         is_correct = str(predicted).strip().lower() == case.expected_output.strip().lower()
         correct += 1 if is_correct else 0
+        if correct_flags is not None:
+            correct_flags.append(is_correct)
         expected_positive = _as_positive(case.expected_output)
         predicted_positive = _as_positive(predicted)
         class_confidence = probability if predicted_positive else 1.0 - probability
@@ -253,6 +337,7 @@ def run_default_evaluation(
     selected = _resolve_engine_selection(engines)
     engine_stats: dict[str, EngineEvalStats] = {}
     skipped: dict[str, str] = {}
+    correctness: dict[str, list[bool]] = {}
 
     # IMP-0056: the battery asks one binary risk question; scoring it against
     # commit-classification/routing cases is unanswerable by construction and
@@ -264,10 +349,32 @@ def run_default_evaluation(
     ]
     excluded_non_applicable = len(cases) - len(scored_cases)
 
-    engine_stats["majority_baseline"] = _majority_baseline(scored_cases)
+    majority_stats = _majority_baseline(scored_cases)
+    majority_label = (
+        Counter(case.expected_output.strip().lower() for case in scored_cases).most_common(1)[0][0]
+        if scored_cases
+        else ""
+    )
+    correctness["majority_baseline"] = [
+        case.expected_output.strip().lower() == majority_label for case in scored_cases
+    ]
+    majority_low, majority_high = _bootstrap_accuracy_ci(correctness["majority_baseline"])
+    engine_stats["majority_baseline"] = majority_stats.model_copy(
+        update={"accuracy_ci_low": majority_low, "accuracy_ci_high": majority_high}
+    )
 
     def _wants(name: str) -> bool:
         return selected is None or name in selected
+
+    def _record(name: str, decide: Callable[[str], tuple[str, float]]) -> None:
+        """Evaluate one engine once, keeping its paired correctness flags for McNemar."""
+        flags: list[bool] = []
+        stats = _evaluate_engine(name, scored_cases, decide, correct_flags=flags)
+        low, high = _bootstrap_accuracy_ci(flags)
+        engine_stats[name] = stats.model_copy(
+            update={"accuracy_ci_low": low, "accuracy_ci_high": high}
+        )
+        correctness[name] = flags
 
     if _wants("heuristic"):
         from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
@@ -282,7 +389,7 @@ def run_default_evaluation(
             )
             return ("True" if decision.decision else "False"), decision.probability
 
-        engine_stats["heuristic"] = _evaluate_engine("heuristic", scored_cases, _heuristic_decide)
+        _record("heuristic", _heuristic_decide)
 
     if _wants("onnx"):
         from corporate_engineer.system_one.nli_engine import _DEFAULT_MODEL_CANDIDATES
@@ -317,7 +424,7 @@ def run_default_evaluation(
                     )
                     return ("True" if decision.decision else "False"), decision.probability
 
-                engine_stats["onnx"] = _evaluate_engine("onnx", scored_cases, _onnx_decide)
+                _record("onnx", _onnx_decide)
             except (ImportError, FileNotFoundError, RuntimeError, ValueError, OSError) as exc:
                 skipped["onnx"] = f"ONNX indisponível neste ambiente ({type(exc).__name__}: {exc})"
                 logger.debug("ONNX eval skipped: %s (%.2fs)", exc, time.perf_counter() - started)
@@ -329,6 +436,8 @@ def run_default_evaluation(
         skipped_engines=skipped,
         split_path=str(Path(split_path).resolve()),
         split_sha256=split_hash,
+        comparisons=_paired_comparisons(correctness),
+        seal=_seal_verdict("onnx", engine_stats["onnx"]) if "onnx" in engine_stats else None,
     )
 
 

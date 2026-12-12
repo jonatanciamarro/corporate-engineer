@@ -1,0 +1,92 @@
+# ADR-062: Rigor Estatístico do Holdout do Sistema 1 (`IMP-0074`)
+
+- **Status**: Aceito (Gate 1 aprovado em 2026-12-12; `IMP-0074` implementado)
+- **Data**: 2026-12-12
+- **Ticket / Melhoria**: `IMP-0074` (onda de qualidade do Sistema 1, `state.md` item 12)
+- **Autores**: Corp-Pipeline Master Orchestrator
+
+---
+
+## 1. Contexto & Evidência
+
+Medição atual no split congelado (`data/repo_splits/test.jsonl`, SHA-256 `9ba2f06c...`, 40 casos / 20 respondíveis):
+
+| Engine | Accuracy | ECE | Acertos |
+|---|---|---|---|
+| ONNX (DeBERTa-v2 cross-encoder Int8) | **85.0%** | 0.148 | 17/20 |
+| Majority baseline | 60.0% | 0.400 | 12/20 |
+| Heuristic | 40.0% | 0.460 | 8/20 |
+
+Problemas honestos:
+1. **n = 20** é pequeno: 85% é 17 acertos; um intervalo de confiança de 95% tem largura enorme e o selo de 70% (`ADR-042`) é um ponto estimado sem incerteza declarada.
+2. **Sem teste pareado**: não há evidência de que ONNX > maioria seja estatisticamente significativo (diferença de 5 acertos em 20).
+3. **Registro desatualizado**: `state.md` ainda cita `42.5%` vs `30%` (números pré-`ADR-048`, quando o harness pontuava casos não-aplicáveis com a pergunta binária errada).
+
+## 2. Requisitos Alinhados (`grill-me_v2`, 2026-12-12)
+
+1. Determinístico e stdlib-only (sem `numpy`/`scipy` no harness de eval).
+2. Retrocompatível: campos novos dos DTOs com default; nenhum campo/construtor existente quebra.
+3. Não alterar modelo, threshold, calibração nem o split congelado (qualquer desses exige nova aprovação).
+4. Reportar incerteza e significância junto dos números já existentes.
+
+## 3. Opções Consideradas & Decisão
+
+| Opção | Prós | Contras | Decisão |
+|---|---|---|---|
+| **A (Escolhida)**: bootstrap CI da accuracy + McNemar exato pareado vs maioria + veredito explícito do selo | Mostra incerteza real e significância; 100% local; sem tocar no modelo | Report cresce um pouco; bootstrap precisa de seed fixo | **Proposta** |
+| **B**: só intervalo de Wilson | Fechado, simples | Sem teste pareado; não responde "ONNX é melhor que maioria?" | Rejeitada como suficiência |
+| **C**: split v2 maior | Reduz incerteza de verdade | Muda o SHA congelado e a comparabilidade; requer novo baseline | Adiada (próxima onda) |
+| **D**: retreino/calibração | Pode elevar a acurácia | Exige GPU/rede externa; calibração exige aprovação explícita (ADR-048) | Bloqueada no sandbox |
+
+## 4. Decisão & Contratos
+
+Novos DTOs `_FrozenDTO` em `models/eval.py` (aditivos, com defaults):
+
+```python
+class PairedComparison(_FrozenDTO):
+    engine: str
+    baseline: str
+    engine_only_correct: int = 0  # b: engine acerta e baseline erra
+    baseline_only_correct: int = 0  # c: baseline acerta e engine erra
+    discordant_pairs: int = 0
+    p_value: float = 1.0
+    significant: bool = False  # p_value < 0.05
+
+
+class SealVerdict(_FrozenDTO):
+    engine: str = "onnx"
+    target: float = 0.70
+    point_estimate: float | None = None
+    ci_low: float | None = None
+    ci_high: float | None = None
+    claimed: bool = False  # point_estimate >= target
+    statistically_supported: bool = False  # ci_low >= target
+```
+
+Extensões aditivas:
+- `EngineEvalStats`: `accuracy_ci_low: float | None = None`, `accuracy_ci_high: float | None = None`.
+- `EvalReport`: `comparisons: list[PairedComparison] = []`, `seal: SealVerdict | None = None`.
+
+Implementação em `eval/holdout.py`:
+- `_bootstrap_accuracy_ci(correct_flags, iterations=2000, seed=42)` — percentil 2.5/97.5, `random.Random(seed)`.
+- `_mcnemar_exact(b, c)` — binomial exato bilateral com `math.comb`, `p = min(1.0, 2 * Σ_{k≤min(b,c)} C(n,k) / 2^n)`.
+- `_paired_comparisons(engine_correct: dict[str, list[bool]], baseline="majority_baseline")`.
+- `_seal_verdict(stats, target=0.70)`.
+
+Exposto em: `eval-holdout` (CLI), tool MCP read-only `eval_holdout` e `tests/test_holdout.py`.
+
+## 5. Consequências, Blast Radius & Rollback
+
+- **Positivas**: o selo passa a ter incerteza explícita; melhora/regressão vira teste pareado, não eyeball.
+- **Negativas / Riscos**: bootstrap com seed é determinístico mas sensível ao número de iterações (fixado e testado); `n=20` continua pequeno (o campo `statistically_supported` dirá "não" honestamente).
+- **Blast Radius**: `models/eval.py`, `eval/holdout.py`, `cli/commands/evaluation.py`, `mcp/tool_handlers.py`, `tests/test_holdout.py`.
+- **Rollback**: campos novos têm default (`None`/lista vazia) e não alteram o comportamento existente; `git revert` simples.
+
+## 6. Follow-ups
+
+- Split v2 maior (Opção C) e calibração/threshold mediante aprovação explícita.
+- Correção do número histórico no `state.md` (parte desta entrega).
+
+## 7. Referências
+
+- `ADR-042` (NLI dual e selo), `ADR-046` (eval harness calibrado), `ADR-048` (diagnóstico do Sistema 1), `ADR-061` (programa estrutural)

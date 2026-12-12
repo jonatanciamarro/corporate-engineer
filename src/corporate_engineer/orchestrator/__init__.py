@@ -12,7 +12,12 @@ from corporate_engineer.orchestrator.adversarial import (
 from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
 from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
 from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph, ExecutionGraph
-from corporate_engineer.orchestrator.graph_phases import GatePhaseOutcome, PipelinePhaseExecutor
+from corporate_engineer.orchestrator.graph_phases import (
+    AuditLoopOutcome,
+    GatePhaseOutcome,
+    PipelinePhaseExecutor,
+    PlanningPhaseOutcome,
+)
 from corporate_engineer.orchestrator.hooks_runner import generate_pre_invocation_hook_output
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
 from corporate_engineer.orchestrator.swarm import SwarmCoordinator
@@ -22,12 +27,14 @@ __all__ = [
     "AdversarialLoopCoordinator",
     "AdversarialRedTeam",
     "ArchitectureTranscender",
+    "AuditLoopOutcome",
     "AutonomousEngineeringGraph",
     "ChaosMatrixExecutor",
     "ExecutionGraph",
     "FrontierStaffAdvisorEngine",
     "GatePhaseOutcome",
     "PipelinePhaseExecutor",
+    "PlanningPhaseOutcome",
     "ProactiveAnticipator",
     "ProbeRunner",
     "StaffMentorEngine",

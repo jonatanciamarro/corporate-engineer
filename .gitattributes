@@ -1,0 +1,4 @@
+# Sealed evaluation corpora are hashed byte-for-byte by tests/test_split_v2_manifest.py.
+# The manifest was sealed over CRLF bytes; force the same checkout on every platform so
+# the seal is stable (Windows and Linux produce identical hashes).
+data/repo_splits/*.jsonl text eol=crlf

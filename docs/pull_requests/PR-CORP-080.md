@@ -117,6 +117,17 @@ Correção: regeneração deliberada via `CORP_UPDATE_GOLDEN=1`, alterando **som
 3/3 com o Int8 presente e 1/1 num worktree sem o modelo, comprovando que o golden deixou de
 depender do artefato local. Nenhum código de produção foi alterado por essa correção.
 
+### 5.6 CI: line endings do selo dos splits (corrigido)
+
+O CI Linux falhou em `tests/test_split_v2_manifest.py` (3 testes) ao hashear os splits
+selados: o manifesto foi selado sobre os bytes CRLF do checkout Windows (`07c8d482...` no v2,
+`9ba2f06c...` no v1), enquanto o checkout Linux produz LF (`f200b29c...` / `b7704d4e...`).
+O problema é pré-existente — o run da `main` em `3b05d59` também está vermelho — e não tem
+relação com a limpeza. Correção: `.gitattributes` fixa
+`data/repo_splits/*.jsonl text eol=crlf`, garantindo o mesmo checkout em Windows/Linux sem
+alterar o selo nem os hashes registrados. `git ls-files --eol` confirma `i/lf w/crlf` e os
+5 testes de `test_split_v2_manifest.py` passam.
+
 ## 6. Encerramento do `IMP-0025` (`ADR-023`)
 
 | Entrega | Evidência |
@@ -131,8 +142,8 @@ depender do artefato local. Nenhum código de produção foi alterado por essa c
 ## 7. Risco, Blast Radius & Rollback
 
 - **Blast radius**: `system_one/nli_runtime.py`, `eval/holdout.py`, um teste ajustado, o teste
-  novo, o golden de caracterização regenerado e documentação. Nenhum peso, threshold ou
-  semântica de decisão alterada.
+  novo, o golden de caracterização regenerado, `.gitattributes` (eol dos splits) e
+  documentação. Nenhum peso, threshold ou semântica de decisão alterada.
 - **Rollback**: `git revert` do commit; os artefatos locais podem ser reobtidos da origem
   Qwen/zip externo, se necessário (o Int8 vivo não foi tocado).
 - **Reachability/Wiring**: nenhum módulo novo; a auditoria estrita segue como gate.
@@ -145,4 +156,5 @@ depender do artefato local. Nenhum código de produção foi alterado por essa c
 - [x] `IMP-0077` e `IMP-0025` promovidos no backlog
 - [x] `state.md` e `ADR-062 §9` atualizados
 - [x] Golden de caracterização regenerado e hermetizado (com e sem o modelo local)
+- [x] CI: splits selados com checkout CRLF estável (falha pré-existente na `main`)
 - [x] Pre-Flight final (audit --strict **811 passed**, smoke **588**, Ruff 0, Mypy 0, Secrets 0, Wiring PASS)

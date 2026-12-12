@@ -39,10 +39,18 @@ def detect_stack(project_dir: Path) -> Dict[str, Any]:
     venv_bin_prefix: str | None = None
     if venv_dir is not None:
         if (venv_dir / "Scripts").is_dir() or (os.name == "nt" and (venv_dir / "Scripts").exists()):
-            rel_path = venv_dir.relative_to(project_dir) if venv_dir.is_relative_to(project_dir) else venv_dir
+            rel_path = (
+                venv_dir.relative_to(project_dir)
+                if venv_dir.is_relative_to(project_dir)
+                else venv_dir
+            )
             venv_bin_prefix = f"{rel_path}\\Scripts"
         elif (venv_dir / "bin").is_dir() or (venv_dir / "bin").exists():
-            rel_path = venv_dir.relative_to(project_dir) if venv_dir.is_relative_to(project_dir) else venv_dir
+            rel_path = (
+                venv_dir.relative_to(project_dir)
+                if venv_dir.is_relative_to(project_dir)
+                else venv_dir
+            )
             venv_bin_prefix = f"{rel_path}/bin"
 
     # Check Python
@@ -65,9 +73,21 @@ def detect_stack(project_dir: Path) -> Dict[str, Any]:
             else:
                 pkg_mgr = "pip/pyproject"
                 if venv_bin_prefix:
-                    test_cmd = f"{venv_bin_prefix}\\pytest" if "\\" in venv_bin_prefix else f"{venv_bin_prefix}/pytest"
-                    lint_cmd = f"{venv_bin_prefix}\\ruff check ." if "\\" in venv_bin_prefix else f"{venv_bin_prefix}/ruff check ."
-                    typecheck_cmd = f"{venv_bin_prefix}\\mypy ." if "\\" in venv_bin_prefix else f"{venv_bin_prefix}/mypy ."
+                    test_cmd = (
+                        f"{venv_bin_prefix}\\pytest"
+                        if "\\" in venv_bin_prefix
+                        else f"{venv_bin_prefix}/pytest"
+                    )
+                    lint_cmd = (
+                        f"{venv_bin_prefix}\\ruff check ."
+                        if "\\" in venv_bin_prefix
+                        else f"{venv_bin_prefix}/ruff check ."
+                    )
+                    typecheck_cmd = (
+                        f"{venv_bin_prefix}\\mypy ."
+                        if "\\" in venv_bin_prefix
+                        else f"{venv_bin_prefix}/mypy ."
+                    )
                 else:
                     test_cmd = "pytest"
                     lint_cmd = "ruff check ."
@@ -80,9 +100,21 @@ def detect_stack(project_dir: Path) -> Dict[str, Any]:
         else:
             pkg_mgr = "pip"
             if venv_bin_prefix:
-                test_cmd = f"{venv_bin_prefix}\\pytest" if "\\" in venv_bin_prefix else f"{venv_bin_prefix}/pytest"
-                lint_cmd = f"{venv_bin_prefix}\\ruff check ." if "\\" in venv_bin_prefix else f"{venv_bin_prefix}/ruff check ."
-                typecheck_cmd = f"{venv_bin_prefix}\\mypy ." if "\\" in venv_bin_prefix else f"{venv_bin_prefix}/mypy ."
+                test_cmd = (
+                    f"{venv_bin_prefix}\\pytest"
+                    if "\\" in venv_bin_prefix
+                    else f"{venv_bin_prefix}/pytest"
+                )
+                lint_cmd = (
+                    f"{venv_bin_prefix}\\ruff check ."
+                    if "\\" in venv_bin_prefix
+                    else f"{venv_bin_prefix}/ruff check ."
+                )
+                typecheck_cmd = (
+                    f"{venv_bin_prefix}\\mypy ."
+                    if "\\" in venv_bin_prefix
+                    else f"{venv_bin_prefix}/mypy ."
+                )
             else:
                 test_cmd = "pytest"
                 lint_cmd = "ruff check ." if (project_dir / ".ruff.toml").exists() else "flake8"
@@ -111,7 +143,9 @@ def detect_stack(project_dir: Path) -> Dict[str, Any]:
             pass
 
         scripts = pkg_data.get("scripts", {})
-        has_ts = (project_dir / "tsconfig.json").exists() or "typescript" in pkg_data.get("devDependencies", {})
+        has_ts = (project_dir / "tsconfig.json").exists() or "typescript" in pkg_data.get(
+            "devDependencies", {}
+        )
 
         # Package manager detection
         if (project_dir / "pnpm-lock.yaml").exists():
@@ -123,13 +157,20 @@ def detect_stack(project_dir: Path) -> Dict[str, Any]:
         else:
             pm = "npm"
 
-        test_cmd = f"{pm} test" if "test" in scripts else (f"{pm} run test" if pm != "npm" else "npm test")
+        test_cmd = (
+            f"{pm} test" if "test" in scripts else (f"{pm} run test" if pm != "npm" else "npm test")
+        )
         lint_cmd = f"{pm} run lint" if "lint" in scripts else "npx eslint ."
-        typecheck_cmd = f"{pm} run typecheck" if "typecheck" in scripts else ("npx tsc --noEmit" if has_ts else "echo 'No typecheck required for JS'")
+        typecheck_cmd = (
+            f"{pm} run typecheck"
+            if "typecheck" in scripts
+            else ("npx tsc --noEmit" if has_ts else "echo 'No typecheck required for JS'")
+        )
 
         return {
             "stack": "typescript" if has_ts else "javascript",
-            "detected_files": ["package.json"] + (["tsconfig.json"] if (project_dir / "tsconfig.json").exists() else []),
+            "detected_files": ["package.json"]
+            + (["tsconfig.json"] if (project_dir / "tsconfig.json").exists() else []),
             "package_manager": pm,
             "test_cmd": test_cmd,
             "lint_cmd": lint_cmd,
@@ -173,8 +214,14 @@ def detect_stack(project_dir: Path) -> Dict[str, Any]:
             "root": str(project_dir),
         }
     if (project_dir / "build.gradle").exists() or (project_dir / "build.gradle.kts").exists():
-        gradle_files = [f for f in ["build.gradle", "build.gradle.kts"] if (project_dir / f).exists()]
-        wrapper = "./gradlew" if (project_dir / "gradlew").exists() or (project_dir / "gradlew.bat").exists() else "gradle"
+        gradle_files = [
+            f for f in ["build.gradle", "build.gradle.kts"] if (project_dir / f).exists()
+        ]
+        wrapper = (
+            "./gradlew"
+            if (project_dir / "gradlew").exists() or (project_dir / "gradlew.bat").exists()
+            else "gradle"
+        )
         return {
             "stack": "java/kotlin",
             "detected_files": gradle_files,
@@ -204,9 +251,15 @@ def detect_stack(project_dir: Path) -> Dict[str, Any]:
             "stack": "php",
             "detected_files": ["composer.json"],
             "package_manager": "composer",
-            "test_cmd": "./vendor/bin/pest" if (project_dir / "vendor/bin/pest").exists() else "./vendor/bin/phpunit",
-            "lint_cmd": "./vendor/bin/phpstan analyse" if (project_dir / "vendor/bin/phpstan").exists() else "php -l",
-            "typecheck_cmd": "./vendor/bin/psalm" if (project_dir / "vendor/bin/psalm").exists() else "echo 'No typecheck required'",
+            "test_cmd": "./vendor/bin/pest"
+            if (project_dir / "vendor/bin/pest").exists()
+            else "./vendor/bin/phpunit",
+            "lint_cmd": "./vendor/bin/phpstan analyse"
+            if (project_dir / "vendor/bin/phpstan").exists()
+            else "php -l",
+            "typecheck_cmd": "./vendor/bin/psalm"
+            if (project_dir / "vendor/bin/psalm").exists()
+            else "echo 'No typecheck required'",
             "root": str(project_dir),
         }
 
@@ -228,5 +281,22 @@ def main():
     print(json.dumps(res, indent=2))
 
 
+def _configure_utf8_streams() -> None:
+    """Keep legacy Windows consoles (cp1252) from crashing on unicode output."""
+    for stream_name in ("stdout", "stderr"):
+        stream = getattr(sys, stream_name, None)
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        encoding = (getattr(stream, "encoding", None) or "").lower().replace("-", "")
+        if encoding == "utf8":
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            continue
+
+
 if __name__ == "__main__":
+    _configure_utf8_streams()
     main()

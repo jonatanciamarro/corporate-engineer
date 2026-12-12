@@ -104,12 +104,16 @@ def automate_pr(
         print("\n⚠️  Remote 'origin' ainda não configurado no repositório local.")
         print(f"   O arquivo de Pull Request está pronto em: {body_file.resolve()}")
         print("   Assim que conectar ao GitHub (`gh repo create`), o PR poderá ser aberto com:")
-        print(f'   & "{gh_bin}" pr create --title "{title}" --body-file "{body_file}" --base "{base_branch}" --head "{branch_name}"')
+        print(
+            f'   & "{gh_bin}" pr create --title "{title}" --body-file "{body_file}" --base "{base_branch}" --head "{branch_name}"'
+        )
         return
 
     # Push to origin
     print(f"🚀 3. Realizando push da branch {branch_name} para origin ...")
-    res_push = run_cmd([git_bin, "push", "-u", "origin", branch_name], cwd=workspace_root, check=False)
+    res_push = run_cmd(
+        [git_bin, "push", "-u", "origin", branch_name], cwd=workspace_root, check=False
+    )
     if res_push.returncode != 0:
         print(f"   ❌ Falha no push: {res_push.stderr.strip()}")
         return
@@ -122,11 +126,17 @@ def automate_pr(
         return
 
     cmd_pr = [
-        gh_bin, "pr", "create",
-        "--title", title,
-        "--body-file", str(body_file),
-        "--base", base_branch,
-        "--head", branch_name,
+        gh_bin,
+        "pr",
+        "create",
+        "--title",
+        title,
+        "--body-file",
+        str(body_file),
+        "--base",
+        base_branch,
+        "--head",
+        branch_name,
     ]
     res_pr = run_cmd(cmd_pr, cwd=workspace_root, check=False)
     if res_pr.returncode == 0:
@@ -142,9 +152,13 @@ def automate_pr(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Automate Branch and PR creation for corp-pipeline Phase 5")
+    parser = argparse.ArgumentParser(
+        description="Automate Branch and PR creation for corp-pipeline Phase 5"
+    )
     parser.add_argument("--ticket-id", required=True, help="Ticket ID (e.g. CORP-001)")
-    parser.add_argument("--slug", required=True, help="Feature slug (e.g. autonomous-corporate-engineer)")
+    parser.add_argument(
+        "--slug", required=True, help="Feature slug (e.g. autonomous-corporate-engineer)"
+    )
     parser.add_argument("--title", required=True, help="Semantic PR and commit title")
     parser.add_argument("--body-file", required=True, help="Path to markdown body file")
     parser.add_argument("--base-branch", default="main", help="Target base branch (default: main)")
@@ -162,5 +176,22 @@ def main():
     )
 
 
+def _configure_utf8_streams() -> None:
+    """Keep legacy Windows consoles (cp1252) from crashing on unicode output."""
+    for stream_name in ("stdout", "stderr"):
+        stream = getattr(sys, stream_name, None)
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        encoding = (getattr(stream, "encoding", None) or "").lower().replace("-", "")
+        if encoding == "utf8":
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            continue
+
+
 if __name__ == "__main__":
+    _configure_utf8_streams()
     main()

@@ -345,6 +345,13 @@ class StaffBriefReport(_FrozenDTO):
     quiz_challenge: StaffQuizQuestion | None = Field(
         default=None, description="Optional Active Recall interview question for Gate 2"
     )
+    context_source: str = Field(
+        default="template",
+        description=(
+            "Where the pedagogical content came from: 'ast' (derived from the target "
+            "files) or 'template' (labeled fallback)"
+        ),
+    )
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 

@@ -1060,7 +1060,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0068: Conteúdo Contextual do Staff Mentor (proposta)
 - **Categoria**: `CAPABILITY` | `QUALITY`
-- **Status**: `PROPOSED` (origem: observação do usuário em 2026-12-10)
+- **Status**: `IMPLEMENTED` (Ref: `ADR-038`, branch `feat/IMP-0068-contextual-mentor-content`; analogia/dicas/quiz derivadas do AST do alvo via `_scan_target_facts`, com `context_source` rotulando `ast` vs `template`; Pre-Flight 2026-12-12: `audit --strict` PASS [807 coletados], Ruff `0`, Mypy `0` [184], secrets `0`, wiring **PASS**)
 - **Problema / Limitação Atual**: os briefs do `StaffMentorEngine` repetem a mesma analogia, dicas e banca independentemente do tópico, aparentando template.
 - **Solução Proposta**: derivar analogia, dicas e quiz do domínio detectado, do AST do alvo e do risco; template apenas como fallback explícito e rotulado.
 - **Componentes Afetados**: `src/corporate_engineer/orchestrator/staff_mentor.py`, `src/corporate_engineer/models.py`, `tests/`.

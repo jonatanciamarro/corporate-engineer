@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "created_at": "2026-12-12",
+  "purpose": "Corpus de avaliacao maior para reduzir a largura do intervalo de confianca do Sistema 1 (ADR-062). NAO e um holdout limpo de generalizacao.",
+  "caveat": "val.jsonl pode ter informado selecao de modelo/calibracao (ADR-048). Use v2 para estabilidade de medicao pareada; o v1 (test.jsonl) permanece o holdout comparavel.",
+  "sources": [
+    {
+      "path": "data/repo_splits/val.jsonl",
+      "rows": 44,
+      "sha256": "e5af408a7d6dcb03fde9c6b9eb500623eb4abad1134f37c33e9e26c5ce5d785d"
+    },
+    {
+      "path": "data/repo_splits/test.jsonl",
+      "rows": 40,
+      "sha256": "9ba2f06c49c79fcec46c127d23d459c7d069cadd9f046d095bb0bf0685487697"
+    }
+  ],
+  "v1_frozen_sha256": "9ba2f06c49c79fcec46c127d23d459c7d069cadd9f046d095bb0bf0685487697",
+  "combined_rows": 84,
+  "combined_sha256": "07c8d48272f2ea6183cfd2fa3819880d57000aa7d606fb6f9de2545c7122dea2",
+  "answerable_risk_cases": 41
+}

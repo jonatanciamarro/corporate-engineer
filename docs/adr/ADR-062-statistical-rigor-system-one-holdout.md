@@ -90,3 +90,22 @@ Exposto em: `eval-holdout` (CLI), tool MCP read-only `eval_holdout` e `tests/tes
 ## 7. Referências
 
 - `ADR-042` (NLI dual e selo), `ADR-046` (eval harness calibrado), `ADR-048` (diagnóstico do Sistema 1), `ADR-061` (programa estrutural)
+
+## 8. Implementação do Split v2 (2026-12-12, `IMP-0075`)
+
+`data/repo_splits/test_v2.jsonl` = `val.jsonl` + `test.jsonl` deduplicados e ordenados
+deterministicamente (**84 casos, 41 respondíveis**), selado em `split_v2_manifest.json`
+(SHA-256 `07c8d482...`, hashes das fontes, `v1_frozen_sha256` e caveat de contaminação).
+O v1 permanece intacto e comparável.
+
+| Engine | Accuracy | CI95 | ECE |
+|---|---|---|---|
+| ONNX | **90.24%** (37/41) | [80%, 98%] | 0.076 |
+| Majority | 51.22% (21/41) | [37%, 66%] | 0.488 |
+| Heuristic | 51.22% (21/41) | [37%, 66%] | 0.372 |
+
+McNemar ONNX × maioria: `b=17 c=1 p=0.0001` (**significativo**); selo de 70%:
+`claimed=True` e `statistically_supported=True`. A dúvida em n=20 era falta de poder
+estatístico, não falta de sinal. Ressalva: `val.jsonl` pode ter informado seleção de
+modelo/calibração (`ADR-048`) — o v2 mede estabilidade pareada; o veredito limpo de
+generalização continua no v1.

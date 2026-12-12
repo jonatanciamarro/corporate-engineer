@@ -1150,3 +1150,17 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Riscos**: bootstrap sensível a seed/iterações (fixados e testados); n=20 continua pequeno (o veredito diz "não" honestamente).
 - **Critérios de Aceite**: CI determinístico e coerente; McNemar exato conferido contra tabela binomial; `SealVerdict` distingue claimed de suportado; DTOs retrocompatíveis; split congelado e threshold inalterados.
 
+---
+
+### 🔹 IMP-0075: Split v2 selado do holdout do Sistema 1 (corpus maior com caveat de contaminação) (`ADR-062 §8`)
+- **Categoria**: `QUALITY` | `EVALUATION`
+- **Status**: `IMPLEMENTED` (Ref: `ADR-062 §8`, branch `feat/IMP-0075-split-v2`; Pre-Flight 2026-12-12: `audit --strict` PASS [803 coletados], Ruff `0`, Mypy `0` [182], secrets `0`, wiring **PASS**)
+- **Data de Descoberta**: 2026-12-12
+- **Problema / Limitação Atual**: n=20 respondíveis no v1 deixava o CI largo (`[70%, 100%]`) e o McNemar ONNX×maioria não significativo (`p=0.179`) — dúvida de poder estatístico, não de sinal.
+- **Solução Proposta**: `test_v2.jsonl` = `val`+`test` deduplicados (84 casos, 41 respondíveis) com manifest selado (SHA-256, hashes das fontes, `v1_frozen_sha256`, caveat de contaminação) e teste-guarda que falha se o corpus ou o v1 drifarem.
+- **Benefícios Esperados**: medir ONNX vs maioria com poder real: `90.2%` `[80%, 98%]` vs `51.2%`, McNemar `p=0.0001` significativo, selo de 70% estatisticamente suportado.
+- **Componentes Afetados**: `data/repo_splits/`, `tests/test_split_v2_manifest.py`, `docs/adr/ADR-062`.
+- **Complexidade**: Baixa-Média (S-M).
+- **Riscos**: `val` pode ter informado seleção/calibração (`ADR-048`) — mitigado pelo caveat explícito e pela preservação do v1 como holdout comparável.
+- **Critérios de Aceite**: v2 selado e estável; v1 intocado; v2 ⊇ v1; caveat declarado; harness roda no v2 com baseline de maioria.
+

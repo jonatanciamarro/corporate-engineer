@@ -1126,7 +1126,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0073: Decomposição do `adversarial.py` (estágios) e do `nli_engine.py` (runtime ONNX × decisão)
 - **Categoria**: `MAINTAINABILITY` | `ARCHITECTURE`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-061`, branch `feat/IMP-0073-adversarial-stage-split`; metade `adversarial.py` entregue: 1671 LOC → `adversarial_rules` 640 / `adversarial_red_team` 568 / `adversarial_coordination` 559 + fachada de re-export; `nli_engine.py` segue pendente. Pre-Flight 2026-12-12: `audit --strict` PASS [788 coletados], Ruff `0`, Mypy `0` [179], secrets `0`, wiring **PASS**, reachability `67` módulos `0` órfãos)
+- **Status**: `IMPLEMENTED` (Ref: `ADR-061`, branch `feat/IMP-0073-nli-runtime-split`; ambas as metades entregues: `adversarial.py` → 4 módulos por estágio + fachada e `nli_engine.py` 988→522 + `nli_runtime.py` 515 com runtime ONNX em mixin. Pre-Flight 2026-12-12: `audit --strict` PASS [791 coletados], Ruff `0`, Mypy `0` [181], secrets `0`, wiring **PASS**, reachability `68` módulos `0` órfãos)
 - **Data de Descoberta**: 2026-12-10
 - **Problema / Limitação Atual**: `orchestrator/adversarial.py` tem 1.672 LOC com regras/AST, red team, transcendência, coordenação dialética e Chaos Matrix no mesmo arquivo; `system_one/nli_engine.py` tem 28 métodos misturando sessão/cache/feed ONNX com lógica de decisão.
 - **Solução Proposta**: dividir o adversarial em 3 módulos por estágio (regras/AST, red team, coordenação/chaos) mantendo os exports atuais; separar o runtime ONNX (sessão, cache, feed dict) da camada de decisão no NLI. Meta: nenhum arquivo > 800 LOC.

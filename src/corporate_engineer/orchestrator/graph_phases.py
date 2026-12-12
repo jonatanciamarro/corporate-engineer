@@ -15,8 +15,11 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from corporate_engineer.models import (
+    CodeDiff,
+    DialecticalLoopResult,
     GateAdvisoryReport,
     GateHumanDecision,
+    HardeningProbe,
     HumanGateAction,
     RevisedPromptSpec,
     RunExecutionReport,
@@ -36,6 +39,24 @@ class GatePhaseOutcome(NamedTuple):
 
     terminal_report: RunExecutionReport | None = None
     reprompt_prompt: str | None = None
+
+
+class PlanningPhaseOutcome(NamedTuple):
+    """Result of the planning + adversarial dialectic phase (IMP-0070)."""
+
+    anticipation_plan: Any
+    spec: RevisedPromptSpec
+    dialectical_result: DialecticalLoopResult
+    terminal_report: RunExecutionReport | None = None
+
+
+class AuditLoopOutcome(NamedTuple):
+    """Result of the implement/audit retry loop (IMP-0070)."""
+
+    terminal_report: RunExecutionReport | None = None
+    audit_passed: bool = False
+    secret_ok: bool = False
+    wiring_ok: bool = False
 
 
 class PipelinePhaseExecutor:
@@ -77,6 +98,117 @@ class PipelinePhaseExecutor:
             merged_tests = list(dict.fromkeys([*graph.state.test_files, *affected_tests]))
             graph.state = graph.state.model_copy(update={"test_files": merged_tests})
         return graph.save_checkpoint().name
+
+    # -- Phase 1 -> 1.7: planning & adversarial dialectic -------------------
+
+    def run_planning_dialectic_phase(
+        self,
+        *,
+        current_prompt: str,
+        anticipator: Any,
+        strict_audit: bool,
+        details: dict[str, Any],
+        checkpoints_created: list[str],
+        warnings: list[str],
+        is_simulated: bool,
+        dry_run: bool,
+        t0: float,
+    ) -> PlanningPhaseOutcome:
+        """Run Phase 1 planning plus the 1.5/1.6/1.7 adversarial loop (checkpoints included)."""
+        from corporate_engineer.models import TranscendencePlan
+        from corporate_engineer.orchestrator.adversarial import AdversarialLoopCoordinator
+        from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
+
+        graph = self.graph
+        if (
+            type(anticipator).anticipate is not ProactiveAnticipator.anticipate
+            or "anticipate" in anticipator.__dict__
+        ):
+            anticipation_plan = anticipator.anticipate(current_prompt)
+            spec = anticipator.refiner.refine(current_prompt, bypass_gate=False)
+        else:
+            anticipation_plan, spec = anticipator.anticipate_with_spec(current_prompt)
+            if spec.is_bypassed:
+                spec = anticipator.refiner.refine(current_prompt, bypass_gate=False)
+
+        plan_dict = anticipation_plan.model_dump()
+        plan_dict["step_1"] = plan_dict.get("step_immediate_1")
+        plan_dict["step_2"] = plan_dict.get("step_subsequent_2")
+        details["anticipation_plan"] = plan_dict
+
+        plan_text = (
+            anticipation_plan.structured_metaprompt
+            if anticipation_plan.structured_metaprompt
+            else (
+                spec.metaprompt
+                if spec.metaprompt
+                else f"Plano de Engenharia para {graph.task.ticket_id}"
+            )
+        )
+
+        graph.step_plan(plan_text, include_adversarial=True)
+        checkpoints_created.append(graph.save_checkpoint().name)
+
+        dialectical_coord = AdversarialLoopCoordinator()
+        dialectical_res = dialectical_coord.run_dialectical_loop(
+            plan_id=graph.task.ticket_id,
+            plan_text=plan_text,
+            risk_level=getattr(anticipation_plan, "risk_level", "MEDIUM"),
+        )
+        graph.step_red_team(attack_report=dialectical_res.initial_attack)
+        checkpoints_created.append(graph.save_checkpoint().name)
+
+        baseline_transcendence = dialectical_res.transcendence or TranscendencePlan(
+            plan_id=graph.task.ticket_id,
+            transcended_architecture=(
+                "Fast-Path Bypass: Arquitetura validada sem vulnerabilidades crÃ­ticas."
+            ),
+            structural_invariants=[],
+            residual_risk="LOW",
+        )
+        graph.step_transcend(transcendence_plan=baseline_transcendence)
+        checkpoints_created.append(graph.save_checkpoint().name)
+
+        graph.step_reverify(dialectical_result=dialectical_res, strict_adversarial=strict_audit)
+        checkpoints_created.append(graph.save_checkpoint().name)
+
+        details["adversarial_verdict"] = dialectical_res.verdict.status.value
+        details["chaos_matrix"] = [c.model_dump() for c in dialectical_res.verdict.chaos_matrix]
+        details["chaos_tdd_scenarios"] = [
+            c.tdd_scenario for c in dialectical_res.verdict.chaos_matrix
+        ]
+        details["dialectical_result"] = dialectical_res.model_dump()
+        details["phase_history"] = list(graph.state.phase_history)
+
+        terminal: RunExecutionReport | None = None
+        if graph.state.phase == "REVERIFY":
+            warnings.append(
+                graph.state.error
+                or "Adversarial Phase 1.7 blocked TDD (HARDEN_REQUIRED under strict_audit)."
+            )
+            terminal = RunExecutionReport(
+                ticket_id=graph.task.ticket_id,
+                task_description=current_prompt,
+                status=RunExecutionStatus.AUDIT_FAILED,
+                final_phase=graph.state.phase,
+                iterations=graph.state.iteration_count,
+                checkpoints_created=checkpoints_created,
+                refined_plan=graph.state.plan,
+                test_files=graph.state.test_files,
+                code_changes_count=len(graph.state.code_changes),
+                audit_passed=False,
+                is_simulated=is_simulated,
+                warnings=warnings,
+                duration_seconds=round(time.perf_counter() - t0, 4),
+                dry_run=dry_run,
+                details=details,
+            )
+        return PlanningPhaseOutcome(
+            anticipation_plan=anticipation_plan,
+            spec=spec,
+            dialectical_result=dialectical_res,
+            terminal_report=terminal,
+        )
 
     # -- Gate 2 -----------------------------------------------------------
 
@@ -277,6 +409,184 @@ class PipelinePhaseExecutor:
             return GatePhaseOutcome(reprompt_prompt=g1_decision.new_prompt)
 
         return GatePhaseOutcome()
+
+    # -- Phases 3/4: implement + audit retry loop ---------------------------
+
+    def run_implement_audit_loop(
+        self,
+        *,
+        spec: RevisedPromptSpec,
+        dialectical_result: DialecticalLoopResult,
+        code_executor: Callable[[str, RevisedPromptSpec], list[CodeDiff] | str] | None,
+        dry_run: bool,
+        no_executor: bool,
+        is_simulated: bool,
+        strict_audit: bool,
+        current_prompt: str,
+        details: dict[str, Any],
+        warnings: list[str],
+        checkpoints_created: list[str],
+        t0: float,
+    ) -> AuditLoopOutcome:
+        """Run IMPLEMENT then audit (probes + secret/wiring/tests/eval) with bounded retries."""
+        graph = self.graph
+        code_target = (
+            spec.affected_modules[0]
+            if spec.affected_modules
+            else f"src/{graph.task.ticket_id.lower().replace('-', '_')}.py"
+        )
+        audit_attempts = 0
+        while True:
+            audit_attempts += 1
+            graph._run_implement_phase(
+                code_target=code_target,
+                spec=spec,
+                dry_run=dry_run or no_executor,
+                code_executor=code_executor,
+                details=details,
+            )
+
+            probes_ok = self._run_hardening_probes(dialectical_result, is_simulated, details)
+
+            checkpoints_created.append(graph.save_checkpoint().name)
+
+            # Fase 4: Portao de Qualidade & Auditoria Estrita
+            audit_passed, secret_ok, wiring_ok = self._run_audit_checks(
+                probes_ok=probes_ok,
+                strict_audit=strict_audit,
+                details=details,
+                warnings=warnings,
+            )
+
+            graph.step_audit(audit_passed)
+            details["phase_history"] = list(graph.state.phase_history)
+            checkpoints_created.append(graph.save_checkpoint().name)
+
+            if no_executor:
+                return AuditLoopOutcome(
+                    terminal_report=RunExecutionReport(
+                        ticket_id=graph.task.ticket_id,
+                        task_description=current_prompt,
+                        status=RunExecutionStatus.SIMULATED_NO_EXECUTOR,
+                        final_phase="AUDIT",
+                        iterations=graph.state.iteration_count,
+                        checkpoints_created=checkpoints_created,
+                        refined_plan=graph.state.plan,
+                        test_files=graph.state.test_files,
+                        code_changes_count=len(graph.state.code_changes),
+                        audit_passed=False,
+                        is_simulated=is_simulated,
+                        warnings=warnings,
+                        duration_seconds=round(time.perf_counter() - t0, 4),
+                        dry_run=dry_run,
+                        details=details,
+                    )
+                )
+
+            next_phase, terminal_status = graph._resolve_audit_outcome(audit_passed, audit_attempts)
+            if terminal_status is not None:
+                graph.state = graph.state.model_copy(
+                    update={
+                        "phase": "AUDIT",
+                        "error": f"AUDIT failed after {audit_attempts} attempt(s).",
+                    }
+                )
+                return AuditLoopOutcome(
+                    terminal_report=RunExecutionReport(
+                        ticket_id=graph.task.ticket_id,
+                        task_description=current_prompt,
+                        status=terminal_status,
+                        final_phase="AUDIT",
+                        iterations=graph.state.iteration_count,
+                        checkpoints_created=checkpoints_created,
+                        refined_plan=graph.state.plan,
+                        test_files=graph.state.test_files,
+                        code_changes_count=len(graph.state.code_changes),
+                        audit_passed=False,
+                        is_simulated=is_simulated,
+                        warnings=warnings,
+                        duration_seconds=round(time.perf_counter() - t0, 4),
+                        dry_run=dry_run,
+                        details=details,
+                    )
+                )
+            if next_phase == "DELIVER":
+                return AuditLoopOutcome(
+                    audit_passed=audit_passed,
+                    secret_ok=secret_ok,
+                    wiring_ok=wiring_ok,
+                )
+            warnings.append(f"AUDIT attempt {audit_attempts} failed; retrying IMPLEMENT.")
+            graph.state = graph.state.model_copy(update={"phase": "IMPLEMENT"})
+
+    def _run_hardening_probes(
+        self,
+        dialectical_result: DialecticalLoopResult,
+        is_simulated: bool,
+        details: dict[str, Any],
+    ) -> bool:
+        """Execute the dialectic hardening probes (real run only outside simulation)."""
+        probes: list[HardeningProbe] = [
+            hardening.probe
+            for hardening in (
+                dialectical_result.transcendence.hardenings
+                if dialectical_result.transcendence
+                else []
+            )
+            if hardening.probe is not None
+        ]
+        if not probes:
+            return True
+        probes_ok = True
+        if not is_simulated:
+            from corporate_engineer.orchestrator.adversarial import ProbeRunner
+
+            probes = ProbeRunner(self.graph.workspace_path).run_many(probes)
+            if any(probe.probe_target for probe in probes):
+                probes_ok = self.graph._probes_all_green(probes)
+        details["hardening_probes"] = [probe.model_dump() for probe in probes]
+        return probes_ok
+
+    def _run_audit_checks(
+        self,
+        *,
+        probes_ok: bool,
+        strict_audit: bool,
+        details: dict[str, Any],
+        warnings: list[str],
+    ) -> tuple[bool, bool, bool]:
+        """Run the Phase 4 static/runtime audits; returns (audit_passed, secret_ok, wiring_ok)."""
+        from corporate_engineer.eval.scorecard import SemanticCodeEvaluator
+
+        graph = self.graph
+        secret_scan = graph.quality_runner.run_secret_scan()
+        details["secret_scan"] = secret_scan
+        secret_ok = bool(secret_scan.get("passed", False))
+        audit_passed = secret_ok
+
+        wiring_audit = graph.quality_runner.run_wiring_audit()
+        details["wiring_audit"] = wiring_audit
+        wiring_ok = bool(wiring_audit.get("passed", False))
+        if strict_audit and not wiring_ok:
+            audit_passed = False
+
+        test_run_details: dict[str, Any] = {}
+        if strict_audit and audit_passed:
+            test_res = graph.quality_runner.run_tests()
+            test_run_details = test_res
+            audit_passed = bool(test_res.get("passed", False))
+        details["test_run"] = test_run_details
+
+        evaluator = SemanticCodeEvaluator(workspace_root=graph.workspace_path)
+        eval_report = evaluator.evaluate()
+        details["semantic_evaluation"] = eval_report.model_dump()
+        if strict_audit and not eval_report.passed_gate:
+            audit_passed = False
+
+        if not probes_ok:
+            audit_passed = False
+            warnings.append("Executable hardening probes are not GREEN; AUDIT failed (IMP-0066).")
+        return audit_passed, secret_ok, wiring_ok
 
     # -- Phase 5: DELIVER -------------------------------------------------
 

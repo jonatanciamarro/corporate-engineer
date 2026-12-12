@@ -1140,7 +1140,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0074: Rigor Estatístico do Holdout do Sistema 1 (bootstrap CI, McNemar exato, `SealVerdict`) (`ADR-062`)
 - **Categoria**: `QUALITY` | `EVALUATION`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-062`, branch `feat/IMP-0074-s1-statistical-rigor`; Pre-Flight 2026-12-12: `audit --strict` PASS [798 coletados], Ruff `0`, Mypy `0` [182], secrets `0`, wiring **PASS**)
+- **Status**: `VERIFIED` (Ref: `ADR-062`, [PR #94](https://github.com/jonatanciamarro/corporate-engineer/pull/94) / merge `ca06a85`; Pre-Flight 2026-12-12: `audit --strict` PASS [798 coletados], Ruff `0`, Mypy `0` [182], secrets `0`, wiring **PASS**)
 - **Data de Descoberta**: 2026-12-12
 - **Problema / Limitação Atual**: o holdout congelado (n=20 respondíveis) reportava só o ponto de acurácia: sem intervalo de confiança, sem teste pareado e com o selo de 70% do `ADR-042` declarado sem incerteza (ONNX 85% vs maioria 60% → p=0.179, não significativo). O `state.md` ainda citava os números pré-`ADR-048` (`42.5%` vs `30%`).
 - **Solução Proposta**: `PairedComparison` + `SealVerdict` como DTOs aditivos; `EngineEvalStats.accuracy_ci_low/high` (bootstrap percentil com seed fixa) e `EvalReport.comparisons/seal`; McNemar exato bilateral (stdlib) de cada engine contra `majority_baseline`; veredito conservador do selo (`ci_low > target`).

@@ -42,5 +42,8 @@ __all__ = [
     "StaffMentorEngine",
     "SwarmCoordinator",
     "UniversalSysInitEngine",
+    # Facade module kept for the historical import surface (IMP-0073 split);
+    # it defines no symbol of its own, so the AST wiring oracle needs the name.
+    "adversarial",
     "generate_pre_invocation_hook_output",
 ]

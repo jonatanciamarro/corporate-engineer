@@ -323,7 +323,9 @@ def test_chaos_executor_timeout_is_bounded(monkeypatch: pytest.MonkeyPatch, tmp_
     def _timeout(*args: object, **kwargs: object) -> object:
         raise subprocess.TimeoutExpired("pytest", 1)
 
-    monkeypatch.setattr("corporate_engineer.orchestrator.adversarial.subprocess.run", _timeout)
+    monkeypatch.setattr(
+        "corporate_engineer.orchestrator.adversarial_coordination.subprocess.run", _timeout
+    )
     case = ChaosTestCase(
         case_id="CHAOS-003",
         name="Nó travado",

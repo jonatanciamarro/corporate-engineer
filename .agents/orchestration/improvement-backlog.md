@@ -1164,3 +1164,18 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Riscos**: `val` pode ter informado seleção/calibração (`ADR-048`) — mitigado pelo caveat explícito e pela preservação do v1 como holdout comparável.
 - **Critérios de Aceite**: v2 selado e estável; v1 intocado; v2 ⊇ v1; caveat declarado; harness roda no v2 com baseline de maioria.
 
+---
+
+### 🔹 IMP-0076: Calibração/Threshold do Sistema 1 -- Reavaliação com Evidência (`ADR-063`)
+- **Categoria**: `QUALITY` | `EVALUATION`
+- **Status**: `IMPLEMENTED` (Ref: `ADR-063`, branch `docs/IMP-0076-calibration-decision`; Pre-Flight 2026-12-12: `audit --strict` PASS [803 coletados], Ruff `0`, Mypy `0` [182], secrets `0`, wiring **PASS**)
+- **Data de Descoberta**: 2026-12-12
+- **Problema / Limitação Atual**: `ADR-048 §7` avaliou calibração com `n=21` e deixou threshold pendente de aprovação; com o v2 (`n=41`, ECE `0.076`) a decisão podia ser reavaliada com poder real.
+- **Solução Proposta**: experimento determinístico (5-fold CV) comparando probabilidade bruta, Platt e isotônica em ECE/Brier/log-loss/AUC, mais varredura de threshold; decisão registrada em ADR.
+- **Resultado**: bruto vence todas as proper scoring rules no v2 (ECE `0.076`, Brier `0.092`, log-loss `0.292`, AUC `0.941`); Platt/isotônica pioram out-of-fold; `t=0.5` é o ótimo de accuracy (`0.902`). **Decisão: não alterar.**
+- **Benefícios Esperados**: fecha a pendência de calibração/threshold com evidência em duas amostras; zero risco na semântica viva.
+- **Componentes Afetados**: `docs/adr/ADR-063`, `state.md`, backlog (nenhum código).
+- **Complexidade**: Baixa (S).
+- **Riscos**: ECE do v1 (`0.148`) permanece; revisitar se houver retreino.
+- **Critérios de Aceite**: decisão documentada com números reproduzíveis; modelo/threshold inalterados; sem regressão na suíte.
+

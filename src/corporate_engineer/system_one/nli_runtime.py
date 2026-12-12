@@ -16,11 +16,11 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 
-_DEFAULT_MODEL_CANDIDATES: tuple[Path, ...] = (
-    Path("models/model_int8.onnx"),
-    Path("models/model.onnx"),
-    Path("models/qwen_int8_onnx/model.onnx"),
-)
+# Only the calibrated NLI head is a valid default candidate. Legacy CausalLM
+# exports (``models/model.onnx`` and ``models/qwen_int8_onnx/model.onnx``) are
+# rejected by ``_detect_causallm_config_mismatch`` and must never be
+# auto-discovered as the System-One model (IMP-0077 / ADR-062 §6).
+_DEFAULT_MODEL_CANDIDATES: tuple[Path, ...] = (Path("models/model_int8.onnx"),)
 
 
 class _CausalLMVocabError(ValueError):
@@ -79,7 +79,7 @@ def _infer_onnx_action_required(reason: str) -> str:
     if "onnxruntime" in lowered:
         return "Install onnxruntime and required C++/system runtime dependencies in .venv"
     if "not found" in lowered or "missing" in lowered:
-        return "Place ONNX weights at models/model_int8.onnx or models/model.onnx"
+        return "Place calibrated NLI ONNX weights at models/model_int8.onnx"
     return "Verify ONNX model inputs, tensor shapes, and runtime compatibility"
 
 

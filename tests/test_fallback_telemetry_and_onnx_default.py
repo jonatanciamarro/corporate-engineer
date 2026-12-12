@@ -210,11 +210,11 @@ def test_onnx_engine_auto_discovers_model_paths_and_logs_all_transitions(
 
     models_dir = tmp_path / "models"
     models_dir.mkdir(parents=True)
-    (models_dir / "model.onnx").write_bytes(b"dummy-onnx")
+    (models_dir / "model_int8.onnx").write_bytes(b"dummy-onnx")
     monkeypatch.chdir(tmp_path)
 
     default_engine = ONNXNLIDecisionEngine()
-    assert default_engine.model_path == Path("models/model.onnx")
+    assert default_engine.model_path == Path("models/model_int8.onnx")
 
     # Missing tokenizer.json when onnxruntime is simulated available must emit fallback event
     fake_ort = MagicMock()

@@ -404,8 +404,8 @@ def run_default_evaluation(
         )
         if model_path is None:
             skipped["onnx"] = (
-                "Nenhum modelo ONNX local encontrado (models/model_int8.onnx ou model.onnx); "
-                "instale os pesos para incluir o engine neural no eval."
+                "Nenhum modelo NLI ONNX local encontrado (models/model_int8.onnx); "
+                "instale os pesos calibrados para incluir o engine neural no eval."
             )
         else:
             started = time.perf_counter()

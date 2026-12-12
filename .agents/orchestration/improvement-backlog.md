@@ -1154,7 +1154,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0075: Split v2 selado do holdout do Sistema 1 (corpus maior com caveat de contaminação) (`ADR-062 §8`)
 - **Categoria**: `QUALITY` | `EVALUATION`
-- **Status**: `IMPLEMENTED` (Ref: `ADR-062 §8`, branch `feat/IMP-0075-split-v2`; Pre-Flight 2026-12-12: `audit --strict` PASS [803 coletados], Ruff `0`, Mypy `0` [182], secrets `0`, wiring **PASS**)
+- **Status**: `VERIFIED` (Ref: `ADR-062 §8`, [PR #96](https://github.com/jonatanciamarro/corporate-engineer/pull/96) / merge `a54b743`; Pre-Flight 2026-12-12: `audit --strict` PASS [803 coletados], Ruff `0`, Mypy `0` [182], secrets `0`, wiring **PASS**)
 - **Data de Descoberta**: 2026-12-12
 - **Problema / Limitação Atual**: n=20 respondíveis no v1 deixava o CI largo (`[70%, 100%]`) e o McNemar ONNX×maioria não significativo (`p=0.179`) — dúvida de poder estatístico, não de sinal.
 - **Solução Proposta**: `test_v2.jsonl` = `val`+`test` deduplicados (84 casos, 41 respondíveis) com manifest selado (SHA-256, hashes das fontes, `v1_frozen_sha256`, caveat de contaminação) e teste-guarda que falha se o corpus ou o v1 drifarem.

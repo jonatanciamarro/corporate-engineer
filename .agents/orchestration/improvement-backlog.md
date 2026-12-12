@@ -1179,3 +1179,17 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Riscos**: ECE do v1 (`0.148`) permanece; revisitar se houver retreino.
 - **Critérios de Aceite**: decisão documentada com números reproduzíveis; modelo/threshold inalterados; sem regressão na suíte.
 
+---
+
+### 🔹 IMP-0077: Limpeza de artefatos ONNX residuais do Sistema 1 (`ADR-062 §6`)
+- **Categoria**: `CLEANUP` | `RELIABILITY`
+- **Status**: `PROPOSED` (exige aprovação: remove artefatos locais e altera a lista de candidatos de modelo)
+- **Data de Descoberta**: 2026-12-12
+- **Problema / Limitação Atual**: a revisão do artefato ([PR-CORP-079](docs/pull_requests/PR-CORP-079.md)) mostrou que `models/model.onnx` (632 MB) é um Qwen2 CausalLM inutilizável para o NLI (rejeitado em `41/41` casos), mas é o 2º candidato de `_DEFAULT_MODEL_CANDIDATES`; `models/generation_config.json` é resíduo Qwen2 enganoso e `system_one_nli_onnx_v2.zip` duplica o Int8 com `config.json` divergente.
+- **Solução Proposta**: remover `models/model.onnx` da lista de candidatos; apagar localmente `model.onnx`, `generation_config.json` e o zip; revalidar `doctor` e `eval-holdout`.
+- **Benefícios Esperados**: ~750 MB liberados, zero caminho de fallback garantido e nenhum artefato enganoso no diretório de modelos.
+- **Componentes Afetados**: `src/corporate_engineer/system_one/nli_runtime.py`, `models/`.
+- **Complexidade**: Baixa (S).
+- **Riscos**: perda do zip/backup (mitigado: o Int8 vivo é idêntico ao do zip; `model.onnx` pode ser reobtido da origem Qwen externa, se necessário).
+- **Critérios de Aceite**: `doctor` HEALTHY e `eval-holdout` com os mesmos números após a limpeza; nenhuma referência remanescente ao CausalLM na lista de candidatos.
+

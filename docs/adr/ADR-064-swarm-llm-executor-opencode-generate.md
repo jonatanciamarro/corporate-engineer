@@ -112,6 +112,7 @@ Sondas executadas contra o servidor local (OpenCode v2.5.1, serviço em
   Go/paga em `CORP_SWARM_MODEL`/base configuráveis -- sem trocar o protocolo
   de marcadores.
 - Promover `IMP-0078` a `VERIFIED` no merge do PR (padrão das ondas anteriores).
+- Transporte OpenRouter opt-in (`CORP_SWARM_PROVIDER=openrouter`, chave só em env/`.env` do workspace): registrado como `IMP-0079` no backlog; implementação deliberadamente em PR separado após o merge do PR #106 (decisão do usuário em 2026-12-13).
 
 ## 6. Referências
 

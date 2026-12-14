@@ -28,7 +28,6 @@ from corporate_engineer.models import (
     RevisedPromptSpec,
     RunExecutionReport,
     RunExecutionStatus,
-    SwarmGateOutcome,
     TaskInput,
     TestResult,
     TraceReport,
@@ -429,43 +428,10 @@ class AutonomousEngineeringGraph:
             return self.state
 
     def _run_swarm_review(self, advisory: GateAdvisoryReport, topic: str) -> GateAdvisoryReport:
-        """Attach a multi-perspective swarm consensus to a Gate advisory (IMP-0067)."""
-        try:
-            from corporate_engineer.orchestrator.swarm import SwarmCoordinator
+        """Attach a multi-perspective swarm consensus to a Gate advisory (IMP-0067/IMP-0078)."""
+        from corporate_engineer.orchestrator.swarm_llm import run_gate_swarm_review
 
-            coordinator = SwarmCoordinator(workspace_path=self.workspace_path)
-            coordinator.role_executor = coordinator.default_gate_executor()
-            review = coordinator.run_consensus(
-                target_description=topic,
-                reviewer_roles=["architect", "security-reviewer", "tdd-guide"],
-            )
-        except Exception as exc:  # noqa: BLE001
-            return advisory.model_copy(
-                update={
-                    "swarm_executed": False,
-                    "swarm_consensus_summary": f"swarm error: {type(exc).__name__}: {exc}",
-                }
-            )
-
-        consensus = review.aggregated_consensus
-        if review.skipped_tasks > 0 or consensus.startswith("REJECTED"):
-            outcome = SwarmGateOutcome.REJECTED
-        elif consensus.startswith("APPROVED"):
-            outcome = SwarmGateOutcome.APPROVED
-        else:
-            outcome = SwarmGateOutcome.INSUFFICIENT
-
-        update: dict[str, Any] = {
-            "swarm_executed": bool(review.results),
-            "swarm_outcome": outcome,
-            "swarm_consensus_summary": consensus[:300],
-            "swarm_roles_skipped": review.skipped_tasks,
-        }
-        if outcome == SwarmGateOutcome.REJECTED:
-            update["recommended_action"] = (
-                HumanGateAction.DENY if review.skipped_tasks > 0 else HumanGateAction.REPROMPT
-            )
-        return advisory.model_copy(update=update)
+        return run_gate_swarm_review(self.workspace_path, advisory, topic)
 
     def step_gate_1(
         self,

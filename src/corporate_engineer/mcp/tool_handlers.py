@@ -367,12 +367,36 @@ class _OrchestratorToolHandlers(_ToolHandlerBase):
             max_workers = 3
 
         coordinator = SwarmCoordinator(workspace_path=self.workspace_root)
+        # IMP-0078: explicit use_llm=true forces the LLM executor; absent
+        # follows harness auto-detection; false keeps deterministic analyzers.
+        use_llm = args.get("use_llm")
+        llm_active = False
+        llm_model_ref = ""
+        if use_llm is not False:
+            from corporate_engineer.orchestrator.swarm_llm import (
+                build_swarm_llm_executor_for,
+                resolve_swarm_llm_settings,
+            )
+
+            settings = resolve_swarm_llm_settings()
+            if use_llm is True:
+                settings = settings.model_copy(update={"enabled": True})
+            executor = build_swarm_llm_executor_for(coordinator, settings=settings)
+            if executor is not None:
+                coordinator.role_executor = executor
+                llm_active = True
+                llm_model_ref = settings.model_ref
         report = coordinator.run_consensus(
             target_description=raw_description.strip(),
             reviewer_roles=roles,
             max_workers=max(1, min(max_workers, 8)),
         )
         payload = report.model_dump()
+        payload["swarm_llm"] = {
+            "requested": use_llm,
+            "active": llm_active,
+            "model_ref": llm_model_ref,
+        }
         if not str(payload.get("aggregated_consensus", "")).strip():
             payload["aggregated_consensus"] = " | ".join(
                 f"{item['role']}:{item['status']}" for item in payload.get("results", [])

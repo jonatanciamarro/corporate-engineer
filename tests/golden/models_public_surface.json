@@ -109,6 +109,8 @@
   "SwarmExecutionKind",
   "SwarmGateOutcome",
   "SwarmGoalReport",
+  "SwarmLLMSettings",
+  "SwarmLLMVerdict",
   "SwarmMember",
   "SwarmTaskResult",
   "SysInitCheckResult",

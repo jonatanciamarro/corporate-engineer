@@ -137,6 +137,16 @@ def register_swarm_parser(subparsers: Any) -> argparse.ArgumentParser:
         help="Max concurrent worker threads (default: 4)",
     )
     swarm_parser.add_argument(
+        "--llm",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help=(
+            "Use the LLM-backed swarm executor via the local OpenCode server "
+            "(IMP-0078). Default: auto-detect the harness session; "
+            "--no-llm forces deterministic analyzers"
+        ),
+    )
+    swarm_parser.add_argument(
         "--format",
         choices=["text", "json", "markdown"],
         default="text",
@@ -462,6 +472,24 @@ def handle_swarm(args: argparse.Namespace) -> int:
 
     coordinator = SwarmCoordinator()
 
+    llm_flag = getattr(args, "llm", None)
+    llm_active = False
+    llm_model_ref = ""
+    if llm_flag is not False:
+        from corporate_engineer.orchestrator.swarm_llm import (
+            build_swarm_llm_executor_for,
+            resolve_swarm_llm_settings,
+        )
+
+        settings = resolve_swarm_llm_settings()
+        if llm_flag is True:
+            settings = settings.model_copy(update={"enabled": True})
+        executor = build_swarm_llm_executor_for(coordinator, settings=settings)
+        if executor is not None:
+            coordinator.role_executor = executor
+            llm_active = True
+            llm_model_ref = settings.model_ref
+
     if args.mode == "consensus":
         target = args.target or args.goal
         report = coordinator.run_consensus(
@@ -489,6 +517,7 @@ def handle_swarm(args: argparse.Namespace) -> int:
                 f"{report.skipped_tasks} ignoradas)"
             ),
             f"- **Tempo Total**: {report.execution_time_ms} ms",
+            f"- **LLM Swarm**: active={llm_active} model={llm_model_ref or 'deterministic'}",
             f"- **Consenso**: {report.aggregated_consensus}",
             "",
             "## Pareceres dos Especialistas",

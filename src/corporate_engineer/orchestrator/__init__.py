@@ -26,6 +26,10 @@ from corporate_engineer.orchestrator.mentor_profiles import (
 )
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
 from corporate_engineer.orchestrator.swarm import SwarmCoordinator
+from corporate_engineer.orchestrator.swarm_llm import (
+    SwarmLLMTransportError,
+    resolve_swarm_llm_settings,
+)
 from corporate_engineer.orchestrator.sysinit import UniversalSysInitEngine
 
 __all__ = [
@@ -46,10 +50,12 @@ __all__ = [
     "ProbeRunner",
     "StaffMentorEngine",
     "SwarmCoordinator",
+    "SwarmLLMTransportError",
     "UniversalSysInitEngine",
     # Facade module kept for the historical import surface (IMP-0073 split);
     # it defines no symbol of its own, so the AST wiring oracle needs the name.
     "adversarial",
     "generate_pre_invocation_hook_output",
+    "resolve_swarm_llm_settings",
     "select_knowledge_profile",
 ]

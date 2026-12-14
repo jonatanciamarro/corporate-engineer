@@ -139,6 +139,26 @@ class SwarmGoalReport(_FrozenDTO):
     static_proxy_tasks: int = 0
 
 
+class SwarmLLMVerdict(str, Enum):
+    """Structured first-line verdict emitted by an LLM swarm role (IMP-0078)."""
+
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+
+
+class SwarmLLMSettings(_FrozenDTO):
+    """Resolved settings for the LLM-backed swarm executor (IMP-0078 / ADR-064).
+
+    Carries no credential: transport runs through the local OpenCode server,
+    which owns provider authentication, so no API key ever enters the DTO.
+    """
+
+    enabled: bool = False
+    model_ref: str = "opencode/deepseek-v4.1-flash-free#low"
+    cli_path: str = ""
+    timeout_s: float = 30.0
+
+
 class RevisedPromptSpec(_FrozenDTO):
     raw_prompt: str
     target_domain: str = "general"

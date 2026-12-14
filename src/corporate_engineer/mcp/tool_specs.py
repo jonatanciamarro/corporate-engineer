@@ -196,8 +196,9 @@ TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
     MCPServerToolSpec(
         name="swarm_consensus",
         description=(
-            "Run a deterministic multi-role review consensus (read-only analysis, "
-            "no workspace mutation)."
+            "Run a multi-role review consensus (read-only analysis, no workspace "
+            "mutation). LLM-backed when use_llm=true or enabled inside the "
+            "harness; deterministic fallback is labelled STATIC_PROXY."
         ),
         mutating=False,
         input_schema={
@@ -206,6 +207,13 @@ TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
                 "target_description": {"type": "string"},
                 "reviewer_roles": {"type": "array", "items": {"type": "string"}},
                 "max_workers": {"type": "integer", "default": 3},
+                "use_llm": {
+                    "type": "boolean",
+                    "description": (
+                        "Force the LLM swarm executor (default: auto-detect the "
+                        "harness session; false = deterministic only)"
+                    ),
+                },
             },
             "required": ["target_description"],
         },

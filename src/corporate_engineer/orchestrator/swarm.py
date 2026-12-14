@@ -446,6 +446,22 @@ class SwarmCoordinator:
                 output = self.role_executor(member, prompt, tool_records)
                 task_status = "COMPLETED" if success else "FAILED"
                 execution_kind = SwarmExecutionKind.AGENT_EXECUTED
+                # IMP-0078 marker protocol (see orchestrator/swarm_llm.py):
+                # an LLM REJECTED verdict fails the task; a deterministic
+                # fallback is labelled STATIC_PROXY, never AGENT_EXECUTED.
+                # Legacy executors return unmarked text and keep the semantics
+                # above unchanged.
+                if output.startswith("LLM:REJECTED"):
+                    success = False
+                    error_msg = output[:300]
+                    task_status = "FAILED"
+                elif output.startswith("FALLBACK_DETERMINISTIC:OK"):
+                    execution_kind = SwarmExecutionKind.STATIC_PROXY
+                elif output.startswith("FALLBACK_DETERMINISTIC:FAIL"):
+                    execution_kind = SwarmExecutionKind.STATIC_PROXY
+                    success = False
+                    error_msg = output.split("|", 1)[0].strip()[:300]
+                    task_status = "FAILED"
             elif member.role not in _DETERMINISTIC_ANALYZER_ROLES and not tool_records:
                 skip_reason = (
                     f"No role_executor or deterministic analyzer for role '{member.role}'."

@@ -211,6 +211,30 @@ def _format_notification() -> str:
     return json.dumps({"terminalSequence": _NOTIFICATION_SEQUENCE})
 
 
+def _format_pre_compact() -> str:
+    """Compaction instructions (plain-text stdout) preserving the pipeline state.
+
+    The harness feeds this stdout to the compaction summary, so the current
+    branch recorded in ``state.md`` survives context compaction. Local-only:
+    no Corp-Pipeline hook is dispatched, and failures never break compaction.
+    """
+    branch = ""
+    try:
+        text = (_workspace_root() / "state.md").read_text(encoding="utf-8", errors="ignore")
+        for line in text.splitlines():
+            if "Branch Ativa" in line:
+                branch = " ".join(line.split())[:200]
+                break
+    except OSError:
+        branch = ""
+    reminder = (
+        "Preserve the Corp-Pipeline project state in this summary: the current "
+        "branch and active wave from state.md, pending pre-flight gates, and any "
+        "uncommitted work in progress."
+    )
+    return f"{reminder}\nstate.md: {branch}" if branch else reminder
+
+
 def format_output(event_name: str, hook_result: Any) -> str | None:
     """Render a Corp-Pipeline hook result as the harness JSON contract."""
     if event_name == "Notification":
@@ -311,6 +335,9 @@ def build_output(payload: dict[str, Any], hook_name: str) -> str | None:
     if event_name == "Notification":
         # Display-only event: no Corp-Pipeline hook is dispatched.
         return format_output(event_name, {})
+    if event_name == "PreCompact":
+        # Compaction instructions are plain-text stdout, built locally.
+        return _format_pre_compact()
     result = run_pipeline_hook(hook_name, normalize_payload(payload))
     if result is None:
         return failure_output(event_name)

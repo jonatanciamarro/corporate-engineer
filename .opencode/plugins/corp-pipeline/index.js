@@ -199,6 +199,33 @@ export default {
       }
     })();
 
-    return () => controller.abort();
+    // PostCompact — re-bootstrap the Corp-Pipeline context after compaction:
+    // the summary may have dropped state.md-derived context, so session_start
+    // runs again and its output is delivered on the next prompt.
+    const compactController = new AbortController();
+    void (async () => {
+      try {
+        for await (const _event of ctx.event.subscribe({
+          types: ["session.compaction.ended"],
+          signal: compactController.signal,
+        })) {
+          const context = extractInjectedMessages(
+            dispatch(root, "session_start", { source: "post-compact" }),
+          );
+          if (context) {
+            pendingStopContext = [pendingStopContext, context].filter(Boolean).join("\n");
+          }
+        }
+      } catch (error) {
+        console.error(
+          `[corp-pipeline:session_start] post-compact stream absorbed: ${error?.message ?? error}`,
+        );
+      }
+    })();
+
+    return () => {
+      controller.abort();
+      compactController.abort();
+    };
   },
 };

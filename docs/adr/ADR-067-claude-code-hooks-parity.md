@@ -72,6 +72,15 @@ Gaps P0 encontrados no nosso lado: (1) lançadores dependiam de `python` nu no P
   pelo usuário)**: `async: true` nos handlers `PostToolUse`/`PostToolUseFailure`; `Notification`
   com `terminalSequence` (BEL) emitido localmente pelo adapter, sem despacho de hook (nenhum
   script/módulo novo).
+- **PostCompact (ENTREGUE, branch `feat/IMP-0082-post-compact-context`)**: o `PostCompact`
+  reexecuta o hook `session_start` (contexto do `state.md` re-injetado no próximo prompt) no
+  Claude Code e no plugin OpenCode, assinando o evento real `session.compaction.ended`.
+  **Deliberadamente fora de escopo, com justificativa**: `SessionEnd` (o harness dá 1,5 s
+  TOTAL para seus hooks -- nosso gate com secret scan/wiring estouraria sempre, então
+  seria teatro); `SubagentStart/Stop` e `TaskCreated/Completed` (o OpenCode só expõe
+  `experimental.job.updated`, sem análogo fiel -- exige uma decisão de desenho própria
+  para não criar hook sem consumidor real); handler `http`, empacotamento em plugin e
+  locais de config adicionais (infraestrutura do harness).
 - **`mcp_tool` (ENTREGUE, branch `feat/IMP-0082-mcp-tool-handler`)**: MCP tool read-only
   `hook_quality_gate` devolve JSON de hook válido (`{}` quando o fast gate passa;
   `{"decision": "block", "reason": ...}` quando falha) e o `Stop` do Claude Code declara o

@@ -163,6 +163,33 @@ class _QualityToolHandlers(_ToolHandlerBase):
             payload["passed"] = payload["passed"] and bool(wiring_res.get("passed", False))
         return payload
 
+    def _tool_hook_quality_gate(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Fast quality gate as Claude Code hook JSON (for an mcp_tool handler).
+
+        ``{}`` means no decision (the gate passed); ``decision: block`` keeps
+        the agent working at Stop when the gate fails.
+        """
+        payload = self._tool_quality_gate(args)
+        if payload.get("passed"):
+            return {}
+        problems: list[str] = []
+        secret_scan = payload.get("secret_scan") or {}
+        if not secret_scan.get("passed", True):
+            problems.append(
+                f"secret_scan failed ({len(secret_scan.get('violations') or [])} finding(s))"
+            )
+        wiring = payload.get("wiring") or {}
+        if not wiring.get("passed", True):
+            problems.append("wiring audit failed")
+        reason = ", ".join(problems) or "unknown gate failure"
+        return {
+            "decision": "block",
+            "reason": (
+                f"Corp-Pipeline quality gate failed: {reason}. "
+                "Fix the findings before ending the turn."
+            ),
+        }
+
     def _tool_mutation_plan(self, args: dict[str, Any]) -> dict[str, Any]:
         """List AST mutation points for a workspace file without modifying it."""
         raw_target = args.get("target_path")

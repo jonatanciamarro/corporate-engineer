@@ -72,6 +72,12 @@ Gaps P0 encontrados no nosso lado: (1) lançadores dependiam de `python` nu no P
   pelo usuário)**: `async: true` nos handlers `PostToolUse`/`PostToolUseFailure`; `Notification`
   com `terminalSequence` (BEL) emitido localmente pelo adapter, sem despacho de hook (nenhum
   script/módulo novo).
+- **`mcp_tool` (ENTREGUE, branch `feat/IMP-0082-mcp-tool-handler`)**: MCP tool read-only
+  `hook_quality_gate` devolve JSON de hook válido (`{}` quando o fast gate passa;
+  `{"decision": "block", "reason": ...}` quando falha) e o `Stop` do Claude Code declara o
+  handler `mcp_tool` (`server: corporate-engineer`, `tool: hook_quality_gate`,
+  `onFailure: continue`) -- o próprio gate do projeto mantém o agente trabalhando ao parar.
+  Catálogo MCP golden regenerado (+1 tool).
 - **PreCompact (ENTREGUE, branch `feat/IMP-0082-precompact-context`)**: na compactação, o adapter
   devolve instruções em texto puro (stdout) para o resumo preservar a branch/onda do `state.md`;
   tratado localmente, sem despachar hook, e tolerante a `state.md` ausente.

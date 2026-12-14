@@ -234,6 +234,22 @@ TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
         },
     ),
     MCPServerToolSpec(
+        name="hook_quality_gate",
+        description=(
+            "Run the fast quality gate and return Claude Code hook JSON for an "
+            "mcp_tool handler: {} when it passes, {'decision': 'block', 'reason': ...} "
+            "when it fails (keeps the agent working at Stop). Read-only."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "include_secret_scan": {"type": "boolean", "default": True},
+                "include_wiring": {"type": "boolean", "default": True},
+            },
+        },
+    ),
+    MCPServerToolSpec(
         name="mutation_plan",
         description=("List AST mutation points for a workspace Python file without modifying it."),
         mutating=False,

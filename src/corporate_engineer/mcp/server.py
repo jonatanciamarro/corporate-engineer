@@ -123,6 +123,7 @@ class CorporateEngineerMCPServer(CorporateToolHandlers):
             "pipeline_checkpoint": self._tool_pipeline_checkpoint,
             "swarm_consensus": self._tool_swarm_consensus,
             "quality_gate": self._tool_quality_gate,
+            "hook_quality_gate": self._tool_hook_quality_gate,
             "mutation_plan": self._tool_mutation_plan,
             "hub_prune_tools": self._tool_hub_prune_tools,
             "dataset_extract": self._tool_dataset_extract,

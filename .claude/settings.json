@@ -81,6 +81,13 @@
             "type": "command",
             "command": "\"${CLAUDE_PROJECT_DIR}\"/.venv/Scripts/python.exe .agents/orchestration/hooks/harness_hook.py session_turnover_gate || \"${CLAUDE_PROJECT_DIR}\"/.venv/bin/python .agents/orchestration/hooks/harness_hook.py session_turnover_gate || py .agents/orchestration/hooks/harness_hook.py session_turnover_gate || python3 .agents/orchestration/hooks/harness_hook.py session_turnover_gate || python .agents/orchestration/hooks/harness_hook.py session_turnover_gate",
             "timeout": 60
+          },
+          {
+            "type": "mcp_tool",
+            "server": "corporate-engineer",
+            "tool": "hook_quality_gate",
+            "input": { "include_wiring": true },
+            "onFailure": "continue"
           }
         ]
       }

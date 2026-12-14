@@ -33,7 +33,21 @@ _TOOL_NAME_MAP = {
 
 _PATCH_PATH_RE = re.compile(r"^\*\*\* (?:Add|Update|Delete) File: (.+)$", re.MULTILINE)
 
-_CONTEXT_EVENTS = frozenset({"SessionStart", "UserPromptSubmit", "PostToolUse"})
+_CONTEXT_EVENTS = frozenset(
+    {"SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure"}
+)
+
+# IMP-0082 Onda 2 / ADR-067: common input fields forwarded verbatim so the
+# Corp-Pipeline hooks can use them (session/mode/tool/agent provenance).
+_FORWARDED_FIELDS = (
+    "session_id",
+    "permission_mode",
+    "tool_use_id",
+    "agent_id",
+    "agent_type",
+    "source",
+    "last_assistant_message",
+)
 
 # IMP-0082 / ADR-067: timeout ordering is harness > adapter > child. The
 # adapter must finish (and print a verdict) before the harness kills it, and
@@ -60,19 +74,8 @@ def _extract_patch_path(command: str) -> str:
     return match.group(1).strip() if match else ""
 
 
-def normalize_payload(payload: dict[str, Any]) -> dict[str, Any]:
-    """Translate a Claude Code / Codex hook event into the Corp-Pipeline contract."""
-    raw_tool = str(payload.get("tool_name") or "")
-    tool_input = payload.get("tool_input")
-    args_in = tool_input if isinstance(tool_input, dict) else {}
-
-    command = str(args_in.get("command") or "")
-    path = str(
-        args_in.get("file_path") or args_in.get("path") or args_in.get("notebook_path") or ""
-    )
-    if not path and raw_tool.lower() == "apply_patch":
-        path = _extract_patch_path(command)
-
+def _extract_edit_text(args_in: dict[str, Any]) -> tuple[Any, Any]:
+    """Content/replacement for write/edit-style tools (incl. MultiEdit edits[])."""
     content = args_in.get("content")
     if content is None:
         content = args_in.get("new_source")
@@ -92,6 +95,23 @@ def normalize_payload(payload: dict[str, Any]) -> dict[str, Any]:
             replacement = edit_text if replacement is None else replacement
     if replacement is None:
         replacement = content
+    return content, replacement
+
+
+def normalize_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    """Translate a Claude Code / Codex hook event into the Corp-Pipeline contract."""
+    raw_tool = str(payload.get("tool_name") or "")
+    tool_input = payload.get("tool_input")
+    args_in = tool_input if isinstance(tool_input, dict) else {}
+
+    command = str(args_in.get("command") or "")
+    path = str(
+        args_in.get("file_path") or args_in.get("path") or args_in.get("notebook_path") or ""
+    )
+    if not path and raw_tool.lower() == "apply_patch":
+        path = _extract_patch_path(command)
+
+    content, replacement = _extract_edit_text(args_in)
 
     normalized: dict[str, Any] = {
         "toolCall": {
@@ -108,6 +128,10 @@ def normalize_payload(payload: dict[str, Any]) -> dict[str, Any]:
         # (the harness sets it when the turn already continued).
         "stop_hook_active": bool(payload.get("stop_hook_active")),
     }
+    for field in _FORWARDED_FIELDS:
+        value = payload.get(field)
+        if value is not None:
+            normalized[field] = value
 
     prompt = payload.get("prompt")
     if isinstance(prompt, str):
@@ -138,6 +162,45 @@ def extract_messages(result: Any) -> str:
     return "\n".join(messages)
 
 
+def _format_pre_tool_use(decision: str, result: dict[str, Any], message: str) -> str | None:
+    """PreToolUse JSON: deny/ask only -- `allow` is never forwarded.
+
+    Forwarding `allow` would skip the user's permission prompt for every
+    tool the guard merely doesn't block; silence keeps the normal flow.
+    """
+    if decision in {"deny", "block"}:
+        permission = "deny"
+    elif decision == "ask":
+        permission = "ask"
+    else:
+        return None
+    reason = str(result.get("reason") or "Bloqueado pelo Corp-Pipeline.")
+    payload: dict[str, Any] = {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": permission,
+        "permissionDecisionReason": reason,
+    }
+    if message:
+        payload["additionalContext"] = message
+    return json.dumps({"hookSpecificOutput": payload}, ensure_ascii=False)
+
+
+def _format_permission_request(decision: str, result: dict[str, Any]) -> str | None:
+    """PermissionRequest JSON: only a guard deny becomes an explicit denial."""
+    if decision not in {"deny", "block"}:
+        return None
+    reason = str(result.get("reason") or "Bloqueado pelo Corp-Pipeline.")
+    return json.dumps(
+        {
+            "hookSpecificOutput": {
+                "hookEventName": "PermissionRequest",
+                "decision": {"behavior": "deny", "message": reason},
+            }
+        },
+        ensure_ascii=False,
+    )
+
+
 def format_output(event_name: str, hook_result: Any) -> str | None:
     """Render a Corp-Pipeline hook result as the harness JSON contract."""
     result = hook_result if isinstance(hook_result, dict) else {}
@@ -145,19 +208,10 @@ def format_output(event_name: str, hook_result: Any) -> str | None:
     decision = str(result.get("decision") or result.get("permissionDecision") or "").lower()
 
     if event_name == "PreToolUse":
-        if decision not in {"deny", "block"}:
-            return None
-        reason = str(result.get("reason") or "Bloqueado pelo Corp-Pipeline.")
-        return json.dumps(
-            {
-                "hookSpecificOutput": {
-                    "hookEventName": event_name,
-                    "permissionDecision": "deny",
-                    "permissionDecisionReason": reason,
-                }
-            },
-            ensure_ascii=False,
-        )
+        return _format_pre_tool_use(decision, result, message)
+
+    if event_name == "PermissionRequest":
+        return _format_permission_request(decision, result)
 
     if event_name in {"Stop", "SubagentStop"}:
         if decision in {"deny", "block"}:

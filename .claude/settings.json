@@ -92,6 +92,18 @@
         ]
       }
     ],
+    "PostCompact": [
+      {
+        "matcher": "auto|manual",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.venv/Scripts/python.exe .agents/orchestration/hooks/harness_hook.py session_start || \"${CLAUDE_PROJECT_DIR}\"/.venv/bin/python .agents/orchestration/hooks/harness_hook.py session_start || py .agents/orchestration/hooks/harness_hook.py session_start || python3 .agents/orchestration/hooks/harness_hook.py session_start || python .agents/orchestration/hooks/harness_hook.py session_start",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
     "PreCompact": [
       {
         "matcher": "auto|manual",

@@ -201,8 +201,20 @@ def _format_permission_request(decision: str, result: dict[str, Any]) -> str | N
     )
 
 
+# Allowlisted by the harness: OSC 0/1/2/9/99/777 or a bare BEL. A desktop
+# bell is the portable subset and needs no terminal-specific escape.
+_NOTIFICATION_SEQUENCE = "\u0007"
+
+
+def _format_notification() -> str:
+    """Notification is display-only: ring the terminal bell, no pipeline hook."""
+    return json.dumps({"terminalSequence": _NOTIFICATION_SEQUENCE})
+
+
 def format_output(event_name: str, hook_result: Any) -> str | None:
     """Render a Corp-Pipeline hook result as the harness JSON contract."""
+    if event_name == "Notification":
+        return _format_notification()
     result = hook_result if isinstance(hook_result, dict) else {}
     message = extract_messages(result)
     decision = str(result.get("decision") or result.get("permissionDecision") or "").lower()
@@ -296,6 +308,9 @@ def failure_output(event_name: str) -> str | None:
 def build_output(payload: dict[str, Any], hook_name: str) -> str | None:
     """Run a hook for one harness event and render its output."""
     event_name = str(payload.get("hook_event_name") or "")
+    if event_name == "Notification":
+        # Display-only event: no Corp-Pipeline hook is dispatched.
+        return format_output(event_name, {})
     result = run_pipeline_hook(hook_name, normalize_payload(payload))
     if result is None:
         return failure_output(event_name)

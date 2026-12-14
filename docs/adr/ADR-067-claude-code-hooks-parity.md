@@ -68,6 +68,13 @@ Gaps P0 encontrados no nosso lado: (1) lançadores dependiam de `python` nu no P
   (allow continua não repassado). `SessionEnd`, `PreCompact`/`PostCompact`,
   `SubagentStart/Stop`, `TaskCreated/Completed` e `Notification` exigem hooks novos e ficam
   na Onda 3.
+- **Onda 3 (ENTREGUE, branch `feat/IMP-0082-claude-hooks-parity-onda3`, Gate 1/2 auto-aprovados
+  pelo usuário)**: `async: true` nos handlers `PostToolUse`/`PostToolUseFailure`; `Notification`
+  com `terminalSequence` (BEL) emitido localmente pelo adapter, sem despacho de hook (nenhum
+  script/módulo novo). **Permanece como follow-up**: `SessionEnd`/`PreCompact`/`PostCompact`/
+  `SubagentStart/Stop`/`TaskCreated/Completed` (exigem hooks novos + `hooks.json` + paridade do
+  plugin OpenCode), handler `mcp_tool` (exige MCP tool que devolva JSON de hook válido), `http`,
+  empacotamento em plugin e locais de config adicionais.
 - **Onda 3**: handler `mcp_tool` chamando o próprio `CorporateEngineerMCPServer`; `async`;
   `terminalSequence`; plugin `hooks/hooks.json`; frontmatter de skill/subagente; paridade de
   locais de config e `http`.

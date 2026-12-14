@@ -71,7 +71,11 @@ Gaps P0 encontrados no nosso lado: (1) lançadores dependiam de `python` nu no P
 - **Onda 3 (ENTREGUE, branch `feat/IMP-0082-claude-hooks-parity-onda3`, Gate 1/2 auto-aprovados
   pelo usuário)**: `async: true` nos handlers `PostToolUse`/`PostToolUseFailure`; `Notification`
   com `terminalSequence` (BEL) emitido localmente pelo adapter, sem despacho de hook (nenhum
-  script/módulo novo). **Permanece como follow-up**: `SessionEnd`/`PreCompact`/`PostCompact`/
+  script/módulo novo).
+- **PreCompact (ENTREGUE, branch `feat/IMP-0082-precompact-context`)**: na compactação, o adapter
+  devolve instruções em texto puro (stdout) para o resumo preservar a branch/onda do `state.md`;
+  tratado localmente, sem despachar hook, e tolerante a `state.md` ausente.
+  **Permanece como follow-up**: `SessionEnd`/`PostCompact`/
   `SubagentStart/Stop`/`TaskCreated/Completed` (exigem hooks novos + `hooks.json` + paridade do
   plugin OpenCode), handler `mcp_tool` (exige MCP tool que devolva JSON de hook válido), `http`,
   empacotamento em plugin e locais de config adicionais.

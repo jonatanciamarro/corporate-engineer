@@ -85,6 +85,18 @@
         ]
       }
     ],
+    "PreCompact": [
+      {
+        "matcher": "auto|manual",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.venv/Scripts/python.exe .agents/orchestration/hooks/harness_hook.py pre_compact_context || \"${CLAUDE_PROJECT_DIR}\"/.venv/bin/python .agents/orchestration/hooks/harness_hook.py pre_compact_context || py .agents/orchestration/hooks/harness_hook.py pre_compact_context || python3 .agents/orchestration/hooks/harness_hook.py pre_compact_context || python .agents/orchestration/hooks/harness_hook.py pre_compact_context",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
     "Notification": [
       {
         "hooks": [

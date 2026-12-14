@@ -7,8 +7,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python .agents/orchestration/hooks/harness_hook.py session_start",
-            "timeout": 20
+            "command": ".venv/Scripts/python.exe .agents/orchestration/hooks/harness_hook.py session_start || .venv/bin/python .agents/orchestration/hooks/harness_hook.py session_start || py .agents/orchestration/hooks/harness_hook.py session_start || python3 .agents/orchestration/hooks/harness_hook.py session_start || python .agents/orchestration/hooks/harness_hook.py session_start",
+            "timeout": 60
           }
         ]
       }
@@ -18,32 +18,33 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python .agents/orchestration/hooks/harness_hook.py proactive_advisor",
-            "timeout": 20
+            "command": ".venv/Scripts/python.exe .agents/orchestration/hooks/harness_hook.py proactive_advisor || .venv/bin/python .agents/orchestration/hooks/harness_hook.py proactive_advisor || py .agents/orchestration/hooks/harness_hook.py proactive_advisor || python3 .agents/orchestration/hooks/harness_hook.py proactive_advisor || python .agents/orchestration/hooks/harness_hook.py proactive_advisor",
+            "timeout": 60
           }
         ]
       }
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|apply_patch|Edit|Write",
+        "matcher": "Bash|apply_patch|Edit|Write|MultiEdit|NotebookEdit|mcp__.*",
         "hooks": [
           {
             "type": "command",
-            "command": "python .agents/orchestration/hooks/harness_hook.py pre_tool_security_guard",
-            "timeout": 20
+            "command": ".venv/Scripts/python.exe .agents/orchestration/hooks/harness_hook.py pre_tool_security_guard || .venv/bin/python .agents/orchestration/hooks/harness_hook.py pre_tool_security_guard || py .agents/orchestration/hooks/harness_hook.py pre_tool_security_guard || python3 .agents/orchestration/hooks/harness_hook.py pre_tool_security_guard || python .agents/orchestration/hooks/harness_hook.py pre_tool_security_guard",
+            "timeout": 60,
+            "onFailure": "block"
           }
         ]
       }
     ],
     "PostToolUse": [
       {
-        "matcher": "apply_patch|Edit|Write",
+        "matcher": "apply_patch|Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "python .agents/orchestration/hooks/harness_hook.py post_tool_auto_healer",
-            "timeout": 20
+            "command": ".venv/Scripts/python.exe .agents/orchestration/hooks/harness_hook.py post_tool_auto_healer || .venv/bin/python .agents/orchestration/hooks/harness_hook.py post_tool_auto_healer || py .agents/orchestration/hooks/harness_hook.py post_tool_auto_healer || python3 .agents/orchestration/hooks/harness_hook.py post_tool_auto_healer || python .agents/orchestration/hooks/harness_hook.py post_tool_auto_healer",
+            "timeout": 60
           }
         ]
       }
@@ -53,8 +54,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python .agents/orchestration/hooks/harness_hook.py session_turnover_gate",
-            "timeout": 20
+            "command": ".venv/Scripts/python.exe .agents/orchestration/hooks/harness_hook.py session_turnover_gate || .venv/bin/python .agents/orchestration/hooks/harness_hook.py session_turnover_gate || py .agents/orchestration/hooks/harness_hook.py session_turnover_gate || python3 .agents/orchestration/hooks/harness_hook.py session_turnover_gate || python .agents/orchestration/hooks/harness_hook.py session_turnover_gate",
+            "timeout": 60
           }
         ]
       }

@@ -73,7 +73,13 @@ OpenCode/OpenRouter), via chave do próprio usuário no `.env` dele.
 
 ## 6. Pre-Flight
 
-(Panorama final preenchido no fechamento da branch.)
+| Gate | Resultado |
+|---|---|
+| Smoke serial `-m "not slow"` | **625 passed** (621 do `IMP-0079` + 4 novos do scanner), 223 deselected, 267.74 s; 1 falha pré-existente (golden não-hermético ao artefato ONNX local, provada por A/B no PR #106 — CI sem artefato passa) |
+| `ruff check .` / `ruff format --check .` | **0 erros** / 356 arquivos formatados |
+| `mypy .` | **0 erros** (190 arquivos) |
+| Secret scan (standalone + audits) | **PASS com a chave OpenRouter real presente no `.env` local** (exclusão de `.env` locais funcionando) |
+| `audit --wiring` / `--structure` / `--contracts` | **PASS** / **PASS** / **PASS** |
 
 ## 7. Risco, Blast Radius & Rollback
 
@@ -88,5 +94,5 @@ OpenCode/OpenRouter), via chave do próprio usuário no `.env` dele.
 - [x] Registro `IMP-0080` como `APPROVED` no backlog (sem código do provedor)
 - [x] TDD RED → GREEN do fix do scanner (4 testes) + suíte vizinha verde
 - [x] Evidência ao vivo OpenRouter (conteúdo) via CLI `swarm`
-- [ ] Pre-Flight final (suíte ampla, Ruff, Mypy, Secrets, Wiring/Structure/Contracts)
+- [x] Pre-Flight final (smoke serial 625 passed + 1 falha pré-existente; Ruff 0; Mypy 0 [190]; Secrets/Wiring/Structure/Contracts PASS)
 - [x] `state.md` sincronizado com a branch (contrato `state-branch`)

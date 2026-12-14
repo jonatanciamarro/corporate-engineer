@@ -99,6 +99,19 @@ IGNORE_EXTENSIONS: set[str] = {
     ".gguf",
 }
 
+# Committed dotenv templates stay scannable (a real secret pasted there must
+# be caught); every other local ``.env``/``.env.*`` file is git-ignored by
+# design and is the sanctioned home of local credentials, so directory scans
+# skip it (explicit single-file scans still work). IMP-0081.
+DOTENV_TEMPLATE_FILENAMES: set[str] = {".env.example", ".env.sample", ".env.template"}
+
+
+def _is_local_dotenv_file(filename: str) -> bool:
+    """True for local ``.env``/``.env.*`` files exempt from directory scans."""
+    if filename in DOTENV_TEMPLATE_FILENAMES:
+        return False
+    return filename == ".env" or filename.startswith(".env.")
+
 
 class CanonicalSecretScanner:
     """Canonical engine for detecting exposed credentials, API keys and private tokens."""
@@ -185,6 +198,8 @@ class CanonicalSecretScanner:
                 continue
 
             for filename in files:
+                if _is_local_dotenv_file(filename):
+                    continue
                 ext = Path(filename).suffix.lower()
                 if ext in skip_exts:
                     continue

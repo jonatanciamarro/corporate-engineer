@@ -1235,3 +1235,17 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Riscos**: egress externo somente sob opt-in explícito (mesma regra do `IMP-0079`); limites/catálogo da Coarena podem ter mudado desde a validação de 2026-12-03 -- revalidar endpoint/modelo na implementação (a chave já está no `.env` local, o smoke ao vivo não exige nova credencial); slugs de modelo diferem por provedor (sem prefixo `vendor/` neste caso) -- o parse deve tratar o resto do `model_ref` como slug opaco.
 - **Critérios de Aceite**: sem opt-in, comportamento byte-idêntico aos `IMP-0078`/`IMP-0079`; com `CORP_SWARM_PROVIDER=coarena` + chave no `.env`, pareceres vêm da Coarena com o mesmo veredito/fallback; ausência de chave/erro de rede degrada rotulado com `FallbackEvent`; testes RED→GREEN com opener fake (zero rede), chave fictícia montada por concatenação (nunca literal no fonte); Pre-Flight completo; smoke ao vivo usando somente a chave já presente no `.env` do workspace.
 
+---
+
+### 🔹 IMP-0081: Exclusão de `.env` Locais do Secret Scan de Diretório
+- **Categoria**: `SECURITY` | `QUALITY`
+- **Status**: `IMPLEMENTED` (branch `docs/IMP-0080-generic-provider-registry` -- junto do registro do `IMP-0080`, por necessidade imediata: com a chave OpenRouter no `.env` (configuração do `IMP-0079`), todo pre-flight/hook passou a reprovar o workspace; evidência 2026-12-13: `tests/test_secret_scanner_dotenv_exclusion.py` 4 testes RED→GREEN, script standalone PASS com a chave real presente, smoke ao vivo do swarm `LLM:APPROVED`/`AGENT_EXECUTED` via OpenRouter)
+- **Data de Descoberta**: 2026-12-13
+- **Problema / Limitação Atual**: `CanonicalSecretScanner.scan_directory` ignorava diretórios ocultos, mas varria **arquivos** dotfile como `.env`: a chave OpenRouter (`sk-or-…`) casa o padrão `OpenAI API Key` e todo hook/audit local reprovava um workspace corretamente configurado (a `.env` é git-ignored e é o lugar sancionado das credenciais locais). O mesmo falso positivo derrubava o parecer determinístico do `security-reviewer` no swarm.
+- **Solução Proposta**: `scan_directory` pula arquivos `.env`/`.env.*` locais, **exceto** os templates commitáveis (`.env.example`, `.env.sample`, `.env.template`), que continuam escaneáveis -- um segredo real colado neles segue detectado. `scan_file` explícito não muda (quem aponta para um `.env` específico quer escaneá-lo).
+- **Benefícios Esperados**: workspace com credenciais locais (Coarena/OpenRouter/etc.) volta a passar nos gates sem enfraquecer a detecção no código versionado; o swarm volta a aprovar evidência limpa.
+- **Componentes Afetados**: `src/corporate_engineer/quality/secret_scanner.py`, `tests/test_secret_scanner_dotenv_exclusion.py` (novo).
+- **Complexidade**: Baixa (S).
+- **Riscos**: um `.env` versionado por engano (fora do `.gitignore`) deixaria de ser varrido pelo scan de diretório -- mitigado por: templates continuarem escaneáveis, o scan explícito de arquivo continuar funcionando e o `.gitignore` do repo já cobrir `.env`.
+- **Critérios de Aceite**: `.env`/`.env.local`/`.env.production` ignorados no scan de diretório; `.env.example` e arquivos comuns com segredo seguem detectados; scan explícito de `.env` detecta; suíte do scanner verde; pre-flight local verde com chave real presente no `.env`.
+

@@ -5,7 +5,7 @@
     "class_methods:src/corporate_engineer/orchestrator/graph.py:AutonomousEngineeringGraph": 32,
     "class_methods:src/corporate_engineer/quality/contract_enforcer.py:ContractEnforcer": 17,
     "class_methods:src/corporate_engineer/system_one/nli_engine.py:ONNXNLIDecisionEngine": 16,
-    "file_loc:src/corporate_engineer/orchestrator/graph.py:": 1015,
+    "file_loc:src/corporate_engineer/orchestrator/graph.py:": 981,
     "file_loc:src/corporate_engineer/orchestrator/sysinit.py:": 807,
     "function_loc:src/corporate_engineer/cli/commands/mcp.py:handle_mcp": 137,
     "function_loc:src/corporate_engineer/cli/commands/quality.py:handle_audit": 157,

@@ -8,6 +8,8 @@ process and free-tier models answer inside the harness. With the explicit
 opt-in ``CORP_SWARM_PROVIDER=openrouter`` the transport instead calls the
 OpenRouter Chat Completions API with ``OPENROUTER_API_KEY`` resolved from
 the environment or the workspace ``.env`` (never stored in settings/logs).
+The ``coarena``/``openai-compatible`` profiles (IMP-0080) reuse the same
+OpenAI-compatible HTTP core against the configured base URL/credential.
 
 Marker protocol consumed by ``SwarmCoordinator.dispatch_task``:
 
@@ -48,11 +50,14 @@ if TYPE_CHECKING:
     from corporate_engineer.orchestrator.swarm import SwarmCoordinator
 
 __all__ = [
+    "DEFAULT_COARENA_MODEL_REF",
     "DEFAULT_MODEL_REF",
     "DEFAULT_OPENROUTER_MODEL_REF",
     "SwarmLLMTransportError",
     "build_swarm_llm_executor",
     "build_swarm_llm_executor_for",
+    "default_coarena_transport",
+    "default_openai_compatible_transport",
     "default_opencode_transport",
     "default_openrouter_transport",
     "gate_executor_for",
@@ -65,8 +70,11 @@ __all__ = [
 
 DEFAULT_MODEL_REF = "opencode/deepseek-v4.1-flash-free#low"
 DEFAULT_OPENROUTER_MODEL_REF = "openrouter/meta/muse-ember-1.1:free"
+DEFAULT_COARENA_MODEL_REF = "coarena/deepseek-v4-1-flash-1017"
 _GENERATE_PATH = "/api/experimental/generate/text"
 _OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
+_COARENA_DEFAULT_BASE_URL = "https://coarena.ai/api/v1"
+_HTTP_PROVIDERS = ("openrouter", "coarena", "openai-compatible")
 _CONTRACT_LIMIT = 1200
 _TARGET_LIMIT = 800
 _EVIDENCE_LIMIT = 800
@@ -165,11 +173,19 @@ def _resolve_timeout(environ: Mapping[str, str]) -> float:
 
 def _resolve_provider(environ: Mapping[str, str]) -> str:
     """Explicit opt-in only: unknown/absent values keep the local server."""
-    return (
-        "openrouter"
-        if environ.get("CORP_SWARM_PROVIDER", "").strip().lower() == "openrouter"
-        else "opencode"
-    )
+    raw = environ.get("CORP_SWARM_PROVIDER", "").strip().lower()
+    return raw if raw in _HTTP_PROVIDERS else "opencode"
+
+
+def _default_model_ref(provider: str, environ: Mapping[str, str]) -> str:
+    if provider == "openrouter":
+        return DEFAULT_OPENROUTER_MODEL_REF
+    if provider == "coarena":
+        slug = environ.get("COARENA_MODEL", "").strip() or "deepseek-v4-1-flash-1017"
+        return f"coarena/{slug}"
+    if provider == "openai-compatible":
+        return "openai-compatible/"
+    return DEFAULT_MODEL_REF
 
 
 def _parse_dotenv_file(env_file: Path) -> dict[str, str]:
@@ -216,7 +232,7 @@ def resolve_swarm_llm_settings(
     else:
         env = environ
     provider = _resolve_provider(env)
-    default_ref = DEFAULT_OPENROUTER_MODEL_REF if provider == "openrouter" else DEFAULT_MODEL_REF
+    default_ref = _default_model_ref(provider, env)
     return SwarmLLMSettings(
         enabled=_resolve_enabled(env),
         provider=provider,
@@ -254,11 +270,33 @@ def resolve_openrouter_api_key(
     return _dotenv_value(start, "OPENROUTER_API_KEY")
 
 
-def _openrouter_slug(model_ref: str) -> str:
+def _provider_slug(model_ref: str, provider: str) -> str:
+    """Model slug for an HTTP provider: strip its ``<provider>/`` prefix."""
     ref = (model_ref or "").strip().split("#", 1)[0]
-    if ref.startswith("openrouter/"):
-        return ref[len("openrouter/") :]
-    return ref or DEFAULT_OPENROUTER_MODEL_REF.removeprefix("openrouter/")
+    prefix = f"{provider}/"
+    if ref.startswith(prefix):
+        return ref[len(prefix) :]
+    return ref
+
+
+def _openrouter_slug(model_ref: str) -> str:
+    return _provider_slug(model_ref, "openrouter") or DEFAULT_OPENROUTER_MODEL_REF.removeprefix(
+        "openrouter/"
+    )
+
+
+def _env_or_dotenv(
+    name: str,
+    environ: Mapping[str, str] | None,
+    cwd: str | Path | None,
+) -> str:
+    """Value from the effective environment, else the workspace ``.env``."""
+    env: Mapping[str, str] = os.environ if environ is None else environ
+    direct = env.get(name, "").strip()
+    if direct:
+        return direct
+    start = Path(cwd) if cwd is not None else Path.cwd()
+    return _dotenv_value(start, name)
 
 
 def _redact_outbound(text: str) -> str:
@@ -348,24 +386,29 @@ def default_opencode_transport(
     return parsed
 
 
-def default_openrouter_transport(
+def _openai_compatible_transport(
     payload: dict[str, Any],
     settings: SwarmLLMSettings,
     *,
+    url: str,
+    api_key: str,
+    label: str,
     opener: Callable[..., Any] | None = None,
-    environ: Mapping[str, str] | None = None,
-    cwd: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Call OpenRouter Chat Completions (opt-in IMP-0079) via stdlib urllib."""
-    api_key = resolve_openrouter_api_key(environ=environ, cwd=cwd)
+    """POST one chat completion to an OpenAI-compatible endpoint (stdlib)."""
+    if not url:
+        raise SwarmLLMTransportError(f"{label}:base-url-not-configured")
     if not api_key:
-        raise SwarmLLMTransportError("openrouter:api-key-not-configured")
+        raise SwarmLLMTransportError(f"{label}:api-key-not-configured")
+    slug = _provider_slug(str(payload.get("model_ref") or settings.model_ref), settings.provider)
+    if not slug:
+        raise SwarmLLMTransportError(f"{label}:model-not-configured")
     body = {
-        "model": _openrouter_slug(str(payload.get("model_ref") or settings.model_ref)),
+        "model": slug,
         "messages": [{"role": "user", "content": str(payload.get("prompt", ""))}],
     }
     request = urllib.request.Request(
-        _OPENROUTER_CHAT_URL,
+        url,
         data=json.dumps(body).encode("utf-8"),
         headers={
             "Authorization": f"Bearer {api_key}",
@@ -380,17 +423,89 @@ def default_openrouter_transport(
         with open_fn(request, timeout=settings.timeout_s) as response:
             raw = response.read()
     except urllib.error.HTTPError as exc:
-        raise SwarmLLMTransportError(f"openrouter:http-{exc.code}") from None
+        raise SwarmLLMTransportError(f"{label}:http-{exc.code}") from None
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise SwarmLLMTransportError(f"openrouter:transport-{type(exc).__name__}") from None
+        raise SwarmLLMTransportError(f"{label}:transport-{type(exc).__name__}") from None
     text_raw = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
     try:
         parsed = json.loads(text_raw) if text_raw.strip() else {}
     except json.JSONDecodeError:
-        raise SwarmLLMTransportError("openrouter:invalid-json") from None
+        raise SwarmLLMTransportError(f"{label}:invalid-json") from None
     if not isinstance(parsed, dict):
-        raise SwarmLLMTransportError("openrouter:unrecognized-response-shape")
+        raise SwarmLLMTransportError(f"{label}:unrecognized-response-shape")
     return parsed
+
+
+def default_openrouter_transport(
+    payload: dict[str, Any],
+    settings: SwarmLLMSettings,
+    *,
+    opener: Callable[..., Any] | None = None,
+    environ: Mapping[str, str] | None = None,
+    cwd: str | Path | None = None,
+) -> dict[str, Any]:
+    """Call OpenRouter Chat Completions (opt-in IMP-0079) via stdlib urllib."""
+    api_key = resolve_openrouter_api_key(environ=environ, cwd=cwd)
+    return _openai_compatible_transport(
+        payload,
+        settings,
+        url=_OPENROUTER_CHAT_URL,
+        api_key=api_key,
+        label="openrouter",
+        opener=opener,
+    )
+
+
+def _chat_completions_url(base_url: str) -> str:
+    return f"{base_url.rstrip('/')}/chat/completions" if base_url else ""
+
+
+def default_coarena_transport(
+    payload: dict[str, Any],
+    settings: SwarmLLMSettings,
+    *,
+    opener: Callable[..., Any] | None = None,
+    environ: Mapping[str, str] | None = None,
+    cwd: str | Path | None = None,
+) -> dict[str, Any]:
+    """Call the Coarena OpenAI-compatible API (opt-in IMP-0080) via stdlib."""
+    base_url = (
+        _env_or_dotenv("CORP_SWARM_BASE_URL", environ, cwd)
+        or _env_or_dotenv("COARENA_OPENAI_BASE_URL", environ, cwd)
+        or _COARENA_DEFAULT_BASE_URL
+    )
+    api_key = _env_or_dotenv("COARENA_API_KEY", environ, cwd)
+    return _openai_compatible_transport(
+        payload,
+        settings,
+        url=_chat_completions_url(base_url),
+        api_key=api_key,
+        label="coarena",
+        opener=opener,
+    )
+
+
+def default_openai_compatible_transport(
+    payload: dict[str, Any],
+    settings: SwarmLLMSettings,
+    *,
+    opener: Callable[..., Any] | None = None,
+    environ: Mapping[str, str] | None = None,
+    cwd: str | Path | None = None,
+) -> dict[str, Any]:
+    """Call a generic OpenAI-compatible endpoint (requires CORP_SWARM_BASE_URL)."""
+    base_url = _env_or_dotenv("CORP_SWARM_BASE_URL", environ, cwd)
+    api_key = _env_or_dotenv("CORP_SWARM_API_KEY", environ, cwd) or _env_or_dotenv(
+        "OPENROUTER_API_KEY", environ, cwd
+    )
+    return _openai_compatible_transport(
+        payload,
+        settings,
+        url=_chat_completions_url(base_url),
+        api_key=api_key,
+        label="openai-compatible",
+        opener=opener,
+    )
 
 
 def _rationale(text: str) -> str:
@@ -431,8 +546,12 @@ def build_swarm_llm_executor(
         }
         if transport is not None:
             active_transport = transport
-        elif settings.provider == "openrouter":
-            active_transport = default_openrouter_transport
+        elif settings.provider in _HTTP_PROVIDERS:
+            active_transport = {
+                "openrouter": default_openrouter_transport,
+                "coarena": default_coarena_transport,
+                "openai-compatible": default_openai_compatible_transport,
+            }[settings.provider]
         else:
             active_transport = default_opencode_transport
         primary = f"{settings.provider}_generate_text"
@@ -478,8 +597,13 @@ def build_swarm_llm_executor_for(
     if not resolved.enabled:
         return None
     active_transport = transport
-    if active_transport is None and resolved.provider == "openrouter":
-        active_transport = partial(default_openrouter_transport, cwd=coordinator.workspace_path)
+    if active_transport is None and resolved.provider in _HTTP_PROVIDERS:
+        wrapper = {
+            "openrouter": default_openrouter_transport,
+            "coarena": default_coarena_transport,
+            "openai-compatible": default_openai_compatible_transport,
+        }[resolved.provider]
+        active_transport = partial(wrapper, cwd=coordinator.workspace_path)
     return build_swarm_llm_executor(
         deterministic=coordinator._execute_deterministic_role,
         settings=resolved,

@@ -247,7 +247,17 @@ class ContractEnforcer:
         branch = self._git("rev-parse", "--abbrev-ref", "HEAD") if self._is_git_repo() else None
         if self._is_git_repo() and branch is None:
             violations.append(self._git_unavailable())
-        elif branch and recorded and recorded != branch:
+        elif (
+            branch
+            and recorded
+            and recorded != branch
+            and not (
+                # Post-merge drift is expected: state.md may name a branch just
+                # merged into HEAD. Unmerged (or unknown) divergence still blocks.
+                self._is_git_repo()
+                and self._git("merge-base", "--is-ancestor", recorded, "HEAD") is not None
+            )
+        ):
             violations.append(
                 ContractViolation(
                     contract_id="state-branch",

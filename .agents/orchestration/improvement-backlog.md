@@ -1268,6 +1268,20 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Complexidade**: Baixa (S).
 - **Riscos**: mínimo (monkeypatch restrito ao teste; nenhum código de produção alterado).
 - **Critérios de Aceite**: passa com e sem o artefato; nenhum outro teste afetado; pre-flight verde.
+
+---
+
+### 🔹 IMP-0084: Contrato `state-branch` Aceita Drift Pós-Merge
+- **Categoria**: `GOVERNANCE` | `RELIABILITY`
+- **Status**: `IMPLEMENTED` (branch `fix/IMP-0084-state-branch-merged-drift`; Ref: [PR-CORP-092](docs/pull_requests/PR-CORP-092.md); evidência 2026-12-14: 2 testes RED→GREEN em `tests/test_contract_enforcer_auto_pipeline.py`, arquivo 18/18)
+- **Data de Descoberta**: 2026-12-14
+- **Problema / Limitação Atual**: após cada merge, a `main` carrega um `state.md` que lista a branch recém-mergeada; o contrato `state-branch` comparava estritamente com o HEAD e passava a acusar drift em todo hook/audit subsequente, mesmo sem divergência real de trabalho.
+- **Solução Proposta**: checagem inline em `_check_state_sync` -- só reprova quando a branch registrada difere do HEAD **e não é ancestral** dele (`git merge-base --is-ancestor`); branch desconhecida ou não mergeada continua `BLOCK`.
+- **Benefícios Esperados**: fim do falso bloqueio pós-merge sem afrouxar a disciplina para divergência real.
+- **Componentes Afetados**: `src/corporate_engineer/quality/contract_enforcer.py`, `tests/test_contract_enforcer_auto_pipeline.py`.
+- **Complexidade**: Baixa (S).
+- **Riscos**: mínimo (repo sem git ou branch inexistente caem no comportamento anterior de bloquear).
+- **Critérios de Aceite**: drift mergeado não bloqueia; drift não mergeado bloqueia; suíte de contratos verde; pre-flight completo.
 - **Data de Descoberta**: 2026-12-14
 - **Problema / Limitação Atual**: os hooks dos harnesses usavam `python` nu (inexistente no PATH deste sandbox), não fechavam em timeout/crash do guard (`PreToolUse` do Claude segue em falha não-bloqueante), não cobriam `NotebookEdit`/tools MCP e tinham timeouts invertidos; `stop_hook_active` era descartado pelo adapter.
 - **Solução Proposta (Onda 1)**: `${CLAUDE_PROJECT_DIR}` + cadeia da `.venv` nos lançadores, `onFailure: block`, matcher `NotebookEdit|mcp__.*`, ordering 60 > 45 > 30 s, `stop_hook_active` repassado, Stop com `additionalContext` e `NotebookEdit` normalizado.

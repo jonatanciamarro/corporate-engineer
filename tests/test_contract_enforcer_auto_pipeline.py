@@ -120,6 +120,33 @@ def test_state_sync_blocks_branch_mismatch(tmp_path: Path) -> None:
     )
 
 
+def test_state_sync_accepts_merged_branch_drift(tmp_path: Path) -> None:
+    """Post-merge drift is expected: a merged recorded branch must not block."""
+    repo = _git_repo(tmp_path)
+    _run(["git", "checkout", "-qb", "docs/turnover"], repo)
+    _record_state(repo, "feat/IMP-0065-contracts")
+
+    report = ContractEnforcer(repo).audit(scope="stop")
+
+    assert not any(
+        v.contract_id == "state-branch" and v.severity == ContractSeverity.BLOCK
+        for v in report.violations
+    )
+
+
+def test_state_sync_still_blocks_unmerged_branch_mismatch(tmp_path: Path) -> None:
+    repo = _git_repo(tmp_path)
+    _run(["git", "checkout", "-qb", "docs/turnover"], repo)
+    _record_state(repo, "feat/never-merged-branch")
+
+    report = ContractEnforcer(repo).audit(scope="stop")
+
+    assert any(
+        v.contract_id == "state-branch" and v.severity == ContractSeverity.BLOCK
+        for v in report.violations
+    )
+
+
 def test_state_sync_warns_on_dirty_tree(tmp_path: Path) -> None:
     repo = _git_repo(tmp_path)
     _record_state(repo, "feat/IMP-0065-contracts")

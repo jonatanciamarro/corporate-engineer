@@ -49,6 +49,25 @@ def _compare_or_update_golden(path: Path, snapshot: Any) -> None:
     assert snapshot == expected
 
 
+def _force_heuristic_router(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin System-One to the deterministic heuristic engine inside the anticipator.
+
+    ``ProactiveAnticipator`` builds ``SystemOneRouter(workspace_root=...)`` lazily;
+    with ``models/model_int8.onnx`` present it runs the ONNX NLI, whose semantic
+    domain pick differs from the heuristic one. The golden snapshot must be
+    identical with and without the local artifact (CI has none).
+    """
+    from corporate_engineer.orchestrator import anticipator as anticipator_module
+    from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
+    from corporate_engineer.system_one.router import SystemOneRouter
+
+    def _heuristic_router(**kwargs: Any) -> SystemOneRouter:
+        kwargs.pop("engine", None)
+        return SystemOneRouter(engine=HeuristicDecisionEngine(), **kwargs)
+
+    monkeypatch.setattr(anticipator_module, "SystemOneRouter", _heuristic_router)
+
+
 def _build_graph(tmp_path: Path) -> Any:
     from corporate_engineer.models import TaskInput
     from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph
@@ -123,6 +142,10 @@ def test_golden_dry_run_pipeline_snapshot(monkeypatch: pytest.MonkeyPatch, tmp_p
         return original_save(*args, **kwargs)
 
     monkeypatch.setattr(graph, "save_checkpoint", recording_save)
+    # Hermetic characterization: the golden must not depend on the gitignored
+    # ONNX artifact (present locally, absent in CI). Pin the deterministic
+    # heuristic engine so every environment takes the same decision path.
+    _force_heuristic_router(monkeypatch)
     report = graph.run_pipeline(dry_run=True, auto_approve_gates=True, strict_audit=False)
 
     _compare_or_update_golden(

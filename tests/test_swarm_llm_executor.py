@@ -184,7 +184,10 @@ def test_executor_approved_dispatches_as_agent_executed(tmp_path: Path) -> None:
     assert result.execution_kind is SwarmExecutionKind.AGENT_EXECUTED
     assert result.success is True
     assert result.output.startswith("LLM:APPROVED")
-    assert transport.payloads and transport.payloads[0]["model"]["id"] == "deepseek-v4.1-flash-free"
+    assert (
+        transport.payloads
+        and transport.payloads[0]["model_ref"] == "opencode/deepseek-v4.1-flash-free#low"
+    )
 
 
 def test_executor_rejected_fails_task_and_consensus(tmp_path: Path) -> None:

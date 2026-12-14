@@ -154,6 +154,7 @@ class SwarmLLMSettings(_FrozenDTO):
     """
 
     enabled: bool = False
+    provider: str = "opencode"
     model_ref: str = "opencode/deepseek-v4.1-flash-free#low"
     cli_path: str = ""
     timeout_s: float = 30.0

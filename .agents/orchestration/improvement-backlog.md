@@ -1254,6 +1254,20 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 ### 🔹 IMP-0082: Paridade com o Contrato de Hooks do Claude Code (`ADR-067`)
 - **Categoria**: `AUTOMATION` | `SECURITY`
 - **Status**: `IMPLEMENTED` (branch `feat/IMP-0082-claude-hooks-parity-onda1`; Ref: `ADR-067`, [PR-CORP-085](docs/pull_requests/PR-CORP-085.md), análise [ANALYSIS-CLAUDE-HOOKS-PARITY](docs/plans/ANALYSIS-CLAUDE-HOOKS-PARITY.md); evidência 2026-12-14: `tests/test_claude_hook_parity.py` 9 RED→GREEN, adapters 31 passed, comando do settings provado via bash real `rc=0`; Fase 0 na ordem com contratos PASS e Gate 1 aprovado; Pre-Flight 2026-12-14: smoke serial **647 passed** [1 falha pré-existente do golden, provada por A/B no PR #106], Ruff `0` [363], Mypy `0` [192], wiring/structure/contracts PASS. Onda 2 (branch `feat/IMP-0082-claude-hooks-parity-onda2`, [PR-CORP-086](docs/pull_requests/PR-CORP-086.md)): campos de entrada repassados, `PermissionRequest` e `PostToolUseFailure` mapeados, `PreToolUse` com `ask`/`additionalContext`; `tests/test_claude_hook_parity_wave2.py` 10 RED→GREEN (41 no conjunto dos adapters). Onda 3 (branch `feat/IMP-0082-claude-hooks-parity-onda3`, [PR-CORP-087](docs/pull_requests/PR-CORP-087.md)): `async` nos hooks pós-execução e `terminalSequence` no `Notification` (local, sem dispatch); `tests/test_claude_hook_parity_wave3.py` 5 RED→GREEN (46 no conjunto das três ondas + adapters); follow-ups restantes registrados no `ADR-067 §5`)
+
+---
+
+### 🔹 IMP-0083: Golden de Caracterização do Pipeline Hermético ao Ambiente
+- **Categoria**: `QUALITY` | `RELIABILITY`
+- **Status**: `IMPLEMENTED` (branch `fix/IMP-0083-hermetic-pipeline-golden`; Ref: [PR-CORP-091](docs/pull_requests/PR-CORP-091.md); contexto `ADR-062 §9` / [PR-CORP-080 §5.5](docs/pull_requests/PR-CORP-080.md); evidência 2026-12-14: A/B `4 passed` com e sem `models/model_int8.onnx`)
+- **Data de Descoberta**: 2026-12-14
+- **Problema / Limitação Atual**: `test_golden_dry_run_pipeline_snapshot` alternava entre `test_sysinit_happy_path` (ONNX presente) e `test_skills_happy_path` (heurística) conforme o artefato gitignored existisse no workspace -- falhava localmente e passava no CI. Ocasionalmente já registrado no PR-CORP-080 §5.5 como "provável resíduo de máquina", mas a causa real é a detecção semântica de domínio do `ProactiveAnticipator` (ONNX vs heurística).
+- **Solução Proposta**: `_force_heuristic_router(monkeypatch)` no teste fixa `anticipator.SystemOneRouter` no `HeuristicDecisionEngine` determinístico; golden commitado inalterado (heurística é o valor persistido).
+- **Benefícios Esperados**: primeira execução de smoke 100% verde no workspace; o golden deixa de depender de artefato local e vale igual em CI/local.
+- **Componentes Afetados**: `tests/test_graph_decomposition.py` (apenas o teste).
+- **Complexidade**: Baixa (S).
+- **Riscos**: mínimo (monkeypatch restrito ao teste; nenhum código de produção alterado).
+- **Critérios de Aceite**: passa com e sem o artefato; nenhum outro teste afetado; pre-flight verde.
 - **Data de Descoberta**: 2026-12-14
 - **Problema / Limitação Atual**: os hooks dos harnesses usavam `python` nu (inexistente no PATH deste sandbox), não fechavam em timeout/crash do guard (`PreToolUse` do Claude segue em falha não-bloqueante), não cobriam `NotebookEdit`/tools MCP e tinham timeouts invertidos; `stop_hook_active` era descartado pelo adapter.
 - **Solução Proposta (Onda 1)**: `${CLAUDE_PROJECT_DIR}` + cadeia da `.venv` nos lançadores, `onFailure: block`, matcher `NotebookEdit|mcp__.*`, ordering 60 > 45 > 30 s, `stop_hook_active` repassado, Stop com `additionalContext` e `NotebookEdit` normalizado.

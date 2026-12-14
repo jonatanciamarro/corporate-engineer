@@ -282,6 +282,7 @@ def test_gate1_consumes_llm_rejection(monkeypatch: pytest.MonkeyPatch, tmp_path:
 
     monkeypatch.setattr(swarm_llm, "default_opencode_transport", _rejecting)
     monkeypatch.setenv("CORP_SWARM_LLM", "1")
+    monkeypatch.setenv("CORP_SWARM_PROVIDER", "opencode")
     graph = AutonomousEngineeringGraph(
         task=TaskInput(
             ticket_id="IMP-0078-TEST",
@@ -326,6 +327,7 @@ def test_mcp_swarm_consensus_use_llm_true_reports_active(
         return {"data": {"text": "APPROVED\nmcp llm ok"}}
 
     monkeypatch.setattr(swarm_llm, "default_opencode_transport", _approving)
+    monkeypatch.setenv("CORP_SWARM_PROVIDER", "opencode")
     from corporate_engineer.mcp.server import CorporateEngineerMCPServer
 
     server = CorporateEngineerMCPServer(workspace_root=REPO_ROOT, allow_mutations=False)

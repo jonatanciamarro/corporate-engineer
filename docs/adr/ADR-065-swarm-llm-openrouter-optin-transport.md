@@ -43,7 +43,10 @@ Verificações na documentação/catálogo públicos do OpenRouter (2026-12-13):
 1. **Provedor**: novo campo `SwarmLLMSettings.provider` (`"opencode"` default),
    resolvido de `CORP_SWARM_PROVIDER`; qualquer valor que não seja exatamente
    `openrouter` (case-insensitive) cai para `opencode` -- fail-safe local,
-   nunca egresso silencioso.
+   nunca egresso silencioso. Nas chamadas de produção (sem `environ` explícito),
+   as settings leem o `.env` do workspace como defaults sob o ambiente do
+   processo -- pôr provider/modelo/chave no `.env` basta; mappings explícitos
+   (testes) nunca leem arquivos.
 2. **Chave**: `OPENROUTER_API_KEY` resolvida em runtime pelo transporte:
    ambiente primeiro, depois o `.env` do workspace (busca ascendente limitada,
    parse simples `KEY=VALUE`, valores com aspas aceitos). A chave **não** entra

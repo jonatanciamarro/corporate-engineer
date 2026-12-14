@@ -172,11 +172,49 @@ def _resolve_provider(environ: Mapping[str, str]) -> str:
     )
 
 
+def _parse_dotenv_file(env_file: Path) -> dict[str, str]:
+    try:
+        lines = env_file.read_text(encoding="utf-8", errors="ignore").splitlines()
+    except OSError:
+        return {}
+    values: dict[str, str] = {}
+    for line in lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            continue
+        name, _, value = stripped.partition("=")
+        cleaned = value.strip().strip('"').strip("'")
+        key = name.strip()
+        if key and cleaned and key not in values:
+            values[key] = cleaned
+    return values
+
+
+def _load_workspace_dotenv(start: Path) -> dict[str, str]:
+    """First ``.env`` found walking up from ``start`` (bounded depth)."""
+    for parent in [start, *start.parents][:6]:
+        env_file = parent / ".env"
+        if env_file.is_file():
+            return _parse_dotenv_file(env_file)
+    return {}
+
+
 def resolve_swarm_llm_settings(
     environ: Mapping[str, str] | None = None,
 ) -> SwarmLLMSettings:
-    """Resolve settings from the environment (auto = inside the harness only)."""
-    env: Mapping[str, str] = os.environ if environ is None else environ
+    """Resolve settings from the environment (auto = inside the harness only).
+
+    With no explicit ``environ`` (production calls), the workspace ``.env``
+    supplies defaults underneath the process environment, so putting
+    ``CORP_SWARM_PROVIDER=openrouter`` + the key in ``.env`` is enough.
+    An explicit mapping (tests) is used verbatim and never reads files.
+    """
+    if environ is None:
+        merged = _load_workspace_dotenv(Path.cwd())
+        merged.update({k: v for k, v in os.environ.items() if v != ""})
+        env: Mapping[str, str] = merged
+    else:
+        env = environ
     provider = _resolve_provider(env)
     default_ref = DEFAULT_OPENROUTER_MODEL_REF if provider == "openrouter" else DEFAULT_MODEL_REF
     return SwarmLLMSettings(
@@ -190,25 +228,12 @@ def resolve_swarm_llm_settings(
 
 def _dotenv_value(start: Path, key: str) -> str:
     """First ``KEY=VALUE`` found walking up from ``start`` (bounded depth)."""
-    candidates = [start, *start.parents][:6]
-    for parent in candidates:
+    for parent in [start, *start.parents][:6]:
         env_file = parent / ".env"
-        try:
-            if not env_file.is_file():
-                continue
-            lines = env_file.read_text(encoding="utf-8", errors="ignore").splitlines()
-        except OSError:
-            continue
-        for line in lines:
-            stripped = line.strip()
-            if not stripped or stripped.startswith("#") or "=" not in stripped:
-                continue
-            name, _, value = stripped.partition("=")
-            if name.strip() != key:
-                continue
-            cleaned = value.strip().strip('"').strip("'")
-            if cleaned:
-                return cleaned
+        if env_file.is_file():
+            value = _parse_dotenv_file(env_file).get(key, "")
+            if value:
+                return value
     return ""
 
 

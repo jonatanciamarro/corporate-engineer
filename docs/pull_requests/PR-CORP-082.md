@@ -58,7 +58,13 @@ servidor local do OpenCode — que estava esgotada nas sondas do `IMP-0078`.
      OpenRouter extrai o slug após `openrouter/`;
    - `build_swarm_llm_executor_for` injeta o workspace do coordinator como
      `cwd` do transporte OpenRouter default (para achar o `.env`), e o
-     `FallbackEvent` passa a carregar `primary=<provider>_generate_text`.
+     `FallbackEvent` passa a carregar `primary=<provider>_generate_text`;
+   - nas chamadas de produção (`environ=None`), `resolve_swarm_llm_settings`
+     lê o `.env` do workspace como defaults sob o ambiente do processo
+     (provider/modelo/enabled/timeout) — basta escrever as chaves no `.env`;
+     mappings explícitos de `environ` (testes) nunca tocam o disco. Os testes
+     existentes de gate/MCP ganharam pinos de `CORP_SWARM_PROVIDER=opencode`
+     para ficarem herméticos mesmo com um `.env` local configurado.
 3. **`.env.example`**: bloco do perfil OpenRouter opt-in (provider, modelo e
    `OPENROUTER_API_KEY` vazia — placeholders, nenhum segredo).
 4. **Governança**: `ADR-065`, `IMP-0079` promovida a `IMPLEMENTED` no backlog,
@@ -69,8 +75,10 @@ servidor local do OpenCode — que estava esgotada nas sondas do `IMP-0078`.
 
 ## 4. TDD (RED → GREEN)
 
-`tests/test_swarm_llm_openrouter_transport.py` (12 testes, RED confirmado por
-`ImportError` antes da implementação; opener fake, **zero rede**):
+`tests/test_swarm_llm_openrouter_transport.py` (15 testes, RED confirmado por
+`ImportError` antes da implementação + 1 falha de comportamento no
+carregamento via `.env`; opener fake, **zero rede**), incluindo a resolução
+de settings pelo `.env` do workspace quando `environ` não é passado:
 
 - resolução de provedor: default `opencode`, explícito `openrouter`, valor
   desconhecido -> `opencode`, modelo default por provedor e override por
@@ -102,7 +110,7 @@ smoke ao vivo fica para quando ele a colocar no `.env` local (follow-up do
 
 | Gate | Resultado |
 |---|---|
-| Smoke serial `-m "not slow"` | **618 passed** (606 do `IMP-0078` + 12 novos), 223 deselected, 135.88 s; 1 falha pré-existente (abaixo) |
+| Smoke serial `-m "not slow"` | **621 passed** (606 do `IMP-0078` + 15 novos), 223 deselected, 162.73 s; 1 falha pré-existente (abaixo) |
 | `ruff check .` / `ruff format --check .` | **0 erros** / 354 arquivos formatados |
 | `mypy .` | **0 erros** (189 arquivos; o run completo pegou 1 erro de tipo no teste novo — `HTTPError hdrs` — corrigido e revalidado) |
 | Secret scan | **PASS** (0 vazamentos, incl. arquivos novos) |
@@ -130,6 +138,6 @@ tocado) e o hook `pre-push` reprova/aprova exatamente por essa condição.
 - [x] Gate 1 com decisões do usuário (opt-in explícito + PR separado pós-merge do #106)
 - [x] TDD RED → GREEN (12 testes novos + suíte do executor verde, zero rede)
 - [x] `ADR-065` + backlog `IMP-0079` + `.env.example`
-- [x] Pre-Flight final (smoke serial 618 passed + 1 falha pré-existente provada; Ruff 0; Mypy 0 [189]; Secrets/Wiring/Structure/Contracts PASS)
+- [x] Pre-Flight final (smoke serial 621 passed + 1 falha pré-existente provada; Ruff 0; Mypy 0 [189]; Secrets/Wiring/Structure/Contracts PASS)
 - [ ] Smoke ao vivo com a chave do usuário no `.env` dele (`ADR-065 §5`)
 - [x] `state.md` com contagens finais do pre-flight

@@ -249,3 +249,43 @@ def test_executor_openrouter_approved_via_choices_response(tmp_path: Path) -> No
 
     assert output.startswith("LLM:APPROVED")
     assert "openrouter ok" in output
+
+
+# --- Workspace .env settings loading (environ=None path only) ----------------------
+
+
+def test_resolve_settings_reads_workspace_dotenv_when_environ_none(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("CORP_SWARM_PROVIDER", raising=False)
+    monkeypatch.delenv("CORP_SWARM_MODEL", raising=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text(
+        "CORP_SWARM_PROVIDER=openrouter\n"
+        "CORP_SWARM_MODEL=openrouter/nvidia/nemotron-3.5-lightning:free\n",
+        encoding="utf-8",
+    )
+
+    settings = resolve_swarm_llm_settings()
+
+    assert settings.provider == "openrouter"
+    assert settings.model_ref == "openrouter/nvidia/nemotron-3.5-lightning:free"
+
+
+def test_resolve_settings_explicit_environ_bypasses_dotenv(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text("CORP_SWARM_PROVIDER=openrouter\n", encoding="utf-8")
+
+    assert resolve_swarm_llm_settings(environ={}).provider == "opencode"
+
+
+def test_resolve_settings_os_environ_wins_over_dotenv(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text("CORP_SWARM_PROVIDER=openrouter\n", encoding="utf-8")
+    monkeypatch.setenv("CORP_SWARM_PROVIDER", "opencode")
+
+    assert resolve_swarm_llm_settings().provider == "opencode"

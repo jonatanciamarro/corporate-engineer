@@ -24,6 +24,7 @@ _TOOL_NAME_MAP = {
     "write": "write_file",
     "edit": "edit_file",
     "multiedit": "edit_file",
+    "notebookedit": "edit_file",
     "apply_patch": "edit_file",
     "bash": "bash",
     "powershell": "bash",
@@ -33,6 +34,20 @@ _TOOL_NAME_MAP = {
 _PATCH_PATH_RE = re.compile(r"^\*\*\* (?:Add|Update|Delete) File: (.+)$", re.MULTILINE)
 
 _CONTEXT_EVENTS = frozenset({"SessionStart", "UserPromptSubmit", "PostToolUse"})
+
+# IMP-0082 / ADR-067: timeout ordering is harness > adapter > child. The
+# adapter must finish (and print a verdict) before the harness kills it, and
+# must stop waiting on the child before its own budget expires.
+HARNESS_HOOK_TIMEOUT_SECONDS = 45.0
+CHILD_HOOK_TIMEOUT_SECONDS = 30.0
+
+
+def _child_env() -> dict[str, str]:
+    """Child environment pinning run_hook's own forward timeout below ours."""
+    return {
+        **os.environ,
+        "CORP_HOOK_TIMEOUT_SECONDS": str(int(CHILD_HOOK_TIMEOUT_SECONDS)),
+    }
 
 
 def _workspace_root() -> Path:
@@ -52,12 +67,18 @@ def normalize_payload(payload: dict[str, Any]) -> dict[str, Any]:
     args_in = tool_input if isinstance(tool_input, dict) else {}
 
     command = str(args_in.get("command") or "")
-    path = str(args_in.get("file_path") or args_in.get("path") or "")
+    path = str(
+        args_in.get("file_path") or args_in.get("path") or args_in.get("notebook_path") or ""
+    )
     if not path and raw_tool.lower() == "apply_patch":
         path = _extract_patch_path(command)
 
     content = args_in.get("content")
+    if content is None:
+        content = args_in.get("new_source")
     replacement = args_in.get("new_string")
+    if replacement is None:
+        replacement = args_in.get("new_source")
     edits = args_in.get("edits")
     if isinstance(edits, list):
         edit_parts = [
@@ -83,6 +104,9 @@ def normalize_payload(payload: dict[str, Any]) -> dict[str, Any]:
             },
         },
         "invocationNum": 1,
+        # Forwarded so the Stop gate can avoid blocking twice in a row
+        # (the harness sets it when the turn already continued).
+        "stop_hook_active": bool(payload.get("stop_hook_active")),
     }
 
     prompt = payload.get("prompt")
@@ -140,7 +164,17 @@ def format_output(event_name: str, hook_result: Any) -> str | None:
             reason = str(result.get("reason") or message or "Corp-Pipeline Stop gate blocked.")
             return json.dumps({"decision": "block", "reason": reason}, ensure_ascii=False)
         if message:
-            return json.dumps({"systemMessage": message}, ensure_ascii=False)
+            # Non-error feedback: additionalContext keeps the conversation going
+            # without forcing a hard "don't stop" (avoids the block loop).
+            return json.dumps(
+                {
+                    "hookSpecificOutput": {
+                        "hookEventName": event_name,
+                        "additionalContext": message,
+                    }
+                },
+                ensure_ascii=False,
+            )
         return None
 
     if not message:
@@ -172,8 +206,9 @@ def run_pipeline_hook(hook_name: str, payload: dict[str, Any]) -> Any:
             text=True,
             capture_output=True,
             cwd=str(runner.parent),
-            timeout=30,
+            timeout=HARNESS_HOOK_TIMEOUT_SECONDS,
             check=False,
+            env=_child_env(),
         )
     except (OSError, subprocess.TimeoutExpired):
         return None

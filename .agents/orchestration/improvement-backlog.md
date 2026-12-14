@@ -1249,3 +1249,17 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Riscos**: um `.env` versionado por engano (fora do `.gitignore`) deixaria de ser varrido pelo scan de diretório -- mitigado por: templates continuarem escaneáveis, o scan explícito de arquivo continuar funcionando e o `.gitignore` do repo já cobrir `.env`.
 - **Critérios de Aceite**: `.env`/`.env.local`/`.env.production` ignorados no scan de diretório; `.env.example` e arquivos comuns com segredo seguem detectados; scan explícito de `.env` detecta; suíte do scanner verde; pre-flight local verde com chave real presente no `.env`.
 
+---
+
+### 🔹 IMP-0082: Paridade com o Contrato de Hooks do Claude Code (`ADR-067`)
+- **Categoria**: `AUTOMATION` | `SECURITY`
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0082-claude-hooks-parity-onda1`; Ref: `ADR-067`, [PR-CORP-085](docs/pull_requests/PR-CORP-085.md), análise [ANALYSIS-CLAUDE-HOOKS-PARITY](docs/plans/ANALYSIS-CLAUDE-HOOKS-PARITY.md); evidência 2026-12-14: `tests/test_claude_hook_parity.py` 9 RED→GREEN, adapters 31 passed, comando do settings provado via bash real `rc=0`; Fase 0 na ordem com contratos PASS e Gate 1 aprovado; Pre-Flight 2026-12-14: smoke serial **647 passed** [1 falha pré-existente do golden, provada por A/B no PR #106], Ruff `0` [363], Mypy `0` [192], wiring/structure/contracts PASS)
+- **Data de Descoberta**: 2026-12-14
+- **Problema / Limitação Atual**: os hooks dos harnesses usavam `python` nu (inexistente no PATH deste sandbox), não fechavam em timeout/crash do guard (`PreToolUse` do Claude segue em falha não-bloqueante), não cobriam `NotebookEdit`/tools MCP e tinham timeouts invertidos; `stop_hook_active` era descartado pelo adapter.
+- **Solução Proposta (Onda 1)**: `${CLAUDE_PROJECT_DIR}` + cadeia da `.venv` nos lançadores, `onFailure: block`, matcher `NotebookEdit|mcp__.*`, ordering 60 > 45 > 30 s, `stop_hook_active` repassado, Stop com `additionalContext` e `NotebookEdit` normalizado.
+- **Benefícios Esperados**: o guard passa a rodar de fato e a fechar em falha; sem bypass por tools MCP/notebooks; Stop sem loop de bloqueio.
+- **Componentes Afetados**: `.claude/settings.json`, `.codex/hooks.json`, `harness_hook.py`, `tests/test_claude_hook_parity.py`, governança.
+- **Complexidade**: Média (M) na Onda 1; Ondas 2/3 maiores (`ADR-067 §5`).
+- **Riscos**: matcher mais amplo custa mais por tool MCP; `onFailure: block` exige hook saudável; `stop_hook_active` mal tratado removeria a proteção do Stop.
+- **Critérios de Aceite**: Onda 1 verde em TDD + pre-flight; configuração declarativa sem `python` nu; hooks vivos `5/5 rc=0`; plugin OpenCode e `hooks.json`×plugin paridade preservadas.
+

@@ -61,10 +61,13 @@ Gaps P0 encontrados no nosso lado: (1) lançadores dependiam de `python` nu no P
 
 ## 5. Follow-ups
 
-- **Onda 2**: repassar campos de entrada (session/source/permission_mode/tool_use_id/agent_id/
-  last_assistant_message); mapear `PostToolUseFailure`, `SessionEnd`, `PreCompact`/`PostCompact`,
-  `SubagentStart/Stop`, `TaskCreated/Completed`, `Notification`, `PermissionRequest`;
-  `PreToolUse` com `additionalContext`/`updatedInput`/`ask`.
+- **Onda 2 (ENTREGUE, branch `feat/IMP-0082-claude-hooks-parity-onda2`)**: campos de entrada
+  repassados (session/source/permission_mode/tool_use_id/agent_id/agent_type/
+  last_assistant_message); `PermissionRequest` (deny do guard vira decisão explícita; allow
+  não auto-aprova) e `PostToolUseFailure` mapeados; `PreToolUse` com `ask` e `additionalContext`
+  (allow continua não repassado). `SessionEnd`, `PreCompact`/`PostCompact`,
+  `SubagentStart/Stop`, `TaskCreated/Completed` e `Notification` exigem hooks novos e ficam
+  na Onda 3.
 - **Onda 3**: handler `mcp_tool` chamando o próprio `CorporateEngineerMCPServer`; `async`;
   `terminalSequence`; plugin `hooks/hooks.json`; frontmatter de skill/subagente; paridade de
   locais de config e `http`.

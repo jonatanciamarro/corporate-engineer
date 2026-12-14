@@ -49,6 +49,18 @@
         ]
       }
     ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "apply_patch|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".venv/Scripts/python.exe .agents/orchestration/hooks/harness_hook.py post_tool_auto_healer || .venv/bin/python .agents/orchestration/hooks/harness_hook.py post_tool_auto_healer || py .agents/orchestration/hooks/harness_hook.py post_tool_auto_healer || python3 .agents/orchestration/hooks/harness_hook.py post_tool_auto_healer || python .agents/orchestration/hooks/harness_hook.py post_tool_auto_healer",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

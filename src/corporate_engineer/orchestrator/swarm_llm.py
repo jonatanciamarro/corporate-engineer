@@ -1,11 +1,13 @@
 """
-LLM-backed swarm role executor via the local OpenCode server (IMP-0078 / ADR-064).
+LLM-backed swarm role executor (IMP-0078 / ADR-064; OpenRouter opt-in IMP-0079).
 
-Transport is ``POST /api/experimental/generate/text`` on the running OpenCode
-service, invoked through the bundled ``opencode api`` CLI (which performs
-service discovery and authentication). No API key ever enters this process:
-the server owns provider credentials, which is also the only way free-tier
-models answer outside an interactive session.
+Default transport is ``POST /api/experimental/generate/text`` on the running
+OpenCode service, invoked through the bundled ``opencode api`` CLI (which
+performs service discovery and authentication): no API key enters this
+process and free-tier models answer inside the harness. With the explicit
+opt-in ``CORP_SWARM_PROVIDER=openrouter`` the transport instead calls the
+OpenRouter Chat Completions API with ``OPENROUTER_API_KEY`` resolved from
+the environment or the workspace ``.env`` (never stored in settings/logs).
 
 Marker protocol consumed by ``SwarmCoordinator.dispatch_task``:
 
@@ -24,7 +26,10 @@ import os
 import re
 import shutil
 import subprocess
+import urllib.error
+import urllib.request
 from collections.abc import Callable, Mapping
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -44,19 +49,24 @@ if TYPE_CHECKING:
 
 __all__ = [
     "DEFAULT_MODEL_REF",
+    "DEFAULT_OPENROUTER_MODEL_REF",
     "SwarmLLMTransportError",
     "build_swarm_llm_executor",
     "build_swarm_llm_executor_for",
     "default_opencode_transport",
+    "default_openrouter_transport",
     "gate_executor_for",
     "parse_model_ref",
     "parse_swarm_verdict",
+    "resolve_openrouter_api_key",
     "resolve_swarm_llm_settings",
     "run_gate_swarm_review",
 ]
 
 DEFAULT_MODEL_REF = "opencode/deepseek-v4.1-flash-free#low"
+DEFAULT_OPENROUTER_MODEL_REF = "openrouter/meta/muse-ember-1.1:free"
 _GENERATE_PATH = "/api/experimental/generate/text"
+_OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 _CONTRACT_LIMIT = 1200
 _TARGET_LIMIT = 800
 _EVIDENCE_LIMIT = 800
@@ -153,17 +163,102 @@ def _resolve_timeout(environ: Mapping[str, str]) -> float:
     return max(5.0, min(120.0, value))
 
 
+def _resolve_provider(environ: Mapping[str, str]) -> str:
+    """Explicit opt-in only: unknown/absent values keep the local server."""
+    return (
+        "openrouter"
+        if environ.get("CORP_SWARM_PROVIDER", "").strip().lower() == "openrouter"
+        else "opencode"
+    )
+
+
+def _parse_dotenv_file(env_file: Path) -> dict[str, str]:
+    try:
+        lines = env_file.read_text(encoding="utf-8", errors="ignore").splitlines()
+    except OSError:
+        return {}
+    values: dict[str, str] = {}
+    for line in lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            continue
+        name, _, value = stripped.partition("=")
+        cleaned = value.strip().strip('"').strip("'")
+        key = name.strip()
+        if key and cleaned and key not in values:
+            values[key] = cleaned
+    return values
+
+
+def _load_workspace_dotenv(start: Path) -> dict[str, str]:
+    """First ``.env`` found walking up from ``start`` (bounded depth)."""
+    for parent in [start, *start.parents][:6]:
+        env_file = parent / ".env"
+        if env_file.is_file():
+            return _parse_dotenv_file(env_file)
+    return {}
+
+
 def resolve_swarm_llm_settings(
     environ: Mapping[str, str] | None = None,
 ) -> SwarmLLMSettings:
-    """Resolve settings from the environment (auto = inside the harness only)."""
-    env: Mapping[str, str] = os.environ if environ is None else environ
+    """Resolve settings from the environment (auto = inside the harness only).
+
+    With no explicit ``environ`` (production calls), the workspace ``.env``
+    supplies defaults underneath the process environment, so putting
+    ``CORP_SWARM_PROVIDER=openrouter`` + the key in ``.env`` is enough.
+    An explicit mapping (tests) is used verbatim and never reads files.
+    """
+    if environ is None:
+        merged = _load_workspace_dotenv(Path.cwd())
+        merged.update({k: v for k, v in os.environ.items() if v != ""})
+        env: Mapping[str, str] = merged
+    else:
+        env = environ
+    provider = _resolve_provider(env)
+    default_ref = DEFAULT_OPENROUTER_MODEL_REF if provider == "openrouter" else DEFAULT_MODEL_REF
     return SwarmLLMSettings(
         enabled=_resolve_enabled(env),
-        model_ref=env.get("CORP_SWARM_MODEL", "").strip() or DEFAULT_MODEL_REF,
+        provider=provider,
+        model_ref=env.get("CORP_SWARM_MODEL", "").strip() or default_ref,
         cli_path=_discover_opencode_cli(env),
         timeout_s=_resolve_timeout(env),
     )
+
+
+def _dotenv_value(start: Path, key: str) -> str:
+    """First ``KEY=VALUE`` found walking up from ``start`` (bounded depth)."""
+    for parent in [start, *start.parents][:6]:
+        env_file = parent / ".env"
+        if env_file.is_file():
+            value = _parse_dotenv_file(env_file).get(key, "")
+            if value:
+                return value
+    return ""
+
+
+def resolve_openrouter_api_key(
+    environ: Mapping[str, str] | None = None,
+    cwd: str | Path | None = None,
+) -> str:
+    """Resolve the OpenRouter key from the environment, then workspace ``.env``.
+
+    The key never enters settings DTOs or logs; callers use it only to build
+    the Authorization header of a single request.
+    """
+    env: Mapping[str, str] = os.environ if environ is None else environ
+    direct = env.get("OPENROUTER_API_KEY", "").strip()
+    if direct:
+        return direct
+    start = Path(cwd) if cwd is not None else Path.cwd()
+    return _dotenv_value(start, "OPENROUTER_API_KEY")
+
+
+def _openrouter_slug(model_ref: str) -> str:
+    ref = (model_ref or "").strip().split("#", 1)[0]
+    if ref.startswith("openrouter/"):
+        return ref[len("openrouter/") :]
+    return ref or DEFAULT_OPENROUTER_MODEL_REF.removeprefix("openrouter/")
 
 
 def _redact_outbound(text: str) -> str:
@@ -221,9 +316,13 @@ def default_opencode_transport(
     cli = settings.cli_path.strip()
     if not cli:
         raise SwarmLLMTransportError("opencode-cli-not-discovered")
+    request_payload = {
+        "prompt": str(payload.get("prompt", "")),
+        "model": parse_model_ref(str(payload.get("model_ref") or settings.model_ref)),
+    }
     try:
         completed = subprocess.run(
-            [cli, "api", "post", _GENERATE_PATH, "--data", json.dumps(payload)],
+            [cli, "api", "post", _GENERATE_PATH, "--data", json.dumps(request_payload)],
             capture_output=True,
             text=True,
             timeout=settings.timeout_s,
@@ -249,6 +348,51 @@ def default_opencode_transport(
     return parsed
 
 
+def default_openrouter_transport(
+    payload: dict[str, Any],
+    settings: SwarmLLMSettings,
+    *,
+    opener: Callable[..., Any] | None = None,
+    environ: Mapping[str, str] | None = None,
+    cwd: str | Path | None = None,
+) -> dict[str, Any]:
+    """Call OpenRouter Chat Completions (opt-in IMP-0079) via stdlib urllib."""
+    api_key = resolve_openrouter_api_key(environ=environ, cwd=cwd)
+    if not api_key:
+        raise SwarmLLMTransportError("openrouter:api-key-not-configured")
+    body = {
+        "model": _openrouter_slug(str(payload.get("model_ref") or settings.model_ref)),
+        "messages": [{"role": "user", "content": str(payload.get("prompt", ""))}],
+    }
+    request = urllib.request.Request(
+        _OPENROUTER_CHAT_URL,
+        data=json.dumps(body).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "corporate-engineer-swarm/0.1",
+            "X-OpenRouter-Title": "corporate-engineer",
+        },
+        method="POST",
+    )
+    open_fn = opener if opener is not None else urllib.request.urlopen
+    try:
+        with open_fn(request, timeout=settings.timeout_s) as response:
+            raw = response.read()
+    except urllib.error.HTTPError as exc:
+        raise SwarmLLMTransportError(f"openrouter:http-{exc.code}") from None
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise SwarmLLMTransportError(f"openrouter:transport-{type(exc).__name__}") from None
+    text_raw = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
+    try:
+        parsed = json.loads(text_raw) if text_raw.strip() else {}
+    except json.JSONDecodeError:
+        raise SwarmLLMTransportError("openrouter:invalid-json") from None
+    if not isinstance(parsed, dict):
+        raise SwarmLLMTransportError("openrouter:unrecognized-response-shape")
+    return parsed
+
+
 def _rationale(text: str) -> str:
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     body = " ".join(lines[1:]) if len(lines) > 1 else (lines[0] if lines else "")
@@ -261,10 +405,10 @@ def _fallback_output(member: SwarmMember, output: str, ok: bool, err: str | None
     return f"FALLBACK_DETERMINISTIC:FAIL:{err or 'deterministic failure'} | {output}"
 
 
-def _emit_fallback(reason: str) -> None:
+def _emit_fallback(reason: str, primary: str = "opencode_generate_text") -> None:
     emit_fallback_event(
         component="orchestrator.swarm_llm",
-        primary="opencode_generate_text",
+        primary=primary,
         fallback="deterministic-analyzer",
         reason=reason[:300],
         action_required="LLM swarm unavailable; deterministic evidence used instead",
@@ -283,21 +427,27 @@ def build_swarm_llm_executor(
         det_output, det_ok, det_err = deterministic(member, prompt, tool_records)
         payload = {
             "prompt": _build_prompt(member, prompt, tool_records, det_output),
-            "model": parse_model_ref(settings.model_ref),
+            "model_ref": settings.model_ref,
         }
-        active_transport = transport if transport is not None else default_opencode_transport
+        if transport is not None:
+            active_transport = transport
+        elif settings.provider == "openrouter":
+            active_transport = default_openrouter_transport
+        else:
+            active_transport = default_opencode_transport
+        primary = f"{settings.provider}_generate_text"
         try:
             text = _extract_text(active_transport(payload, settings))
         except SwarmLLMTransportError as exc:
-            _emit_fallback(exc.reason)
+            _emit_fallback(exc.reason, primary=primary)
             return _fallback_output(member, det_output, det_ok, det_err)
         except Exception as exc:  # noqa: BLE001 - injected transports may raise anything
-            _emit_fallback(f"{type(exc).__name__}: {exc}")
+            _emit_fallback(f"{type(exc).__name__}: {exc}", primary=primary)
             return _fallback_output(member, det_output, det_ok, det_err)
 
         verdict = parse_swarm_verdict(text)
         if verdict is None:
-            _emit_fallback("unparseable-verdict")
+            _emit_fallback("unparseable-verdict", primary=primary)
             return _fallback_output(member, det_output, det_ok, det_err)
 
         rationale = _rationale(text)
@@ -327,10 +477,13 @@ def build_swarm_llm_executor_for(
     resolved = settings if settings is not None else resolve_swarm_llm_settings()
     if not resolved.enabled:
         return None
+    active_transport = transport
+    if active_transport is None and resolved.provider == "openrouter":
+        active_transport = partial(default_openrouter_transport, cwd=coordinator.workspace_path)
     return build_swarm_llm_executor(
         deterministic=coordinator._execute_deterministic_role,
         settings=resolved,
-        transport=transport,
+        transport=active_transport,
     )
 
 

@@ -184,7 +184,10 @@ def test_executor_approved_dispatches_as_agent_executed(tmp_path: Path) -> None:
     assert result.execution_kind is SwarmExecutionKind.AGENT_EXECUTED
     assert result.success is True
     assert result.output.startswith("LLM:APPROVED")
-    assert transport.payloads and transport.payloads[0]["model"]["id"] == "deepseek-v4.1-flash-free"
+    assert (
+        transport.payloads
+        and transport.payloads[0]["model_ref"] == "opencode/deepseek-v4.1-flash-free#low"
+    )
 
 
 def test_executor_rejected_fails_task_and_consensus(tmp_path: Path) -> None:
@@ -279,6 +282,7 @@ def test_gate1_consumes_llm_rejection(monkeypatch: pytest.MonkeyPatch, tmp_path:
 
     monkeypatch.setattr(swarm_llm, "default_opencode_transport", _rejecting)
     monkeypatch.setenv("CORP_SWARM_LLM", "1")
+    monkeypatch.setenv("CORP_SWARM_PROVIDER", "opencode")
     graph = AutonomousEngineeringGraph(
         task=TaskInput(
             ticket_id="IMP-0078-TEST",
@@ -323,6 +327,7 @@ def test_mcp_swarm_consensus_use_llm_true_reports_active(
         return {"data": {"text": "APPROVED\nmcp llm ok"}}
 
     monkeypatch.setattr(swarm_llm, "default_opencode_transport", _approving)
+    monkeypatch.setenv("CORP_SWARM_PROVIDER", "opencode")
     from corporate_engineer.mcp.server import CorporateEngineerMCPServer
 
     server = CorporateEngineerMCPServer(workspace_root=REPO_ROOT, allow_mutations=False)

@@ -1296,6 +1296,286 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Complexidade**: Baixa (S).
 - **Riscos**: mínimo (o CHAOS continua exercitando o fallback; apenas o ambiente do subprocesso fica controlado).
 - **Critérios de Aceite**: teste passa com e sem `python` no `PATH` (A/B como no `IMP-0083`); pre-push strict audit verde sem workaround de `PATH`; suíte smoke verde.
+
+---
+
+### 🔹 IMP-0086: Audit com Motivo da Falha de Testes
+- **Categoria**: `QUALITY` | `DEVELOPER_EXPERIENCE`
+- **Status**: `APPROVED` (Sprint 2)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: `audit --strict` imprime só `❌ Strict Test Verification FAIL.` (`cli/commands/quality.py:331`), descartando o `stdout`/`stderr` que `QualityGateRunner.run_tests` já retorna (`quality/gate.py:148-154`). Em 2026-12-21, diagnosticar o pre-push reprovado exigiu reexecutar a suíte manualmente.
+- **Solução Proposta**: no modo texto, imprimir o resumo do pytest (`short test summary info`, truncado) ou gravar o output completo em log e apontar o caminho; `--format json` mantém o payload integral.
+- **Benefícios Esperados**: diagnóstico direto da falha, menos reexecuções de 100–600 s.
+- **Componentes Afetados**: `src/corporate_engineer/cli/commands/quality.py`, `tests/`.
+- **Complexidade**: Baixa-Média (S-M).
+- **Riscos**: output gigante no terminal → truncar.
+- **Critérios de Aceite**: falha de teste no audit imprime os nodeids que falharam (ou caminho do log); teste unitário cobre; smoke verde.
+
+---
+
+### 🔹 IMP-0087: Workers do Pre-Push Configuráveis por Ambiente
+- **Categoria**: `AUTOMATION` | `RELIABILITY`
+- **Status**: `APPROVED` (Sprint 2)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: `quality/git_hooks_installer.py:100` fixa `--workers auto` no hook gerado. No sandbox de 8 GB / 12 CPUs, `-n auto` derrubou o servidor por pressão de memória em 2026-12-21/22; o workaround (`--workers 2`) é sobrescrito sempre que o instalador regenera o hook.
+- **Solução Proposta**: gerar `--workers "${CORP_PREPUSH_WORKERS:-auto}"` (ou ler config do workspace) e documentar em `AGENTS.md`.
+- **Benefícios Esperados**: funciona em máquinas com pouca RAM sem editar hook.
+- **Componentes Afetados**: `quality/git_hooks_installer.py`, `tests/`, docs.
+- **Complexidade**: Baixa (S).
+- **Riscos**: valor inválido → validar/ignorar no audit.
+- **Critérios de Aceite**: hook gerado respeita a variável; default `auto` preservado; teste cobre.
+
+---
+
+### 🔹 IMP-0088: Auditoria de Drift de Registro do Backlog
+- **Categoria**: `GOVERNANCE`
+- **Status**: `APPROVED` (Sprint 4)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: em 2026-12-22, 7 itens estavam `IMPLEMENTED` no backlog mesmo com branches mergeadas; descoberto manualmente. O `contract_enforcer.py` já lê o backlog (linha 319) mas não valida status contra merges.
+- **Solução Proposta**: contrato em `audit --contracts` que sinaliza item `IMPLEMENTED` cuja branch registrada já é ancestral de `main` (sugerindo promoção a `VERIFIED`), com a mesma checagem inline `git merge-base --is-ancestor` do `IMP-0084`.
+- **Benefícios Esperados**: registro sempre fiel ao git.
+- **Componentes Afetados**: `quality/contract_enforcer.py`, `tests/test_contract_enforcer_auto_pipeline.py`.
+- **Complexidade**: Baixa-Média (S-M).
+- **Riscos**: parsing do markdown frágil → tolerar formatos ausentes.
+- **Critérios de Aceite**: mergeado sinaliza; não mergeado não; zero falso positivo no repo real; testes RED→GREEN.
+
+---
+
+### 🔹 IMP-0089: Ignorar Logs de Sessão no Git
+- **Categoria**: `MAINTAINABILITY`
+- **Status**: `APPROVED` (Sprint 1)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: 11 `*.log` de sessões acumulados na raiz sem regra no `.gitignore`, poluindo o `git status`.
+- **Solução Proposta**: regra `/*.log` (raiz) no `.gitignore`.
+- **Benefícios Esperados**: workspace limpo.
+- **Componentes Afetados**: `.gitignore`.
+- **Complexidade**: Baixa (S).
+- **Riscos**: nenhum (logs nunca versionados).
+- **Critérios de Aceite**: logs somem do `git status`; nenhum arquivo versionado afetado.
+
+---
+
+### 🔹 IMP-0090: Hermeticidade Sistemática dos Testes de Subprocesso
+- **Categoria**: `QUALITY`
+- **Status**: `APPROVED` (Sprint 5)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: testes que disparam subprocessos herdando o ambiente podem flakear por `PATH`/recursos da máquina (caso real do `IMP-0085`; no mesmo arquivo, os `subprocess.run` das linhas 260/372/400 ainda herdam o ambiente).
+- **Solução Proposta**: varredura dos `subprocess.run`/`Popen` em `tests/` sem `env=`; injetar ambiente controlado onde o binário externo é o objeto; `skipif` explícito quando a ferramenta externa não existir.
+- **Benefícios Esperados**: pre-push determinístico entre máquinas.
+- **Componentes Afetados**: `tests/`.
+- **Complexidade**: Média (M).
+- **Riscos**: excesso de isolamento esconder bugs reais → manter o binário real.
+- **Critérios de Aceite**: lista auditada documentada; testes passam com `PATH` mínimo; smoke verde.
+
+---
+
+### 🔹 IMP-0091: CI Não Roda o Tier Slow Duas Vezes
+- **Categoria**: `EFFICIENCY` | `QUALITY`
+- **Status**: `APPROVED` (Sprint 3)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: o job rápido roda `pytest tests/ -n auto` sem `-m "not slow"` (`.github/workflows/ci.yml:44`) e o job `slow-tier` roda `-m slow` de novo (`ci.yml:68`) — ~223 testes duplicados por PR.
+- **Solução Proposta**: adicionar `-m "not slow"` ao job rápido.
+- **Benefícios Esperados**: CI mais rápido/barato, sem perda de cobertura.
+- **Componentes Afetados**: `.github/workflows/ci.yml`.
+- **Complexidade**: Baixa (S).
+- **Riscos**: nenhum (o slow continua coberto no job espelho).
+- **Critérios de Aceite**: os dois jobs somam a suíte completa sem sobreposição.
+
+---
+
+### 🔹 IMP-0092: Gate de Cobertura Mínima
+- **Categoria**: `QUALITY`
+- **Status**: `APPROVED` (Sprint 3)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: `pytest-cov` instalado, mas sem `--cov-fail-under` nem config de coverage; o baseline medido foi 87% (2026-12-08) e pode cair sem aviso.
+- **Solução Proposta**: configurar `[tool.coverage]` + `--cov-fail-under` (ex.: 85) no CI e, opcionalmente, no `audit --strict`.
+- **Benefícios Esperados**: regressão de cobertura vira falha explícita.
+- **Componentes Afetados**: `pyproject.toml`, `.github/workflows/ci.yml`.
+- **Complexidade**: Baixa (S).
+- **Riscos**: piso alto demais travar PRs → começar no baseline com folga.
+- **Critérios de Aceite**: CI falha abaixo do piso; piso documentado.
+
+---
+
+### 🔹 IMP-0093: `state.md` com Dashboard Compacto e Métricas Mais-Recentes-Primeiro
+- **Categoria**: `MAINTAINABILITY`
+- **Status**: `APPROVED` (Sprint 1)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: a célula de Testes da Seção 1 tem 1000+ palavras e começa com `538/538 ... (2026-12-10)`; o `session_start.py:109` exibe esse prefixo como snapshot (real em 2026-12-22: smoke 675 passed).
+- **Solução Proposta**: encurtar a linha para o último resultado + link para a Seção 5; mover o histórico para a Seção 5/arquivo.
+- **Benefícios Esperados**: snapshot de sessão correto; leitura humana do estado.
+- **Componentes Afetados**: `state.md`.
+- **Complexidade**: Baixa-Média (S-M).
+- **Riscos**: perder histórico → mover, não apagar.
+- **Critérios de Aceite**: snapshot mostra o resultado mais recente; histórico preservado na Seção 5.
+
+---
+
+### 🔹 IMP-0094: Reconciliação da Tabela Resumo do Backlog
+- **Categoria**: `GOVERNANCE`
+- **Status**: `APPROVED` (Sprint 1)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: a tabela resumo para no `IMP-0054` (linha 81) enquanto as seções detalhadas vão até o `IMP-0085` (~linha 1290).
+- **Solução Proposta**: completar as linhas faltantes ou aposentar a tabela em favor das seções (decidir no item).
+- **Benefícios Esperados**: registro sem item faltante nem duplicação de fonte de verdade.
+- **Componentes Afetados**: `.agents/orchestration/improvement-backlog.md`.
+- **Complexidade**: Baixa (S).
+- **Riscos**: duplicação de fonte de verdade → preferir aposentar a tabela.
+- **Critérios de Aceite**: registro sem item faltante.
+
+---
+
+### 🔹 IMP-0095: Calibração do NLI (Platt/Isotônica) e Decisão de Threshold
+- **Categoria**: `QUALITY` | `AI`
+- **Status**: `APPROVED` (Sprint 4)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: accuracy alta com ECE 0.596 no holdout (`IMP-0056`/`ADR-062`); a calibração foi adiada por exigir aprovação.
+- **Solução Proposta**: ajustar o calibrador no split de validação, avaliar no holdout selado e decidir o threshold com o scorecard; mudança da semântica viva só após aprovação do resultado.
+- **Benefícios Esperados**: probabilidades confiáveis para decisões e gates.
+- **Componentes Afetados**: `system_one/`, `eval/`, `models/`.
+- **Complexidade**: Média (M).
+- **Riscos**: overfit no holdout → calibrar só na validação.
+- **Critérios de Aceite**: ECE reduzido sem perder accuracy; decisão registrada em ADR.
+
+---
+
+### 🔹 IMP-0096: Check Automático de Drift do Eval vs `ADR-062 §8`
+- **Categoria**: `GOVERNANCE`
+- **Status**: `APPROVED` (Sprint 4)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: o drift dos números do holdout foi registrado à mão em `ADR-062 §9`.
+- **Solução Proposta**: comparar a tabela do ADR com o último relatório persistido em `data/evals/` e alertar quando divergir.
+- **Benefícios Esperados**: números documentados sempre conferem com a execução real.
+- **Componentes Afetados**: `eval/`, `cli/commands/evaluation.py`, testes.
+- **Complexidade**: Baixa (S).
+- **Riscos**: relatórios ausentes → skip estruturado.
+- **Critérios de Aceite**: divergência detectada com mensagem; sem relatório não falha.
+
+---
+
+### 🔹 IMP-0097: Backoff/Cache Consciente de Quota no Swarm LLM (429)
+- **Categoria**: `RELIABILITY`
+- **Status**: `APPROVED` (Sprint 5)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: sondas de 2026-12-13 com 429 de quota free compartilhada; sem retry/cache, cada tentativa gasta quota e degrada o fluxo.
+- **Solução Proposta**: respeitar `Retry-After`, backoff limitado, cache de resposta por (model, prompt) com TTL curto e marcador de degradação explícito.
+- **Benefícios Esperados**: uso diário previsível do plano free.
+- **Componentes Afetados**: `orchestrator/swarm_llm.py`, testes.
+- **Complexidade**: Média (M).
+- **Riscos**: cache mascarar resposta velha → TTL curto.
+- **Critérios de Aceite**: 429 não derruba a tarefa; fallback rotulado preservado; testes com transporte fake.
+
+---
+
+### 🔹 IMP-0098: Smoke ao Vivo do Swarm com Skip Sem Chave + Fixture
+- **Categoria**: `QUALITY`
+- **Status**: `APPROVED` (Sprint 4)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: o smoke ao vivo do OpenRouter ficou pendente de chave no `.env` (`IMP-0079 §5`).
+- **Solução Proposta**: teste que pula sem chave e, quando houver, grava fixture sanitizada para regressão offline.
+- **Benefícios Esperados**: fecha o buraco do transporte vivo sem custo em CI.
+- **Componentes Afetados**: `tests/`, `data/`.
+- **Complexidade**: Baixa-Média (S-M).
+- **Riscos**: fixture conter conteúdo sensível → sanitizar.
+- **Critérios de Aceite**: skip limpo sem chave; fixture sanitizada versionada.
+
+---
+
+### 🔹 IMP-0099: Mutation Testing Agendado (Nightly)
+- **Categoria**: `QUALITY`
+- **Status**: `APPROVED` (Sprint 3)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: `--mutation` existe mas nada o executa periodicamente.
+- **Solução Proposta**: job noturno (ou workflow manual) nos módulos alterados recentemente, com relatório publicado.
+- **Benefícios Esperados**: pega testes fracos que o smoke não pega.
+- **Componentes Afetados**: `.github/workflows/`, `quality/mutation.py`.
+- **Complexidade**: Média (M).
+- **Riscos**: custo de CI → limitar a arquivos alterados e `--max-mutants`.
+- **Critérios de Aceite**: relatório gerado; mutantes sobreviventes listados.
+
+---
+
+### 🔹 IMP-0100: Descoberta de Interpretador no `launch_mcp.mjs` em Paridade com o `doctor`
+- **Categoria**: `RELIABILITY`
+- **Status**: `APPROVED` (Sprint 2)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: o launcher tenta `.venv` e depois `python` nu; quando a `.venv` some (3× nesta semana), o MCP não sobe se não houver `python` no `PATH`.
+- **Solução Proposta**: reaproveitar a cadeia de descoberta do `doctor` (uv, py launcher, locais conhecidos) no `launch_mcp.mjs`.
+- **Benefícios Esperados**: MCP sobe mesmo com ambiente degradado.
+- **Componentes Afetados**: `.agents/plugins/corporate-engineer/launch_mcp.mjs`, `tests/`.
+- **Complexidade**: Baixa-Média (S-M).
+- **Riscos**: ordem de precedência → manter `.venv` primeiro.
+- **Critérios de Aceite**: sem `.venv` e sem `python` no `PATH` o MCP sobe via descoberta alternativa; fallback JSON preservado.
+
+---
+
+### 🔹 IMP-0101: Mensagem de Bloqueio do `pre_tool_security_guard` com Remediação Exata
+- **Categoria**: `AUTOMATION` | `UX`
+- **Status**: `APPROVED` (Sprint 2)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: com a `.venv` quebrada, o guard fail-closed bloqueia `shell`/`write`/`edit` com texto genérico; a recuperação foi manual 3× nesta semana.
+- **Solução Proposta**: incluir no bloqueio o comando exato de remediação (`uv python install 3.11.9` + `uv pip install -e ".[dev,onnx]"`).
+- **Benefícios Esperados**: recuperação em um passo.
+- **Componentes Afetados**: hook `pre_tool_security_guard`, testes de hooks.
+- **Complexidade**: Baixa (S).
+- **Riscos**: mensagem longa → truncar.
+- **Critérios de Aceite**: bloqueio traz o comando; teste cobre.
+
+---
+
+### 🔹 IMP-0102: Restantes do `ADR-067 §5` (Plugin, HTTP, Locais Extras)
+- **Categoria**: `INTEGRATION`
+- **Status**: `APPROVED` (Sprint 5)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: follow-ups deliberadamente fora de escopo: empacotamento dos hooks em plugin, handler `http` e locais de config extras.
+- **Solução Proposta**: avaliar cada um com o custo/benefício do `ADR-067 §5` e implementar os aprovados.
+- **Benefícios Esperados**: paridade completa com o contrato de hooks do Claude Code.
+- **Componentes Afetados**: `.claude/settings.json`, `.codex/hooks.json`, `harness_hook.py`, plugin OpenCode.
+- **Complexidade**: Média-Alta (M-L).
+- **Riscos**: orçamento de 1,5 s do harness.
+- **Critérios de Aceite**: decisão registrada por item; paridade `hooks.json`×plugin preservada.
+
+---
+
+### 🔹 IMP-0103: Classificar Drift de Branch como "Mergeado" no Resumo de Sessão
+- **Categoria**: `GOVERNANCE`
+- **Status**: `APPROVED` (Sprint 1)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: o resumo exibe `State.md lists: docs/turnover-118 (drift)` para branch já mergeada; o `IMP-0084` já aceita esse caso no contrato.
+- **Solução Proposta**: na exibição, classificar com `git merge-base --is-ancestor`: "merged" vs "drift".
+- **Benefícios Esperados**: fim do alarme falso no início de cada sessão.
+- **Componentes Afetados**: componente que gera o resumo (hook/plugin), testes.
+- **Complexidade**: Baixa (S).
+- **Riscos**: nenhum.
+- **Critérios de Aceite**: branch mergeada aparece como merged; não mergeada continua drift.
+
+---
+
+### 🔹 IMP-0104: Cobertura Combinada Fast+Slow
+- **Categoria**: `QUALITY`
+- **Status**: `APPROVED` (Sprint 3)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: os tiers rodam em jobs separados no CI; nenhum agrega a cobertura dos dois.
+- **Solução Proposta**: publicar `coverage.xml` por job e combinar (artifact + `coverage combine`).
+- **Benefícios Esperados**: visão real da cobertura no CI.
+- **Componentes Afetados**: `.github/workflows/ci.yml`.
+- **Complexidade**: Média (M).
+- **Riscos**: combinação frágil → validar no próprio PR.
+- **Critérios de Aceite**: relatório combinado disponível no CI.
+
+---
+
+### 🔹 IMP-0105: `RUNBOOK` Operacional a Partir da Seção 7 da Análise E2E
+- **Categoria**: `DOCUMENTATION`
+- **Status**: `APPROVED` (Sprint 5)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: a análise E2E propôs o lado humano & operacional, mas não há runbook acionável.
+- **Solução Proposta**: `docs/RUNBOOK.md` com ambiente quebrado, ticket ruim, review político, on-call/incidente e legado.
+- **Benefícios Esperados**: operação previsível em situações reais.
+- **Componentes Afetados**: `docs/`.
+- **Complexidade**: Média (M).
+- **Riscos**: virar texto decorativo → cada seção com passos acionáveis.
+- **Critérios de Aceite**: runbook revisado com casos reais do repo.
 - **Data de Descoberta**: 2026-12-14
 - **Problema / Limitação Atual**: os hooks dos harnesses usavam `python` nu (inexistente no PATH deste sandbox), não fechavam em timeout/crash do guard (`PreToolUse` do Claude segue em falha não-bloqueante), não cobriam `NotebookEdit`/tools MCP e tinham timeouts invertidos; `stop_hook_active` era descartado pelo adapter.
 - **Solução Proposta (Onda 1)**: `${CLAUDE_PROJECT_DIR}` + cadeia da `.venv` nos lançadores, `onFailure: block`, matcher `NotebookEdit|mcp__.*`, ordering 60 > 45 > 30 s, `stop_hook_active` repassado, Stop com `additionalContext` e `NotebookEdit` normalizado.

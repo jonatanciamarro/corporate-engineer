@@ -23,6 +23,8 @@ Repository-wide operating standards and instructions for AI agents working in `c
 - Format Check: `.venv\Scripts\ruff format --check .`
 - Type Check: `.venv\Scripts\mypy .`
 - Pre-Flight Secret Scanner: `.venv\Scripts\python .agents/skills/corp-pipeline/scripts/secret_scanner.py .`
+- Workers do pre-push (máquinas com pouca RAM): `$env:CORP_PREPUSH_WORKERS=2` antes do `git push` (default `auto`, `IMP-0087`)
+- Runbook operacional (incidentes, ambiente quebrado, on-call, legado): [docs/RUNBOOK.md](docs/RUNBOOK.md)
 
 ## Standards & Operating Invariants
 

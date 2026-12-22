@@ -297,4 +297,5 @@ flowchart LR
 - **Backlog Contínuo de Melhorias**: [.agents/orchestration/improvement-backlog.md](./.agents/orchestration/improvement-backlog.md)
 - **Pipeline Corporativo & Skills**: [.agents/skills/corp-pipeline/SKILL.md](./.agents/skills/corp-pipeline/SKILL.md)
 - **Estado Atual da Sessão**: [state.md](./state.md)
+- **Runbook Operacional**: [docs/RUNBOOK.md](./docs/RUNBOOK.md)
 - **Regras para Agentes**: [AGENTS.md](./AGENTS.md)

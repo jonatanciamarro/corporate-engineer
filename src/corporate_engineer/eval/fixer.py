@@ -2,30 +2,113 @@
 AST Auto-Refactor & Self-Healing Fixer (IMP-0012).
 Applies conservative, deterministic AST transformations using ast.NodeTransformer
 to automatically resolve structural violations and type-hinting omissions.
+
+The transformations are applied as surgical text edits over the original source
+instead of re-serializing the whole tree, so comments, shebangs, encoding lines
+and the formatting of untouched code are preserved.
 """
 
 from __future__ import annotations
 
 import ast
+import io
 import os
+import tokenize
+from dataclasses import dataclass
 from pathlib import Path
 
 from corporate_engineer.models import FixDetail, FixReport
 from corporate_engineer.system_one.router import SystemOneRouter
 
 
+@dataclass(frozen=True)
+class _TextEdit:
+    """Replacement of source text between two (1-based line, 0-based char column) positions."""
+
+    start_line: int
+    start_col: int
+    end_line: int
+    end_col: int
+    replacement: str
+
+
+def _char_col(line_text: str, byte_col: int) -> int:
+    """Convert an AST UTF-8 byte column offset into a character offset."""
+    return len(line_text.encode("utf-8")[:byte_col].decode("utf-8", errors="ignore"))
+
+
+def _node_span(node: ast.AST, lines: list[str]) -> tuple[int, int, int, int]:
+    """Return (start_line, start_col, end_line, end_col) for a located AST node."""
+    lineno = getattr(node, "lineno", None)
+    col = getattr(node, "col_offset", None)
+    if lineno is None or col is None:
+        raise ValueError(f"Node {type(node).__name__} has no source position")
+    end_lineno = getattr(node, "end_lineno", None) or lineno
+    end_col = getattr(node, "end_col_offset", None) or col
+    return (
+        lineno,
+        _char_col(lines[lineno - 1], col),
+        end_lineno,
+        _char_col(lines[end_lineno - 1], end_col),
+    )
+
+
+def _apply_edits(code: str, edits: list[_TextEdit]) -> str:
+    """Apply non-overlapping edits from the end of the file backwards."""
+    lines = code.splitlines(keepends=True)
+    line_offsets: list[int] = []
+    total = 0
+    for line in lines:
+        line_offsets.append(total)
+        total += len(line)
+
+    def offset(line: int, col: int) -> int:
+        return line_offsets[line - 1] + col
+
+    patched = code
+    for edit in sorted(edits, key=lambda e: offset(e.start_line, e.start_col), reverse=True):
+        start = offset(edit.start_line, edit.start_col)
+        end = offset(edit.end_line, edit.end_col)
+        patched = patched[:start] + edit.replacement + patched[end:]
+    return patched
+
+
+def _signature_colon(source: str, node: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[int, int]:
+    """Locate the ':' that closes a function signature as (line, char column)."""
+    lines = source.splitlines(keepends=True)
+    first_body_line = node.body[0].lineno if node.body else node.lineno
+    segment = "".join(lines[node.lineno - 1 : first_body_line])
+    depth = 0
+    for tok in tokenize.generate_tokens(io.StringIO(segment).readline):
+        if tok.type != tokenize.OP:
+            continue
+        if tok.string in "([{":
+            depth += 1
+        elif tok.string in ")]}":
+            depth -= 1
+        elif tok.string == ":" and depth == 0:
+            return node.lineno + tok.start[0] - 1, tok.start[1]
+    raise ValueError(f"Could not locate the signature colon of {node.name}()")
+
+
 class InitReturnAnnotationFixer(ast.NodeTransformer):
     """Adds '-> None' return annotation to __init__ methods lacking explicit return types."""
 
-    def __init__(self, file_path: str = "") -> None:
+    def __init__(self, file_path: str = "", source: str = "") -> None:
         super().__init__()
         self.file_path = file_path
+        self.source = source
         self.fixes: list[FixDetail] = []
+        self.edits: list[_TextEdit] = []
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.FunctionDef:
         self.generic_visit(node)
-        if node.name == "__init__" and node.returns is None:
-            node.returns = ast.Constant(value=None)
+        if node.name == "__init__" and node.returns is None and self.source:
+            try:
+                line, col = _signature_colon(self.source, node)
+            except ValueError:
+                return node
+            self.edits.append(_TextEdit(line, col, line, col, " -> None"))
             self.fixes.append(
                 FixDetail(
                     file_path=self.file_path,
@@ -42,10 +125,12 @@ class InitReturnAnnotationFixer(ast.NodeTransformer):
 class MutableDefaultArgumentFixer(ast.NodeTransformer):
     """Replaces mutable default arguments ([], {}) with None and injects body preambles."""
 
-    def __init__(self, file_path: str = "") -> None:
+    def __init__(self, file_path: str = "", source: str = "") -> None:
         super().__init__()
         self.file_path = file_path
+        self.source = source
         self.fixes: list[FixDetail] = []
+        self.edits: list[_TextEdit] = []
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.FunctionDef:
         self.generic_visit(node)
@@ -60,73 +145,76 @@ class MutableDefaultArgumentFixer(ast.NodeTransformer):
     def _transform_function_args(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
         args = node.args.args
         defaults = node.args.defaults
-        if not defaults:
+        if not defaults or not self.source:
             return
 
+        lines = self.source.splitlines(keepends=True)
         # Align defaults with corresponding positional arguments
         offset = len(args) - len(defaults)
-        new_defaults: list[ast.expr] = []
-        preamble_stmts: list[ast.stmt] = []
+        preamble: list[tuple[str, ast.expr]] = []
 
         for i, default in enumerate(defaults):
             arg = args[offset + i]
-            if isinstance(default, (ast.List, ast.Dict, ast.Set)):
-                # Replace default with None
-                new_defaults.append(ast.Constant(value=None))
-
-                # Create preamble: if arg is None: arg = <default>
-                test = ast.Compare(
-                    left=ast.Name(id=arg.arg, ctx=ast.Load()),
-                    ops=[ast.Is()],
-                    comparators=[ast.Constant(value=None)],
+            if not isinstance(default, (ast.List, ast.Dict, ast.Set)):
+                continue
+            try:
+                start_line, start_col, end_line, end_col = _node_span(default, lines)
+            except ValueError:
+                continue
+            self.edits.append(_TextEdit(start_line, start_col, end_line, end_col, "None"))
+            preamble.append((arg.arg, default))
+            self.fixes.append(
+                FixDetail(
+                    file_path=self.file_path,
+                    rule_name="mutable_default_argument",
+                    line_number=node.lineno,
+                    description=(
+                        f"Substituído argumento padrão mutável '{arg.arg}' por None "
+                        "com inicialização defensiva no corpo"
+                    ),
+                    original_snippet=f"{arg.arg}={ast.unparse(default)}",
+                    fixed_snippet=f"{arg.arg}=None",
                 )
-                assign = ast.Assign(
-                    targets=[ast.Name(id=arg.arg, ctx=ast.Store())],
-                    value=default,
-                )
-                if_stmt = ast.If(test=test, body=[assign], orelse=[])
-                preamble_stmts.append(if_stmt)
+            )
 
-                self.fixes.append(
-                    FixDetail(
-                        file_path=self.file_path,
-                        rule_name="mutable_default_argument",
-                        line_number=node.lineno,
-                        description=(
-                            f"Substituído argumento padrão mutável '{arg.arg}' por None "
-                            "com inicialização defensiva no corpo"
-                        ),
-                        original_snippet=f"{arg.arg}={ast.unparse(default)}",
-                        fixed_snippet=f"{arg.arg}=None",
-                    )
-                )
-            else:
-                new_defaults.append(default)
+        if not preamble:
+            return
 
-        node.args.defaults = new_defaults
+        # Insert the defensive preamble on its own line right after the docstring
+        # (or after the signature line when there is no docstring).
+        is_docstring = (
+            bool(node.body)
+            and isinstance(node.body[0], ast.Expr)
+            and isinstance(node.body[0].value, ast.Constant)
+            and isinstance(node.body[0].value.value, str)
+        )
+        if is_docstring:
+            insert_after = node.body[0].end_lineno or node.body[0].lineno
+        else:
+            try:
+                insert_after = _signature_colon(self.source, node)[0]
+            except ValueError:
+                return
+        if insert_after >= len(lines):
+            return
 
-        if preamble_stmts:
-            # Preserve docstring as first statement if present
-            insert_idx = 0
-            if (
-                node.body
-                and isinstance(node.body[0], ast.Expr)
-                and isinstance(node.body[0].value, ast.Constant)
-                and isinstance(node.body[0].value.value, str)
-            ):
-                insert_idx = 1
-
-            for stmt in reversed(preamble_stmts):
-                node.body.insert(insert_idx, stmt)
+        indent = " " * (node.col_offset + 4)
+        block = "".join(
+            f"{indent}if {name} is None:\n{indent}    {name} = {ast.unparse(default)}\n"
+            for name, default in preamble
+        )
+        self.edits.append(_TextEdit(insert_after + 1, 0, insert_after + 1, 0, block))
 
 
 class RedundantPassCleaner(ast.NodeTransformer):
     """Removes redundant 'pass' statements when docstrings or other statements are present."""
 
-    def __init__(self, file_path: str = "") -> None:
+    def __init__(self, file_path: str = "", source: str = "") -> None:
         super().__init__()
         self.file_path = file_path
+        self.source = source
         self.fixes: list[FixDetail] = []
+        self.edits: list[_TextEdit] = []
 
     def visit_ClassDef(self, node: ast.ClassDef) -> ast.ClassDef:
         self.generic_visit(node)
@@ -146,23 +234,43 @@ class RedundantPassCleaner(ast.NodeTransformer):
     def _clean_body(
         self, node: ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef | ast.Module
     ) -> None:
-        if len(node.body) > 1:
-            new_body: list[ast.stmt] = []
-            for stmt in node.body:
-                if isinstance(stmt, ast.Pass):
-                    self.fixes.append(
-                        FixDetail(
-                            file_path=self.file_path,
-                            rule_name="redundant_pass",
-                            line_number=stmt.lineno,
-                            description="Removida instrução 'pass' redundante",
-                            original_snippet="pass",
-                            fixed_snippet="",
-                        )
+        if len(node.body) <= 1:
+            return
+        lines = self.source.splitlines(keepends=True) if self.source else []
+        new_body: list[ast.stmt] = []
+        for stmt in node.body:
+            if not isinstance(stmt, ast.Pass) or not lines:
+                new_body.append(stmt)
+                continue
+            line_text = lines[stmt.lineno - 1].strip()
+            if line_text != "pass" and not line_text.startswith(("pass ", "pass#")):
+                # 'pass' shares its line with other code: leave it untouched.
+                new_body.append(stmt)
+                continue
+            end_line = stmt.end_lineno or stmt.lineno
+            if end_line < len(lines):
+                self.edits.append(_TextEdit(stmt.lineno, 0, end_line + 1, 0, ""))
+            else:
+                self.edits.append(
+                    _TextEdit(
+                        stmt.lineno,
+                        0,
+                        end_line,
+                        len(lines[end_line - 1].rstrip("\n")),
+                        "",
                     )
-                else:
-                    new_body.append(stmt)
-            node.body = new_body
+                )
+            self.fixes.append(
+                FixDetail(
+                    file_path=self.file_path,
+                    rule_name="redundant_pass",
+                    line_number=stmt.lineno,
+                    description="Removida instrução 'pass' redundante",
+                    original_snippet="pass",
+                    fixed_snippet="",
+                )
+            )
+        node.body = new_body
 
 
 class ASTSelfHealingFixer:
@@ -175,31 +283,30 @@ class ASTSelfHealingFixer:
         """Parses, applies transformations and returns refactored code and fix details."""
         tree = ast.parse(code)
         all_fixes: list[FixDetail] = []
+        all_edits: list[_TextEdit] = []
 
         # 1. __init__ return annotation
-        init_fixer = InitReturnAnnotationFixer(file_path=file_path)
+        init_fixer = InitReturnAnnotationFixer(file_path=file_path, source=code)
         tree = init_fixer.visit(tree)
         all_fixes.extend(init_fixer.fixes)
+        all_edits.extend(init_fixer.edits)
 
         # 2. Mutable default arguments
-        mutable_fixer = MutableDefaultArgumentFixer(file_path=file_path)
+        mutable_fixer = MutableDefaultArgumentFixer(file_path=file_path, source=code)
         tree = mutable_fixer.visit(tree)
         all_fixes.extend(mutable_fixer.fixes)
+        all_edits.extend(mutable_fixer.edits)
 
         # 3. Redundant pass cleaner
-        pass_cleaner = RedundantPassCleaner(file_path=file_path)
+        pass_cleaner = RedundantPassCleaner(file_path=file_path, source=code)
         tree = pass_cleaner.visit(tree)
         all_fixes.extend(pass_cleaner.fixes)
+        all_edits.extend(pass_cleaner.edits)
 
         if not all_fixes:
             return code, []
 
-        ast.fix_missing_locations(tree)
-        fixed_code = ast.unparse(tree)
-
-        # Ensure trailing newline
-        if not fixed_code.endswith("\n"):
-            fixed_code += "\n"
+        fixed_code = _apply_edits(code, all_edits)
 
         # Syntactic safety check: ensure result parses cleanly
         ast.parse(fixed_code)

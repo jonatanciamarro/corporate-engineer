@@ -99,6 +99,18 @@ Gaps P0 encontrados no nosso lado: (1) lançadores dependiam de `python` nu no P
   locais de config e `http`.
 - Limitação de teste restante: `stop_hook_active` do harness real só é observável em sessão
   interativa do Claude Code (coberto por unidade no adapter/gate).
+- **Decisões de 2026-12-22 (`IMP-0102`)**: dos pendentes restantes, nenhum é implementado agora,
+  com motivo registrado por item:
+  - handler `http`: sem consumidor real (não há endpoint HTTP de hooks no projeto) --
+    implementar seria um handler sem uso; reavaliar quando existir um serviço que receba
+    eventos de hook.
+  - empacotamento em plugin: `.claude/settings.json` + `.codex/hooks.json` + plugin OpenCode já
+    entregam o disparo vivo; empacotar como plugin do Claude é distribuição, não capacidade nova.
+  - locais de config adicionais: a paridade atual é travada por teste entre `hooks.json` e o
+    plugin OpenCode; multiplicar locais criaria fontes de verdade sem consumidor
+    (`.claude/settings.local.json` passa a ser git-ignored por segurança).
+  - `SessionEnd`/`SubagentStart/Stop`/`TaskCreated/Completed` seguem fora de escopo com as
+    justificativas acima (orçamento de 1,5 s do harness / sem análogo no OpenCode).
 
 ## 6. Referências
 

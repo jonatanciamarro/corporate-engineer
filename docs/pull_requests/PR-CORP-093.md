@@ -63,4 +63,4 @@ por regressão de código. Evidência de 2026-12-21/22: o push só passou com
 - [x] Aprovação do usuário para implementar (`SAVED_NOT_APPROVED` → `IMPLEMENTED`)
 - [x] TDD RED -> GREEN com A/B de `PATH`
 - [x] state.md + backlog + este documento
-- [ ] Pre-Flight final (pre-push strict audit no push da branch)
+- [x] Pre-Flight final (pre-push strict audit PASS no push da branch; CI 3/3 verde no [PR #122](https://github.com/jonatanciamarro/corporate-engineer/pull/122))

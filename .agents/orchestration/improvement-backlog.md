@@ -1538,7 +1538,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0106: `state.md` -- Compactar a Célula "Ambiente Local"
 - **Categoria**: `MAINTAINABILITY`
-- **Status**: `APPROVED` (Sprint 6)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0106-sprint6-docs-registry`; Ref: [PR-CORP-099](docs/pull_requests/PR-CORP-099.md); evidência 2026-12-22: célula resumida ao estado atual e histórico (1.993 chars) movido para a Seção 5 sem perda)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: a célula "Ambiente Local" da Seção 1 acumula 1000+ palavras de histórico de recuperações; o `IMP-0093` resolveu o mesmo problema na linha de Testes.
 - **Solução Proposta**: resumir a célula ao estado atual + ponteiro, movendo o histórico para a Seção 5 (sem perda).
@@ -1552,7 +1552,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0107: Documentar `CORP_PREPUSH_WORKERS` no `AGENTS.md`
 - **Categoria**: `DOCUMENTATION`
-- **Status**: `APPROVED` (Sprint 6)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0106-sprint6-docs-registry`; Ref: [PR-CORP-099](docs/pull_requests/PR-CORP-099.md); evidência 2026-12-22: variável documentada nos Comandos do `AGENTS.md` com exemplo)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o `IMP-0087` tornou os workers configuráveis, mas o `AGENTS.md` (guia operacional) não menciona a variável.
 - **Solução Proposta**: adicionar `CORP_PREPUSH_WORKERS` (default `auto`) às notas de comandos/ambiente do `AGENTS.md`.
@@ -1622,7 +1622,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0112: Linkar `RUNBOOK.md` no `AGENTS.md` e `README`
 - **Categoria**: `DOCUMENTATION`
-- **Status**: `APPROVED` (Sprint 6)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0106-sprint6-docs-registry`; Ref: [PR-CORP-099](docs/pull_requests/PR-CORP-099.md); evidência 2026-12-22: links para `docs/RUNBOOK.md` nos Comandos do `AGENTS.md` e na seção 9 do `README.md`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o runbook (`IMP-0105`) não é descoberto por quem chega ao repo.
 - **Solução Proposta**: adicionar links para `docs/RUNBOOK.md` no `AGENTS.md` e no `README.md`.

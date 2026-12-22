@@ -11,6 +11,7 @@ import json
 import logging
 import math
 import random
+import re
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable
@@ -29,6 +30,9 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "EVAL_HOLDOUT_SPLIT_SUBPATH",
+    "check_eval_drift",
+    "latest_eval_report",
+    "parse_adr_baseline_accuracy",
     "persist_eval_report",
     "run_default_evaluation",
     "run_holdout_evaluation",
@@ -454,3 +458,74 @@ def persist_eval_report(report: EvalReport, workspace_root: str | Path = ".") ->
     out_path = out_dir / f"eval_report_{stamp}_{suffix}.json"
     out_path.write_text(report.model_dump_json(indent=2), encoding="utf-8")
     return out_path
+
+
+# IMP-0096: drift between the documented ADR baseline and the latest real report.
+ADR_BASELINE_TOLERANCE_PP = 2.0
+_ADR_ENGINE_ALIASES = {"onnx": "onnx", "majority": "majority", "heuristic": "heuristic"}
+
+
+def parse_adr_baseline_accuracy(
+    adr_path: str | Path, section_prefix: str = "## 8."
+) -> dict[str, float]:
+    """Parse the engine accuracy table of ADR-062 §8 as percentages (IMP-0096)."""
+    text = Path(adr_path).read_text(encoding="utf-8", errors="ignore")
+    in_section = False
+    header_seen = False
+    baseline: dict[str, float] = {}
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("## "):
+            in_section = stripped.startswith(section_prefix)
+            header_seen = False
+            continue
+        if not in_section or not stripped.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+        if len(cells) < 2:
+            continue
+        if not header_seen:
+            header_seen = cells[0].lower() == "engine"
+            continue
+        if set(cells[0]) <= {"-", " ", ":"}:
+            continue
+        engine = _ADR_ENGINE_ALIASES.get(cells[0].split(" (")[0].strip().lower())
+        match = re.search(r"(\d+(?:\.\d+)?)%", cells[1])
+        if engine and match and engine not in baseline:
+            baseline[engine] = float(match.group(1))
+    return baseline
+
+
+def latest_eval_report(reports_dir: str | Path = EVAL_REPORTS_SUBPATH) -> Path | None:
+    """Return the newest persisted eval report file, if any (IMP-0096)."""
+    directory = Path(reports_dir)
+    if not directory.is_dir():
+        return None
+    reports = sorted(directory.glob("eval_report_*.json"))
+    return reports[-1] if reports else None
+
+
+def check_eval_drift(
+    adr_path: str | Path,
+    reports_dir: str | Path = EVAL_REPORTS_SUBPATH,
+    tolerance_pp: float = ADR_BASELINE_TOLERANCE_PP,
+) -> list[str]:
+    """Compare the latest persisted report accuracy with the ADR baseline (IMP-0096)."""
+    baseline = parse_adr_baseline_accuracy(adr_path)
+    latest = latest_eval_report(reports_dir)
+    if not baseline or latest is None:
+        return []
+    payload = json.loads(latest.read_text(encoding="utf-8"))
+    engines = payload.get("engines") or {}
+    drift: list[str] = []
+    for engine, stats in sorted(engines.items()):
+        expected = baseline.get(engine)
+        if expected is None or not isinstance(stats, dict):
+            continue
+        observed = float(stats.get("accuracy") or 0.0) * 100.0
+        if abs(observed - expected) > tolerance_pp:
+            drift.append(
+                f"{engine}: ADR-062 baseline {expected:.2f}% vs último relatório "
+                f"{observed:.2f}% (> {tolerance_pp:.1f} pp)"
+            )
+    return drift

@@ -193,3 +193,15 @@ class FixReport(_FrozenDTO):
     dry_run: bool = False
     system_one_risk: str = "LOW"
     success: bool = True
+
+
+class CalibrationReport(_FrozenDTO):
+    """Probability calibration analysis of the System-One NLI (IMP-0095 / ADR-062)."""
+
+    samples: int = Field(description="Number of (probability, label) pairs analysed")
+    ece_raw: float = Field(description="Expected calibration error before calibration")
+    ece_platt: float = Field(description="ECE after Platt scaling")
+    ece_isotonic: float = Field(description="ECE after isotonic regression")
+    brier_raw: float = Field(description="Brier score before calibration")
+    brier_platt: float = Field(description="Brier score after Platt scaling")
+    brier_isotonic: float = Field(description="Brier score after isotonic regression")

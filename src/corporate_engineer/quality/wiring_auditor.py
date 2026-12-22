@@ -414,6 +414,8 @@ DEFAULT_OFFLINE_TOOL_ALLOWLIST: tuple[str, ...] = (
     # DTO contracts consumed by the offline LoRA tooling (IMP-0072 model package split).
     "corporate_engineer.models.lora",
     "corporate_engineer.quality.storage_cleaner",
+    # Offline NLI calibration analysis (IMP-0095): reachable via `dataset calibration`.
+    "corporate_engineer.system_one.calibration",
     "corporate_engineer.system_one.benchmark",
     "corporate_engineer.system_one.outlines_engine",
     "corporate_engineer.system_one.trainer",

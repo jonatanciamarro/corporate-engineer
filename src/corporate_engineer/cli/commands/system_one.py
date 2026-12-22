@@ -75,10 +75,15 @@ def register_dataset_parser(subparsers: Any) -> argparse.ArgumentParser:
     )
     dataset_parser.add_argument(
         "action",
-        choices=["generate", "extract-repo", "recipe", "active-learning"],
+        choices=["generate", "extract-repo", "recipe", "active-learning", "calibration"],
         default="generate",
         nargs="?",
-        help="Action: generate synthetic dataset, extract-repo real dataset, generate Colab recipe, or summarize active learning (default: generate)",
+        help="Action: generate synthetic dataset, extract-repo real dataset, generate Colab recipe, summarize active learning, or fit NLI calibration (default: generate)",
+    )
+    dataset_parser.add_argument(
+        "--input",
+        default=None,
+        help="Input JSONL of (prob, label) pairs for the calibration action",
     )
     dataset_parser.add_argument(
         "--output",
@@ -378,6 +383,33 @@ def handle_decide(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_dataset_calibration(args: argparse.Namespace) -> int:
+    """Fit Platt/isotonic calibration over (prob, label) pairs and print the report (IMP-0095)."""
+    from corporate_engineer.system_one.calibration import (
+        calibration_report,
+        load_calibration_pairs,
+    )
+
+    pairs_path = Path(args.input or "data/evals/calibration_pairs.jsonl")
+    probabilities, labels = load_calibration_pairs(pairs_path)
+    cal_report = calibration_report(probabilities, labels)
+    if args.format == "json":
+        print(cal_report.model_dump_json(indent=2))
+    else:
+        print(
+            f"\n{'=' * 60}\n"
+            f"🎯 NLI CALIBRATION REPORT (IMP-0095 / ADR-062)\n"
+            f"{'=' * 60}\n"
+            f"📊 Amostras           : {cal_report.samples}\n"
+            f"📉 ECE  raw/platt/iso : {cal_report.ece_raw:.4f} / "
+            f"{cal_report.ece_platt:.4f} / {cal_report.ece_isotonic:.4f}\n"
+            f"🧮 Brier raw/platt/iso: {cal_report.brier_raw:.4f} / "
+            f"{cal_report.brier_platt:.4f} / {cal_report.brier_isotonic:.4f}\n"
+            f"{'=' * 60}\n"
+        )
+    return 0
+
+
 def handle_dataset(args: argparse.Namespace) -> int:
     from corporate_engineer.system_one.dataset import SystemOneDatasetGenerator
     from corporate_engineer.system_one.repo_extractor import RepoDatasetExtractor
@@ -405,6 +437,9 @@ def handle_dataset(args: argparse.Namespace) -> int:
                 f"{'=' * 60}\n"
             )
         return 0
+
+    if args.action == "calibration":
+        return _run_dataset_calibration(args)
 
     if args.action == "extract-repo":
         extractor = RepoDatasetExtractor(workspace_root=Path.cwd())

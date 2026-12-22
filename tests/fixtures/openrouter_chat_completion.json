@@ -1,0 +1,20 @@
+{
+  "id": "chatcmpl-fixture-openrouter",
+  "object": "chat.completion",
+  "model": "meta/muse-ember-1.1:free",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "APPROVED: transporte OpenRouter verificado."
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 12,
+    "completion_tokens": 9,
+    "total_tokens": 21
+  }
+}

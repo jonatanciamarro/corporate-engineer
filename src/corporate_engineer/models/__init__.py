@@ -29,6 +29,7 @@ from corporate_engineer.models.adversarial import (
 from corporate_engineer.models.base import _FrozenDTO as _FrozenDTO
 from corporate_engineer.models.eval import (
     CalibrationBin,
+    CalibrationReport,
     EngineEvalStats,
     EvalCase,
     EvalReport,
@@ -164,6 +165,7 @@ __all__ = [
     "BenchmarkReport",
     "BlastRadiusReport",
     "CalibrationBin",
+    "CalibrationReport",
     "ChaosExecutionResult",
     "ChaosExecutionStatus",
     "ChaosProbeKind",

@@ -1249,7 +1249,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0086: Audit com Motivo da Falha de Testes
 - **Categoria**: `QUALITY` | `DEVELOPER_EXPERIENCE`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: `_test_failure_excerpt` imprime os nodeids `FAILED`/`ERROR` (ou último trecho) no modo texto; teste em `tests/test_sprint2_harness_reliability.py`)
+- **Status**: `VERIFIED` (MERGED [PR #126](https://github.com/jonatanciamarro/corporate-engineer/pull/126); branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: `_test_failure_excerpt` imprime os nodeids `FAILED`/`ERROR` (ou último trecho) no modo texto; teste em `tests/test_sprint2_harness_reliability.py`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: `audit --strict` imprime só `❌ Strict Test Verification FAIL.` (`cli/commands/quality.py:331`), descartando o `stdout`/`stderr` que `QualityGateRunner.run_tests` já retorna (`quality/gate.py:148-154`). Em 2026-12-21, diagnosticar o pre-push reprovado exigiu reexecutar a suíte manualmente.
 - **Solução Proposta**: no modo texto, imprimir o resumo do pytest (`short test summary info`, truncado) ou gravar o output completo em log e apontar o caminho; `--format json` mantém o payload integral.
@@ -1263,7 +1263,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0087: Workers do Pre-Push Configuráveis por Ambiente
 - **Categoria**: `AUTOMATION` | `RELIABILITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: template do pre-push usa `--workers "${CORP_PREPUSH_WORKERS:-auto}"`; teste em `tests/test_sprint2_harness_reliability.py`)
+- **Status**: `VERIFIED` (MERGED [PR #126](https://github.com/jonatanciamarro/corporate-engineer/pull/126); branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: template do pre-push usa `--workers "${CORP_PREPUSH_WORKERS:-auto}"`; teste em `tests/test_sprint2_harness_reliability.py`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: `quality/git_hooks_installer.py:100` fixa `--workers auto` no hook gerado. No sandbox de 8 GB / 12 CPUs, `-n auto` derrubou o servidor por pressão de memória em 2026-12-21/22; o workaround (`--workers 2`) é sobrescrito sempre que o instalador regenera o hook.
 - **Solução Proposta**: gerar `--workers "${CORP_PREPUSH_WORKERS:-auto}"` (ou ler config do workspace) e documentar em `AGENTS.md`.
@@ -1277,7 +1277,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0088: Auditoria de Drift de Registro do Backlog
 - **Categoria**: `GOVERNANCE`
-- **Status**: `APPROVED` (Sprint 4)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: contrato `registry-truth` sinaliza `backlog-drift` (WARN) para item `IMPLEMENTED` com branch já mergeada, usando `git merge-base --is-ancestor`; WARN visível no modo texto; 3 testes em `tests/test_sprint4_governance_eval.py`; os 12 itens dos Sprints 1–3 promovidos a `VERIFIED`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: em 2026-12-22, 7 itens estavam `IMPLEMENTED` no backlog mesmo com branches mergeadas; descoberto manualmente. O `contract_enforcer.py` já lê o backlog (linha 319) mas não valida status contra merges.
 - **Solução Proposta**: contrato em `audit --contracts` que sinaliza item `IMPLEMENTED` cuja branch registrada já é ancestral de `main` (sugerindo promoção a `VERIFIED`), com a mesma checagem inline `git merge-base --is-ancestor` do `IMP-0084`.
@@ -1291,7 +1291,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0089: Ignorar Logs de Sessão no Git
 - **Categoria**: `MAINTAINABILITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: regra `/*.log` no `.gitignore`, os logs de sessão saem do `git status`)
+- **Status**: `VERIFIED` (MERGED [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125); branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: regra `/*.log` no `.gitignore`, os logs de sessão saem do `git status`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: 11 `*.log` de sessões acumulados na raiz sem regra no `.gitignore`, poluindo o `git status`.
 - **Solução Proposta**: regra `/*.log` (raiz) no `.gitignore`.
@@ -1319,7 +1319,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0091: CI Não Roda o Tier Slow Duas Vezes
 - **Categoria**: `EFFICIENCY` | `QUALITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: job rápido com `-m "not slow"`, slow-tier mantém `-m slow`; teste em `tests/test_sprint3_ci_coverage.py`)
+- **Status**: `VERIFIED` (MERGED [PR #127](https://github.com/jonatanciamarro/corporate-engineer/pull/127); branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: job rápido com `-m "not slow"`, slow-tier mantém `-m slow`; teste em `tests/test_sprint3_ci_coverage.py`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o job rápido roda `pytest tests/ -n auto` sem `-m "not slow"` (`.github/workflows/ci.yml:44`) e o job `slow-tier` roda `-m slow` de novo (`ci.yml:68`) — ~223 testes duplicados por PR.
 - **Solução Proposta**: adicionar `-m "not slow"` ao job rápido.
@@ -1333,7 +1333,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0092: Gate de Cobertura Mínima
 - **Categoria**: `QUALITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: baseline medido **87%** na suíte completa (904 passed) → `[tool.coverage.report] fail_under = 85`; gate no CI combina os tiers)
+- **Status**: `VERIFIED` (MERGED [PR #127](https://github.com/jonatanciamarro/corporate-engineer/pull/127); branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: baseline medido **87%** na suíte completa (904 passed) → `[tool.coverage.report] fail_under = 85`; gate no CI combina os tiers)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: `pytest-cov` instalado, mas sem `--cov-fail-under` nem config de coverage; o baseline medido foi 87% (2026-12-08) e pode cair sem aviso.
 - **Solução Proposta**: configurar `[tool.coverage]` + `--cov-fail-under` (ex.: 85) no CI e, opcionalmente, no `audit --strict`.
@@ -1347,7 +1347,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0093: `state.md` com Dashboard Compacto e Métricas Mais-Recentes-Primeiro
 - **Categoria**: `MAINTAINABILITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: linha de Testes compactada com o resultado mais recente primeiro e histórico movido para a Seção 5 sem perda de conteúdo)
+- **Status**: `VERIFIED` (MERGED [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125); branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: linha de Testes compactada com o resultado mais recente primeiro e histórico movido para a Seção 5 sem perda de conteúdo)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: a célula de Testes da Seção 1 tem 1000+ palavras e começa com `538/538 ... (2026-12-10)`; o `session_start.py:109` exibe esse prefixo como snapshot (real em 2026-12-22: smoke 675 passed).
 - **Solução Proposta**: encurtar a linha para o último resultado + link para a Seção 5; mover o histórico para a Seção 5/arquivo.
@@ -1361,7 +1361,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0094: Reconciliação da Tabela Resumo do Backlog
 - **Categoria**: `GOVERNANCE`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: tabela resumo aposentada com nota de fonte única nas seções detalhadas, eliminando o drift tabela × seções)
+- **Status**: `VERIFIED` (MERGED [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125); branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: tabela resumo aposentada com nota de fonte única nas seções detalhadas, eliminando o drift tabela × seções)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: a tabela resumo para no `IMP-0054` (linha 81) enquanto as seções detalhadas vão até o `IMP-0085` (~linha 1290).
 - **Solução Proposta**: completar as linhas faltantes ou aposentar a tabela em favor das seções (decidir no item).
@@ -1375,7 +1375,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0095: Calibração do NLI (Platt/Isotônica) e Decisão de Threshold
 - **Categoria**: `QUALITY` | `AI`
-- **Status**: `APPROVED` (Sprint 4)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: `system_one/calibration.py` com Platt + isotônica (PAVA) + ECE/Brier e DTO `CalibrationReport`; CLI `dataset calibration --input`; 2 testes. Decisão de threshold sobre a semântica viva continua pendente de aprovação do resultado)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: accuracy alta com ECE 0.596 no holdout (`IMP-0056`/`ADR-062`); a calibração foi adiada por exigir aprovação.
 - **Solução Proposta**: ajustar o calibrador no split de validação, avaliar no holdout selado e decidir o threshold com o scorecard; mudança da semântica viva só após aprovação do resultado.
@@ -1389,7 +1389,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0096: Check Automático de Drift do Eval vs `ADR-062 §8`
 - **Categoria**: `GOVERNANCE`
-- **Status**: `APPROVED` (Sprint 4)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: `parse_adr_baseline_accuracy` + `latest_eval_report` + `check_eval_drift` em `eval/holdout.py`, CLI `eval-drift` (tolerância 2 pp) e refiner mapeado; 2 testes)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o drift dos números do holdout foi registrado à mão em `ADR-062 §9`.
 - **Solução Proposta**: comparar a tabela do ADR com o último relatório persistido em `data/evals/` e alertar quando divergir.
@@ -1417,7 +1417,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0098: Smoke ao Vivo do Swarm com Skip Sem Chave + Fixture
 - **Categoria**: `QUALITY`
-- **Status**: `APPROVED` (Sprint 4)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: fixture sanitizada `tests/fixtures/openrouter_chat_completion.json` replayada offline + smoke ao vivo marcado `slow` com skip duplo (`CORP_SWARM_LIVE_SMOKE!=1` ou sem chave); 2 testes)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o smoke ao vivo do OpenRouter ficou pendente de chave no `.env` (`IMP-0079 §5`).
 - **Solução Proposta**: teste que pula sem chave e, quando houver, grava fixture sanitizada para regressão offline.
@@ -1431,7 +1431,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0099: Mutation Testing Agendado (Nightly)
 - **Categoria**: `QUALITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: `.github/workflows/mutation-nightly.yml` com `schedule` + `workflow_dispatch`, `--max-mutants 30`, resumo do score e artifact do relatório)
+- **Status**: `VERIFIED` (MERGED [PR #127](https://github.com/jonatanciamarro/corporate-engineer/pull/127); branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: `.github/workflows/mutation-nightly.yml` com `schedule` + `workflow_dispatch`, `--max-mutants 30`, resumo do score e artifact do relatório)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: `--mutation` existe mas nada o executa periodicamente.
 - **Solução Proposta**: job noturno (ou workflow manual) nos módulos alterados recentemente, com relatório publicado.
@@ -1445,7 +1445,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0100: Descoberta de Interpretador no `launch_mcp.mjs` em Paridade com o `doctor`
 - **Categoria**: `RELIABILITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: `launch_mcp.mjs` resolve `CORP_PYTHON_BIN` e locais conhecidos (uv/Python local) via glob mínimo; teste CHAOS com `PATH` vazio passa)
+- **Status**: `VERIFIED` (MERGED [PR #126](https://github.com/jonatanciamarro/corporate-engineer/pull/126); branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: `launch_mcp.mjs` resolve `CORP_PYTHON_BIN` e locais conhecidos (uv/Python local) via glob mínimo; teste CHAOS com `PATH` vazio passa)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o launcher tenta `.venv` e depois `python` nu; quando a `.venv` some (3× nesta semana), o MCP não sobe se não houver `python` no `PATH`.
 - **Solução Proposta**: reaproveitar a cadeia de descoberta do `doctor` (uv, py launcher, locais conhecidos) no `launch_mcp.mjs`.
@@ -1459,7 +1459,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0101: Mensagem de Bloqueio do `pre_tool_security_guard` com Remediação Exata
 - **Categoria**: `AUTOMATION` | `UX`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: `_internal_error_reason` anexa `uv python install 3.11.9` + `uv pip install -e ".[dev,onnx]"` ao deny fail-closed; teste em `tests/test_sprint2_harness_reliability.py`)
+- **Status**: `VERIFIED` (MERGED [PR #126](https://github.com/jonatanciamarro/corporate-engineer/pull/126); branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: `_internal_error_reason` anexa `uv python install 3.11.9` + `uv pip install -e ".[dev,onnx]"` ao deny fail-closed; teste em `tests/test_sprint2_harness_reliability.py`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: com a `.venv` quebrada, o guard fail-closed bloqueia `shell`/`write`/`edit` com texto genérico; a recuperação foi manual 3× nesta semana.
 - **Solução Proposta**: incluir no bloqueio o comando exato de remediação (`uv python install 3.11.9` + `uv pip install -e ".[dev,onnx]"`).
@@ -1487,7 +1487,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0103: Classificar Drift de Branch como "Mergeado" no Resumo de Sessão
 - **Categoria**: `GOVERNANCE`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: `session_start.py` classifica drift já mergeado como `merged` via `git merge-base --is-ancestor` (falha de git mantém `drift`); 2 testes novos em `tests/test_runtime_honesty_and_wiring.py`)
+- **Status**: `VERIFIED` (MERGED [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125); branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: `session_start.py` classifica drift já mergeado como `merged` via `git merge-base --is-ancestor` (falha de git mantém `drift`); 2 testes novos em `tests/test_runtime_honesty_and_wiring.py`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o resumo exibe `State.md lists: docs/turnover-118 (drift)` para branch já mergeada; o `IMP-0084` já aceita esse caso no contrato.
 - **Solução Proposta**: na exibição, classificar com `git merge-base --is-ancestor`: "merged" vs "drift".
@@ -1501,7 +1501,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0104: Cobertura Combinada Fast+Slow
 - **Categoria**: `QUALITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: jobs publicam `.coverage.fast`/`.coverage.slow` (artifacts) e o job `coverage-gate` roda `coverage combine` + `coverage report` com o piso do `pyproject.toml`)
+- **Status**: `VERIFIED` (MERGED [PR #127](https://github.com/jonatanciamarro/corporate-engineer/pull/127); branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: jobs publicam `.coverage.fast`/`.coverage.slow` (artifacts) e o job `coverage-gate` roda `coverage combine` + `coverage report` com o piso do `pyproject.toml`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: os tiers rodam em jobs separados no CI; nenhum agrega a cobertura dos dois.
 - **Solução Proposta**: publicar `coverage.xml` por job e combinar (artifact + `coverage combine`).

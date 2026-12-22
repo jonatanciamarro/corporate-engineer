@@ -247,6 +247,21 @@ def _print_test_verification(test_res: dict[str, Any] | None) -> None:
         print(f"   {line}")
 
 
+def _print_contract_report(contract_report: Any) -> None:
+    """Print the contract audit result, surfacing WARNs even when it passes (IMP-0088)."""
+    if contract_report.passed:
+        print("✅ Contract Audit PASS: contratos de governança íntegros.")
+        for contract_warn in contract_report.violations:
+            print(f" ⚠️ [{contract_warn.contract_id}] {contract_warn.detail}")
+        return
+    print("❌ Contract Audit FAIL: violações detectadas:")
+    for contract_violation in contract_report.violations:
+        print(
+            f" - [{contract_violation.severity.value}] "
+            f"{contract_violation.contract_id}: {contract_violation.detail}"
+        )
+
+
 def handle_audit(args: argparse.Namespace) -> int:
     target = Path(args.path).resolve()
     runner = QualityGateRunner(project_root=target)
@@ -380,15 +395,7 @@ def handle_audit(args: argparse.Namespace) -> int:
                     )
 
         if contract_report:
-            if contract_report.passed:
-                print("✅ Contract Audit PASS: contratos de governança íntegros.")
-            else:
-                print("❌ Contract Audit FAIL: violações detectadas:")
-                for contract_violation in contract_report.violations:
-                    print(
-                        f" - [{contract_violation.severity.value}] "
-                        f"{contract_violation.contract_id}: {contract_violation.detail}"
-                    )
+            _print_contract_report(contract_report)
 
         if mutation_report:
             print("🧬 AST Mutation Testing:")

@@ -63,6 +63,15 @@ markers = [
     "slow: measured E2E/pipeline tests (nested pytest subprocesses) excluded from the pre-push smoke tier (IMP-0054/ADR-046)",
 ]
 
+# IMP-0092/IMP-0104: combined fast+slow coverage gate. Baseline measured on
+# 2026-12-22 (full suite): 87% -- the floor starts with margin and only ratchets up.
+[tool.coverage.run]
+source = ["src"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"

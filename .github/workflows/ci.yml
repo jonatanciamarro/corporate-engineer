@@ -10,6 +10,8 @@ jobs:
   pre-flight-gate:
     name: Pre-Flight Quality & Security Gate
     runs-on: ubuntu-latest
+    env:
+      COVERAGE_FILE: .coverage.fast
 
     steps:
       - name: Checkout Code
@@ -39,13 +41,24 @@ jobs:
         run: |
           python .agents/skills/corp-pipeline/scripts/secret_scanner.py .
 
-      - name: 4. Automated Tests & Regressions (Pytest)
+      # IMP-0091: the slow tier runs in its own job -- never run it twice.
+      - name: 4. Automated Tests & Regressions (Pytest, smoke tier)
         run: |
-          pytest tests/ -n auto --dist loadgroup -v
+          pytest tests/ -m "not slow" -n auto --dist loadgroup -v --cov=src --cov-report=term
+
+      # IMP-0092/IMP-0104: raw coverage data is combined by the coverage-gate job.
+      - name: Upload coverage data (fast)
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-fast
+          path: .coverage.fast
+          include-hidden-files: true
 
   slow-tier:
     name: Slow Tier (E2E/Pipeline, IMP-0054)
     runs-on: ubuntu-latest
+    env:
+      COVERAGE_FILE: .coverage.slow
 
     steps:
       - name: Checkout Code
@@ -65,4 +78,46 @@ jobs:
 
       - name: Slow Tier Tests (E2E/Pipeline)
         run: |
-          pytest tests/ -m slow -n auto --dist loadgroup -v
+          pytest tests/ -m slow -n auto --dist loadgroup -v --cov=src --cov-report=term
+
+      - name: Upload coverage data (slow)
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-slow
+          path: .coverage.slow
+          include-hidden-files: true
+
+  coverage-gate:
+    name: Combined Coverage Gate (IMP-0092/IMP-0104)
+    needs: [pre-flight-gate, slow-tier]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Coverage Tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install coverage
+
+      - name: Download coverage data (fast)
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-fast
+
+      - name: Download coverage data (slow)
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-slow
+
+      # The floor lives in pyproject.toml ([tool.coverage.report].fail_under).
+      - name: Combine & Enforce Floor
+        run: |
+          coverage combine
+          coverage report

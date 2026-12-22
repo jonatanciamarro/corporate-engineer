@@ -1305,7 +1305,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0090: Hermeticidade Sistemática dos Testes de Subprocesso
 - **Categoria**: `QUALITY`
-- **Status**: `APPROVED` (Sprint 5)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evidência 2026-12-22: `tests/test_subprocess_hermeticity.py` trava mecanicamente subprocessos de binário nu sem `env=` com allowlist justificada (git); auditoria encontrou 10 chamadas, todas git)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: testes que disparam subprocessos herdando o ambiente podem flakear por `PATH`/recursos da máquina (caso real do `IMP-0085`; no mesmo arquivo, os `subprocess.run` das linhas 260/372/400 ainda herdam o ambiente).
 - **Solução Proposta**: varredura dos `subprocess.run`/`Popen` em `tests/` sem `env=`; injetar ambiente controlado onde o binário externo é o objeto; `skipif` explícito quando a ferramenta externa não existir.
@@ -1403,7 +1403,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0097: Backoff/Cache Consciente de Quota no Swarm LLM (429)
 - **Categoria**: `RELIABILITY`
-- **Status**: `APPROVED` (Sprint 5)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evidência 2026-12-22: `_generate_text_with_quota_backoff` com cache TTL de 60 s (chave modelo+transporte+prompt) e backoff exponencial só em `http-429`; 2 testes com transporte fake e relógio injetado)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: sondas de 2026-12-13 com 429 de quota free compartilhada; sem retry/cache, cada tentativa gasta quota e degrada o fluxo.
 - **Solução Proposta**: respeitar `Retry-After`, backoff limitado, cache de resposta por (model, prompt) com TTL curto e marcador de degradação explícito.
@@ -1473,7 +1473,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0102: Restantes do `ADR-067 §5` (Plugin, HTTP, Locais Extras)
 - **Categoria**: `INTEGRATION`
-- **Status**: `APPROVED` (Sprint 5)
+- **Status**: `VERIFIED` (branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evidência 2026-12-22: decisão registrada por item no `ADR-067 §5` -- `http`/plugin/locais extras sem consumidor real, mantidos fora com justificativa; `.claude/settings.local.json` git-ignored)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: follow-ups deliberadamente fora de escopo: empacotamento dos hooks em plugin, handler `http` e locais de config extras.
 - **Solução Proposta**: avaliar cada um com o custo/benefício do `ADR-067 §5` e implementar os aprovados.
@@ -1515,7 +1515,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0105: `RUNBOOK` Operacional a Partir da Seção 7 da Análise E2E
 - **Categoria**: `DOCUMENTATION`
-- **Status**: `APPROVED` (Sprint 5)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evidência 2026-12-22: `docs/RUNBOOK.md` com 7 seções acionáveis ancoradas em casos reais do repo)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: a análise E2E propôs o lado humano & operacional, mas não há runbook acionável.
 - **Solução Proposta**: `docs/RUNBOOK.md` com ambiente quebrado, ticket ruim, review político, on-call/incidente e legado.

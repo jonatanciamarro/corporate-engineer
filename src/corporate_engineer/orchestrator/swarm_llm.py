@@ -28,6 +28,8 @@ import os
 import re
 import shutil
 import subprocess
+import threading
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
@@ -95,6 +97,52 @@ DeterministicAnalyzer = Callable[
     [SwarmMember, str, list[dict[str, Any]]], tuple[str, bool, str | None]
 ]
 RoleExecutorFn = Callable[[SwarmMember, str, list[dict[str, Any]]], str]
+
+# IMP-0097: short-lived response cache + exponential backoff on free-tier quota (HTTP 429).
+_QUOTA_CACHE: dict[tuple[str, str, str], tuple[float, str]] = {}
+_QUOTA_CACHE_LOCK = threading.Lock()
+QUOTA_CACHE_TTL_SECONDS = 60.0
+QUOTA_BACKOFF_ATTEMPTS = 3
+QUOTA_BACKOFF_BASE_SECONDS = 0.5
+_QUOTA_CACHE_MAX_ENTRIES = 128
+
+
+def _is_quota_error(exc: Exception) -> bool:
+    return "http-429" in str(exc)
+
+
+def _generate_text_with_quota_backoff(
+    transport: Transport,
+    payload: dict[str, Any],
+    settings: SwarmLLMSettings,
+    *,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+) -> str:
+    """Return generated text, cached briefly and retried on 429 with backoff (IMP-0097)."""
+    transport_id = getattr(transport, "__qualname__", repr(transport))
+    key = (settings.model_ref, transport_id, str(payload.get("prompt", "")))
+    with _QUOTA_CACHE_LOCK:
+        cached = _QUOTA_CACHE.get(key)
+        if cached is not None and clock() - cached[0] < QUOTA_CACHE_TTL_SECONDS:
+            return cached[1]
+
+    delay = QUOTA_BACKOFF_BASE_SECONDS
+    for attempt in range(QUOTA_BACKOFF_ATTEMPTS):
+        try:
+            text = _extract_text(transport(payload, settings))
+        except Exception as exc:
+            if not _is_quota_error(exc) or attempt == QUOTA_BACKOFF_ATTEMPTS - 1:
+                raise
+            sleep(delay)
+            delay *= 2
+            continue
+        with _QUOTA_CACHE_LOCK:
+            if len(_QUOTA_CACHE) >= _QUOTA_CACHE_MAX_ENTRIES:
+                _QUOTA_CACHE.clear()
+            _QUOTA_CACHE[key] = (clock(), text)
+        return text
+    raise AssertionError("unreachable: backoff loop always returns or raises")
 
 
 def parse_model_ref(model_ref: str) -> dict[str, Any]:
@@ -556,7 +604,7 @@ def build_swarm_llm_executor(
             active_transport = default_opencode_transport
         primary = f"{settings.provider}_generate_text"
         try:
-            text = _extract_text(active_transport(payload, settings))
+            text = _generate_text_with_quota_backoff(active_transport, payload, settings)
         except SwarmLLMTransportError as exc:
             _emit_fallback(exc.reason, primary=primary)
             return _fallback_output(member, det_output, det_ok, det_err)

@@ -19,6 +19,9 @@ yarn-error.log*
 # Session logs / audit artifacts (IMP-0089)
 /*.log
 
+# Local harness overrides must never be committed (IMP-0102)
+.claude/settings.local.json
+
 # Build outputs
 dist/
 build/

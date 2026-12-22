@@ -24,61 +24,9 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ## 2. Tabela de Registro Geral de Melhorias
 
-| ID | Título da Melhoria | Categoria | Complexidade | Status Atual | Data de Descoberta |
-|---|---|---|---|---|---|
-| `IMP-0001` | Detecção Automática do `.venv` no `stack_detector.py` | `AUTOMATION` | Baixa (S) | `VERIFIED` | `2026-11-19` |
-| `IMP-0002` | Circuit Breaker e Reconexão com Backoff no `RemoteMCPSSEClient` | `RELIABILITY` | Média (M) | `VERIFIED` | `2026-11-19` |
-| `IMP-0003` | Script de Hook `SessionStart` com Injeção de Contexto Corp-Pipeline | `AUTOMATION` | Baixa (S) | `VERIFIED` | `2026-11-19` |
-| `IMP-0004` | Cache de Indexação AST Baseado em Hash SHA-256 de Conteúdo | `EFFICIENCY` | Média (M) | `VERIFIED` | `2026-11-19` |
-| `IMP-0005` | Exportação de Diagramas Mermaid Dinâmicos a partir da CLI `dag` | `CAPABILITY` | Baixa (S) | `VERIFIED` | `2026-11-19` |
-| `IMP-0006` | Motor Nativo de Mutation Testing via AST para Validação de Testes AI | `QUALITY` | Média (M) | `VERIFIED` | `2026-11-20` |
-| `IMP-0007` | Evaluation-Driven Development (EDD) & Scorecard Semântico | `GOVERNANCE` | Média (M) | `VERIFIED` | `2026-11-20` |
-| `IMP-0008` | Code GraphRAG & Análise de Blast Radius / Impacto de Mudanças | `EFFICIENCY` | Média (M) | `VERIFIED` | `2026-11-20` |
-| `IMP-0009` | OpenTelemetry Agent Tracing & Span Telemetry (OTel LLMOps) | `OBSERVABILITY` | Média (M) | `VERIFIED` | `2026-11-20` |
-| `IMP-0010` | Surgical TDD Runner Integrado ao Git Diff & Blast Radius | `EFFICIENCY` | Baixa-Média (S-M) | `VERIFIED` | `2026-11-20` |
-| `IMP-0011` | MCP Enterprise Hub & Tool Multiplexer (.mcp.json pools) | `INTEGRATION` | Média (M) | `VERIFIED` | `2026-11-20` |
-| `IMP-0012` | AST Auto-Refactor & Self-Healing Fixer (Auto-Remediação) | `AUTOMATION` | Média-Alta (M-L) | `VERIFIED` | `2026-11-20` |
-| `IMP-0013` | Open-Source System-One Decision Engine (Outlines / Local SLM) | `EFFICIENCY` | Média (M) | `VERIFIED` | `2026-11-20` |
-| `IMP-0014` | Free System-One SLM Fine-Tuning Pipeline & Universal Framework Injection | `EFFICIENCY` | Média (M) | `VERIFIED` | `2026-11-20` |
-| `IMP-0015` | Autonomous Benchmark & Eval Harness (Heuristic vs Outlines vs ONNX) | `QUALITY` | Média (M) | `VERIFIED` | `2026-11-22` |
-| `IMP-0016` | Multi-Agent Swarm Coordinator via MCP Hub | `ORCHESTRATION` | Média-Alta (M-L) | `VERIFIED` | `2026-11-22` |
-| `IMP-0017` | GitHub Actions Workflow de Auto-Remediação em PRs (`self-heal.yml`) | `AUTOMATION` | Baixa-Média (S-M) | `VERIFIED` | `2026-11-22` |
-| `IMP-0018` | Context-Aware Metaprompt Engine & Prompt Refiner | `INTELLIGENCE` | Média (M) | `VERIFIED` | `2026-11-22` |
-| `IMP-0019` | Autonomous End-to-End Engineering Runner & Dogfooding Pipeline | `ORCHESTRATION` | Média (M) | `VERIFIED` | `2026-11-22` |
-| `IMP-0020` | Blindagem de Concorrência & Thread-Safety no Swarm e Tracer | `RELIABILITY` | Média (M) | `VERIFIED` | `2026-11-22` |
-| `IMP-0021` | Isolamento Atômico do Motor de Testes de Mutação | `QUALITY` | Média (M) | `VERIFIED` | `2026-11-22` |
-| `IMP-0022` | Tratamento Robusto de Timeouts Git e Eliminação de Erros Silenciosos | `RELIABILITY` | Baixa-Média (S-M) | `VERIFIED` | `2026-11-22` |
-| `IMP-0023` | Modularização da CLI Corporativa (Decomposição do Monólito) | `MAINTAINABILITY` | Média-Alta (M-L) | `VERIFIED` | `2026-11-22` |
-| `IMP-0024` | Gemini LoRA Modular Pipeline para Motion Graphics & Tool Calling (DarkFactory) | `CAPABILITY` | Média-Alta (M-L) | `VERIFIED` | `2026-11-22` |
-| `IMP-0025` | Autonomous Proactive Intelligence & Full E2E Lifecycle Hook Suite | `ORCHESTRATION` | Média-Alta (M-L) | `VERIFIED` | `2026-11-22` |
-| `IMP-0026` | Tri-Phase Adversarial Loop (Red Team 1.5 → Transcendência 1.6 → Verificação 1.7) | `ORCHESTRATION` | Média-Alta (M-L) | `VERIFIED` | `2026-11-22` |
-| `IMP-0027` | Conexão Total de Módulos Desconectados, Unificação de Cache AST SHA-256 e Enriquecimento E2E | `ORCHESTRATION` | Média-Alta (M-L) | `VERIFIED` | `2026-11-24` |
-| `IMP-0028` | Resiliência Universal de Hooks do Ciclo de Vida e Ativação Permanente de Regras Always-On | `AUTOMATION` | Baixa-Média (S-M) | `VERIFIED` | `2026-11-24` |
-| `IMP-0029` | Continuous Capability Auto-Wiring & Invariante de Potência Máxima (Zero Código Órfão) | `QUALITY` | Média-Alta (M-L) | `VERIFIED` | `2026-11-24` |
-| `IMP-0030` | Resiliência de Concorrência, Sincronização & Eliminação de Erros Silenciosos (Pacote 1) | `RELIABILITY` | Média-Alta (M-L) | `VERIFIED` | `2026-11-24` |
-| `IMP-0031` | Blindagem de Qualidade, Segurança & Sandboxing de Mutação (Pacote 2) | `QUALITY` | Média-Alta (M-L) | `VERIFIED` | `2026-11-24` |
-| `IMP-0032` | Integridade da CLI, Output Contratos & Dynamic Hook Dispatching (Pacote 3) | `ARCHITECTURE` | Média (M) | `VERIFIED` | `2026-11-24` |
-| `IMP-0033` | AI Systems, RAG Cache Starvation & Unificação de Dívidas Técnicas (Pacote 4) | `EFFICIENCY` | Média-Alta (M-L) | `VERIFIED` | `2026-11-24` |
-| `IMP-0034` | Sincronização de Regexes Modernos de Segredos no `LoraVertexExporter` | `SECURITY` | Baixa (S) | `VERIFIED` | `2026-11-25` |
-| `IMP-0035` | Hardening `shell=False` no `LocalMCPToolAdapter`, Higiene Git & `README.md` (Pacote P0) | `SECURITY` | Média (M) | `VERIFIED` | `2026-11-26` |
-| `IMP-0036` | Integridade e Inferência Real nos Motores `System-One` (`ONNX`, `Outlines`, `Trainer`) | `ARCHITECTURE` | Alta (L) | `VERIFIED` | `2026-11-26` |
-| `IMP-0037` | Suporte Real a `text/event-stream` (SSE) no `RemoteMCPSSEClient` | `INTEGRATION` | Média (M) | `VERIFIED` | `2026-11-26` |
-| `IMP-0038` | Executores Plugáveis Reais no `SwarmCoordinator` & `AutonomousEngineeringGraph` | `ORCHESTRATION` | Alta (L) | `VERIFIED` | `2026-11-26` |
-| `IMP-0039` | Auditoria por Imports AST Reais no `CapabilityWiringAuditor` | `QUALITY` | Baixa-Média (S-M) | `VERIFIED` | `2026-11-26` |
-| `IMP-0040` | Imutabilidade Estrita (`ConfigDict(frozen=True)`) nos Modelos Pydantic v2 | `MAINTAINABILITY` | Média (M) | `VERIFIED` | `2026-11-26` |
-| `IMP-0041` | Curadoria e Enxugamento de `.agents/skills/` (DAILY vs LIBRARY) | `MAINTAINABILITY` | Baixa-Média (S-M) | `VERIFIED` | `2026-11-26` |
-| IMP-0042 | Runtime Alignment, MCP Server Nativo & Honestidade CLI (ADR-036) | ORCHESTRATION / ARCHITECTURE / CAPABILITY | Alta (L) | VERIFIED | 2026-11-27 |
-| `IMP-0043` | Red Team + Transcendência Automáticos no `PreInvocation`, Planejamento `MEDIUM`/`HIGH` & Tool MCP `dialectic` (ADR-037) | `ORCHESTRATION` / `ARCHITECTURE` / `CAPABILITY` | Média (M) | `VERIFIED` | `2026-11-29` |
-| `IMP-0044` | Fallback de Resolução `python` (`py` / `sys.executable`) & Injeção de `.venv` no `PATH` em `launch_mcp.py` | `RELIABILITY` | Baixa (S) | `VERIFIED` | `2026-11-29` |
-| `IMP-0045` | Staff Tech Lead & Mentor Engine Automático (Analogia Leiga + Raio-X/Macetes + Defesa STAR + Banca Simulada) (ADR-038) | `CAPABILITY` / `TRANSCENDENCE` | Média (M) | `VERIFIED` | `2026-11-29` |
-| `IMP-0046` | Unificação das Fases Completas no Pipeline Principal & FSM (`Red Team 1.5`, `Transcendência 1.6`, `Re-Verificação 1.7 / Chaos Matrix`) (ADR-039) | `ORCHESTRATION` / `ARCHITECTURE` | Média (M) | `VERIFIED` | `2026-11-29` |
-| `IMP-0047` | ONNX Runtime Padrão no Sistema 1, Launcher Cross-Platform MCP (`launch_mcp.mjs`) & Telemetria Zero Fallbacks Silenciosos (ADR-040) | `RELIABILITY` / `ARCHITECTURE` | Média-Alta (M-L) | `VERIFIED` | `2026-11-29` |
-| `IMP-0048` | `EnvironmentDoctor`, Auto-Remediação em Escopo Seguro (`msvc-runtime` / DLLs) & Política `Resolution-First` (ADR-041) | `RELIABILITY` / `AUTOMATION` | Média (M) | `VERIFIED` | `2026-12-01` |
-| `IMP-0049` | Sistema 1 Dual (`Cross-Encoder NLI` + `CausalLM` Target-Token Scoring) & Extrator de Dataset Real Anti-Leakage (ADR-042) | `EFFICIENCY` / `ARCHITECTURE` | Média (M) | `VERIFIED` | `2026-12-01` |
-| `IMP-0050` | Sistema 1 Onda 2 — Triagem Semântica de Falhas, Poda AST/MCP, Juiz Red Team NLI & Guarda `PreToolUse` | `QUALITY` / `SECURITY` | Média-Alta (M-L) | `VERIFIED` | `2026-12-01` |
-| `IMP-0051` | Sistema 1 Onda 3 — Roteamento de Skills (`DAILY`/`LIBRARY`), Filtro de Mutantes Equivalentes & Active Learning | `TRANSCENDENCE` / `EFFICIENCY` | Média (M) | `VERIFIED` | `2026-12-05` |
-| `IMP-0052` | Garantia de Ativação em Runtime (Zero Código de Prateleira: Auditoria AST de Hooks/MCP + Promoção de Módulos) | `ARCHITECTURE` / `GOVERNANCE` | Média-Alta (M-L) | `VERIFIED` | `2026-12-02` |
-| `IMP-0054` | Verificação Honesta — Red Team por Eixo com Evidência, Suíte em Tiers & Eval Harness Calibrado (ADR-046) | `GOVERNANCE` / `QUALITY` / `RELIABILITY` | Média-Alta (M-L) | `VERIFIED` | `2026-12-04` |
+> Índice aposentado em 2026-12-22 (`IMP-0094`): a tabela parou no `IMP-0054` e duplicava
+> os status das seções detalhadas (Seção 3), gerando drift de registro. Fonte única de
+> verdade: as seções `### 🔹 IMP-XXXX` abaixo, na ordem do ID.
 
 ---
 
@@ -1343,7 +1291,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0089: Ignorar Logs de Sessão no Git
 - **Categoria**: `MAINTAINABILITY`
-- **Status**: `APPROVED` (Sprint 1)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: regra `/*.log` no `.gitignore`, os logs de sessão saem do `git status`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: 11 `*.log` de sessões acumulados na raiz sem regra no `.gitignore`, poluindo o `git status`.
 - **Solução Proposta**: regra `/*.log` (raiz) no `.gitignore`.
@@ -1399,7 +1347,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0093: `state.md` com Dashboard Compacto e Métricas Mais-Recentes-Primeiro
 - **Categoria**: `MAINTAINABILITY`
-- **Status**: `APPROVED` (Sprint 1)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: linha de Testes compactada com o resultado mais recente primeiro e histórico movido para a Seção 5 sem perda de conteúdo)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: a célula de Testes da Seção 1 tem 1000+ palavras e começa com `538/538 ... (2026-12-10)`; o `session_start.py:109` exibe esse prefixo como snapshot (real em 2026-12-22: smoke 675 passed).
 - **Solução Proposta**: encurtar a linha para o último resultado + link para a Seção 5; mover o histórico para a Seção 5/arquivo.
@@ -1413,7 +1361,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0094: Reconciliação da Tabela Resumo do Backlog
 - **Categoria**: `GOVERNANCE`
-- **Status**: `APPROVED` (Sprint 1)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: tabela resumo aposentada com nota de fonte única nas seções detalhadas, eliminando o drift tabela × seções)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: a tabela resumo para no `IMP-0054` (linha 81) enquanto as seções detalhadas vão até o `IMP-0085` (~linha 1290).
 - **Solução Proposta**: completar as linhas faltantes ou aposentar a tabela em favor das seções (decidir no item).
@@ -1539,7 +1487,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0103: Classificar Drift de Branch como "Mergeado" no Resumo de Sessão
 - **Categoria**: `GOVERNANCE`
-- **Status**: `APPROVED` (Sprint 1)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: `session_start.py` classifica drift já mergeado como `merged` via `git merge-base --is-ancestor` (falha de git mantém `drift`); 2 testes novos em `tests/test_runtime_honesty_and_wiring.py`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o resumo exibe `State.md lists: docs/turnover-118 (drift)` para branch já mergeada; o `IMP-0084` já aceita esse caso no contrato.
 - **Solução Proposta**: na exibição, classificar com `git merge-base --is-ancestor`: "merged" vs "drift".

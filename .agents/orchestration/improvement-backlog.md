@@ -1277,7 +1277,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0088: Auditoria de Drift de Registro do Backlog
 - **Categoria**: `GOVERNANCE`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: contrato `registry-truth` sinaliza `backlog-drift` (WARN) para item `IMPLEMENTED` com branch já mergeada, usando `git merge-base --is-ancestor`; WARN visível no modo texto; 3 testes em `tests/test_sprint4_governance_eval.py`; os 12 itens dos Sprints 1–3 promovidos a `VERIFIED`)
+- **Status**: `VERIFIED` (MERGED [PR #128](https://github.com/jonatanciamarro/corporate-engineer/pull/128); branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: contrato `registry-truth` sinaliza `backlog-drift` (WARN) para item `IMPLEMENTED` com branch já mergeada, usando `git merge-base --is-ancestor`; WARN visível no modo texto; 3 testes em `tests/test_sprint4_governance_eval.py`; os 12 itens dos Sprints 1–3 promovidos a `VERIFIED`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: em 2026-12-22, 7 itens estavam `IMPLEMENTED` no backlog mesmo com branches mergeadas; descoberto manualmente. O `contract_enforcer.py` já lê o backlog (linha 319) mas não valida status contra merges.
 - **Solução Proposta**: contrato em `audit --contracts` que sinaliza item `IMPLEMENTED` cuja branch registrada já é ancestral de `main` (sugerindo promoção a `VERIFIED`), com a mesma checagem inline `git merge-base --is-ancestor` do `IMP-0084`.
@@ -1305,7 +1305,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0090: Hermeticidade Sistemática dos Testes de Subprocesso
 - **Categoria**: `QUALITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evidência 2026-12-22: `tests/test_subprocess_hermeticity.py` trava mecanicamente subprocessos de binário nu sem `env=` com allowlist justificada (git); auditoria encontrou 10 chamadas, todas git)
+- **Status**: `VERIFIED` (MERGED [PR #129](https://github.com/jonatanciamarro/corporate-engineer/pull/129); branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evidência 2026-12-22: `tests/test_subprocess_hermeticity.py` trava mecanicamente subprocessos de binário nu sem `env=` com allowlist justificada (git); auditoria encontrou 10 chamadas, todas git)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: testes que disparam subprocessos herdando o ambiente podem flakear por `PATH`/recursos da máquina (caso real do `IMP-0085`; no mesmo arquivo, os `subprocess.run` das linhas 260/372/400 ainda herdam o ambiente).
 - **Solução Proposta**: varredura dos `subprocess.run`/`Popen` em `tests/` sem `env=`; injetar ambiente controlado onde o binário externo é o objeto; `skipif` explícito quando a ferramenta externa não existir.
@@ -1375,7 +1375,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0095: Calibração do NLI (Platt/Isotônica) e Decisão de Threshold
 - **Categoria**: `QUALITY` | `AI`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: `system_one/calibration.py` com Platt + isotônica (PAVA) + ECE/Brier e DTO `CalibrationReport`; CLI `dataset calibration --input`; 2 testes. Decisão de threshold sobre a semântica viva continua pendente de aprovação do resultado)
+- **Status**: `VERIFIED` (MERGED [PR #128](https://github.com/jonatanciamarro/corporate-engineer/pull/128); branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: `system_one/calibration.py` com Platt + isotônica (PAVA) + ECE/Brier e DTO `CalibrationReport`; CLI `dataset calibration --input`; 2 testes. Decisão de threshold sobre a semântica viva continua pendente de aprovação do resultado)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: accuracy alta com ECE 0.596 no holdout (`IMP-0056`/`ADR-062`); a calibração foi adiada por exigir aprovação.
 - **Solução Proposta**: ajustar o calibrador no split de validação, avaliar no holdout selado e decidir o threshold com o scorecard; mudança da semântica viva só após aprovação do resultado.
@@ -1389,7 +1389,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0096: Check Automático de Drift do Eval vs `ADR-062 §8`
 - **Categoria**: `GOVERNANCE`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: `parse_adr_baseline_accuracy` + `latest_eval_report` + `check_eval_drift` em `eval/holdout.py`, CLI `eval-drift` (tolerância 2 pp) e refiner mapeado; 2 testes)
+- **Status**: `VERIFIED` (MERGED [PR #128](https://github.com/jonatanciamarro/corporate-engineer/pull/128); branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: `parse_adr_baseline_accuracy` + `latest_eval_report` + `check_eval_drift` em `eval/holdout.py`, CLI `eval-drift` (tolerância 2 pp) e refiner mapeado; 2 testes)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o drift dos números do holdout foi registrado à mão em `ADR-062 §9`.
 - **Solução Proposta**: comparar a tabela do ADR com o último relatório persistido em `data/evals/` e alertar quando divergir.
@@ -1403,7 +1403,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0097: Backoff/Cache Consciente de Quota no Swarm LLM (429)
 - **Categoria**: `RELIABILITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evidência 2026-12-22: `_generate_text_with_quota_backoff` com cache TTL de 60 s (chave modelo+transporte+prompt) e backoff exponencial só em `http-429`; 2 testes com transporte fake e relógio injetado)
+- **Status**: `VERIFIED` (MERGED [PR #129](https://github.com/jonatanciamarro/corporate-engineer/pull/129); branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evidência 2026-12-22: `_generate_text_with_quota_backoff` com cache TTL de 60 s (chave modelo+transporte+prompt) e backoff exponencial só em `http-429`; 2 testes com transporte fake e relógio injetado)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: sondas de 2026-12-13 com 429 de quota free compartilhada; sem retry/cache, cada tentativa gasta quota e degrada o fluxo.
 - **Solução Proposta**: respeitar `Retry-After`, backoff limitado, cache de resposta por (model, prompt) com TTL curto e marcador de degradação explícito.
@@ -1417,7 +1417,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0098: Smoke ao Vivo do Swarm com Skip Sem Chave + Fixture
 - **Categoria**: `QUALITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: fixture sanitizada `tests/fixtures/openrouter_chat_completion.json` replayada offline + smoke ao vivo marcado `slow` com skip duplo (`CORP_SWARM_LIVE_SMOKE!=1` ou sem chave); 2 testes)
+- **Status**: `VERIFIED` (MERGED [PR #128](https://github.com/jonatanciamarro/corporate-engineer/pull/128); branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: fixture sanitizada `tests/fixtures/openrouter_chat_completion.json` replayada offline + smoke ao vivo marcado `slow` com skip duplo (`CORP_SWARM_LIVE_SMOKE!=1` ou sem chave); 2 testes)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o smoke ao vivo do OpenRouter ficou pendente de chave no `.env` (`IMP-0079 §5`).
 - **Solução Proposta**: teste que pula sem chave e, quando houver, grava fixture sanitizada para regressão offline.
@@ -1515,7 +1515,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0105: `RUNBOOK` Operacional a Partir da Seção 7 da Análise E2E
 - **Categoria**: `DOCUMENTATION`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evidência 2026-12-22: `docs/RUNBOOK.md` com 7 seções acionáveis ancoradas em casos reais do repo)
+- **Status**: `VERIFIED` (MERGED [PR #129](https://github.com/jonatanciamarro/corporate-engineer/pull/129); branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evidência 2026-12-22: `docs/RUNBOOK.md` com 7 seções acionáveis ancoradas em casos reais do repo)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: a análise E2E propôs o lado humano & operacional, mas não há runbook acionável.
 - **Solução Proposta**: `docs/RUNBOOK.md` com ambiente quebrado, ticket ruim, review político, on-call/incidente e legado.

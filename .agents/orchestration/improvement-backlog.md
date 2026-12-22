@@ -1249,7 +1249,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0086: Audit com Motivo da Falha de Testes
 - **Categoria**: `QUALITY` | `DEVELOPER_EXPERIENCE`
-- **Status**: `APPROVED` (Sprint 2)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: `_test_failure_excerpt` imprime os nodeids `FAILED`/`ERROR` (ou último trecho) no modo texto; teste em `tests/test_sprint2_harness_reliability.py`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: `audit --strict` imprime só `❌ Strict Test Verification FAIL.` (`cli/commands/quality.py:331`), descartando o `stdout`/`stderr` que `QualityGateRunner.run_tests` já retorna (`quality/gate.py:148-154`). Em 2026-12-21, diagnosticar o pre-push reprovado exigiu reexecutar a suíte manualmente.
 - **Solução Proposta**: no modo texto, imprimir o resumo do pytest (`short test summary info`, truncado) ou gravar o output completo em log e apontar o caminho; `--format json` mantém o payload integral.
@@ -1263,7 +1263,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0087: Workers do Pre-Push Configuráveis por Ambiente
 - **Categoria**: `AUTOMATION` | `RELIABILITY`
-- **Status**: `APPROVED` (Sprint 2)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: template do pre-push usa `--workers "${CORP_PREPUSH_WORKERS:-auto}"`; teste em `tests/test_sprint2_harness_reliability.py`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: `quality/git_hooks_installer.py:100` fixa `--workers auto` no hook gerado. No sandbox de 8 GB / 12 CPUs, `-n auto` derrubou o servidor por pressão de memória em 2026-12-21/22; o workaround (`--workers 2`) é sobrescrito sempre que o instalador regenera o hook.
 - **Solução Proposta**: gerar `--workers "${CORP_PREPUSH_WORKERS:-auto}"` (ou ler config do workspace) e documentar em `AGENTS.md`.
@@ -1445,7 +1445,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0100: Descoberta de Interpretador no `launch_mcp.mjs` em Paridade com o `doctor`
 - **Categoria**: `RELIABILITY`
-- **Status**: `APPROVED` (Sprint 2)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: `launch_mcp.mjs` resolve `CORP_PYTHON_BIN` e locais conhecidos (uv/Python local) via glob mínimo; teste CHAOS com `PATH` vazio passa)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o launcher tenta `.venv` e depois `python` nu; quando a `.venv` some (3× nesta semana), o MCP não sobe se não houver `python` no `PATH`.
 - **Solução Proposta**: reaproveitar a cadeia de descoberta do `doctor` (uv, py launcher, locais conhecidos) no `launch_mcp.mjs`.
@@ -1459,7 +1459,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0101: Mensagem de Bloqueio do `pre_tool_security_guard` com Remediação Exata
 - **Categoria**: `AUTOMATION` | `UX`
-- **Status**: `APPROVED` (Sprint 2)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: `_internal_error_reason` anexa `uv python install 3.11.9` + `uv pip install -e ".[dev,onnx]"` ao deny fail-closed; teste em `tests/test_sprint2_harness_reliability.py`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: com a `.venv` quebrada, o guard fail-closed bloqueia `shell`/`write`/`edit` com texto genérico; a recuperação foi manual 3× nesta semana.
 - **Solução Proposta**: incluir no bloqueio o comando exato de remediação (`uv python install 3.11.9` + `uv pip install -e ".[dev,onnx]"`).

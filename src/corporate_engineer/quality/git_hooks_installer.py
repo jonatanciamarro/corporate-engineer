@@ -97,7 +97,9 @@ else
     PYTHON_CMD="python"
 fi
 
-CORP_TEST_TIMEOUT=900 $PYTHON_CMD -m corporate_engineer.cli audit --strict --test-marker "not slow" --workers auto
+# IMP-0087: worker count is configurable per machine (default: auto).
+# Low-RAM sandboxes can export CORP_PREPUSH_WORKERS=2 before pushing.
+CORP_TEST_TIMEOUT=900 $PYTHON_CMD -m corporate_engineer.cli audit --strict --test-marker "not slow" --workers "${CORP_PREPUSH_WORKERS:-auto}"
 if [ $? -ne 0 ]; then
     echo "❌ [PRE-PUSH REJECTED] Pre-Flight Audit failed! Fix all errors before pushing."
     exit 1

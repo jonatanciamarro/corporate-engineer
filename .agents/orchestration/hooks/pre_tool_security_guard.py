@@ -37,6 +37,17 @@ def _fallback_decision(reason: str) -> dict:
     }
 
 
+_REMEDIATION_HINT = (
+    "Remediation: in the repo root run `uv python install 3.11.9` and "
+    '`uv pip install -e ".[dev,onnx]"` (or activate the project .venv).'
+)
+
+
+def _internal_error_reason(exc: Exception) -> str:
+    """Compose the fail-closed reason with the exact remediation (IMP-0101)."""
+    return f"internal error: {exc}. {_REMEDIATION_HINT}"
+
+
 def run_pre_tool_security_guard_hook() -> None:
     raw_input_data: dict = {}
     payload_error = ""
@@ -64,7 +75,7 @@ def run_pre_tool_security_guard_hook() -> None:
 
             decision = evaluate_tool_security(raw_input_data)
         except Exception as e:  # noqa: BLE001
-            decision = _fallback_decision(f"internal error: {e}")
+            decision = _fallback_decision(_internal_error_reason(e))
 
     sys.stdout.write(json.dumps(decision, ensure_ascii=False))
     sys.stdout.flush()

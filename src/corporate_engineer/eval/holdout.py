@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "EVAL_HOLDOUT_SPLIT_SUBPATH",
     "check_eval_drift",
+    "dump_calibration_pairs",
     "latest_eval_report",
     "parse_adr_baseline_accuracy",
     "persist_eval_report",
@@ -205,6 +206,7 @@ def _evaluate_engine(
     cases: list[EvalCase],
     decide: Callable[[str], tuple[str, float]],
     correct_flags: list[bool] | None = None,
+    ranking_sink: list[tuple[float, bool]] | None = None,
 ) -> EngineEvalStats:
     """Evaluate one decision function over the cases with calibration statistics.
 
@@ -239,6 +241,8 @@ def _evaluate_engine(
         else:
             true_negative += 1
     ece, calibration = _calibration(calibration_pairs)
+    if ranking_sink is not None:
+        ranking_sink.extend(ranking_pairs)
     accuracy = correct / len(cases) if cases else 0.0
     roc_auc = _roc_auc(ranking_pairs)
     orientation_warning = None
@@ -261,6 +265,25 @@ def _evaluate_engine(
         brier_score=_brier(ranking_pairs),
         orientation_warning=orientation_warning,
     )
+
+
+def _record_engine(
+    name: str,
+    decide: Callable[[str], tuple[str, float]],
+    cases: list[EvalCase],
+    engine_stats: dict[str, EngineEvalStats],
+    correctness: dict[str, list[bool]],
+    pairs_sink: dict[str, list[tuple[float, bool]]] | None,
+) -> None:
+    """Evaluate one engine once, keeping paired correctness flags for McNemar (IMP-0054)."""
+    flags: list[bool] = []
+    engine_pairs: list[tuple[float, bool]] | None = [] if pairs_sink is not None else None
+    stats = _evaluate_engine(name, cases, decide, correct_flags=flags, ranking_sink=engine_pairs)
+    if pairs_sink is not None and engine_pairs is not None:
+        pairs_sink[name] = engine_pairs
+    low, high = _bootstrap_accuracy_ci(flags)
+    engine_stats[name] = stats.model_copy(update={"accuracy_ci_low": low, "accuracy_ci_high": high})
+    correctness[name] = flags
 
 
 def _majority_baseline(cases: list[EvalCase]) -> EngineEvalStats:
@@ -328,6 +351,7 @@ def run_default_evaluation(
     split_path: str | Path,
     workspace_root: str | Path = ".",
     engines: Iterable[str] | None = None,
+    pairs_sink: dict[str, list[tuple[float, bool]]] | None = None,
 ) -> EvalReport:
     """Run the standard battery: majority baseline + heuristic + (optional) ONNX NLI.
 
@@ -371,14 +395,7 @@ def run_default_evaluation(
         return selected is None or name in selected
 
     def _record(name: str, decide: Callable[[str], tuple[str, float]]) -> None:
-        """Evaluate one engine once, keeping its paired correctness flags for McNemar."""
-        flags: list[bool] = []
-        stats = _evaluate_engine(name, scored_cases, decide, correct_flags=flags)
-        low, high = _bootstrap_accuracy_ci(flags)
-        engine_stats[name] = stats.model_copy(
-            update={"accuracy_ci_low": low, "accuracy_ci_high": high}
-        )
-        correctness[name] = flags
+        _record_engine(name, decide, scored_cases, engine_stats, correctness, pairs_sink)
 
     if _wants("heuristic"):
         from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
@@ -463,6 +480,26 @@ def persist_eval_report(report: EvalReport, workspace_root: str | Path = ".") ->
 # IMP-0096: drift between the documented ADR baseline and the latest real report.
 ADR_BASELINE_TOLERANCE_PP = 2.0
 _ADR_ENGINE_ALIASES = {"onnx": "onnx", "majority": "majority", "heuristic": "heuristic"}
+
+
+def dump_calibration_pairs(
+    pairs: dict[str, list[tuple[float, bool]]], prefix: str | Path
+) -> list[Path]:
+    """Write per-engine ``(probability, label)`` JSONL files for the calibration CLI (IMP-0111)."""
+    base = Path(prefix)
+    base.parent.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    for engine, engine_pairs in sorted(pairs.items()):
+        out_path = base.with_name(f"{base.name}.{engine}.jsonl")
+        lines = [
+            json.dumps(
+                {"engine": engine, "prob": round(float(prob), 6), "label": 1 if label else 0}
+            )
+            for prob, label in engine_pairs
+        ]
+        out_path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+        written.append(out_path)
+    return written
 
 
 def parse_adr_baseline_accuracy(

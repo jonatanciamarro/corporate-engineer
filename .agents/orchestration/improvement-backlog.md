@@ -1580,7 +1580,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0109: MCP Tools Read-Only `eval_drift` e `calibration_report`
 - **Categoria**: `INTEGRATION`
-- **Status**: `APPROVED` (Sprint 8)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0109-sprint8-ai-mcp`; Ref: [PR-CORP-101](docs/pull_requests/PR-CORP-101.md); evidência 2026-12-22: tools `eval_drift` e `calibration_report` registradas read-only (`mutating=False`) no `TOOL_SPECS` + handlers; catálogo 25 → 27 com golden regenerado)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: `eval-drift` (`IMP-0096`) e a calibração (`IMP-0095`) só são alcançáveis pela CLI; o 6º elo (tool MCP) fica na allowlist em vez de vivo.
 - **Solução Proposta**: adicionar tools read-only `eval_drift` e `calibration_report` ao `CorporateEngineerMCPServer` (catálogo 25 → 27, golden regenerado).
@@ -1608,7 +1608,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0111: `eval-holdout --dump-pairs` para a Calibração
 - **Categoria**: `AI` | `QUALITY`
-- **Status**: `APPROVED` (Sprint 8)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0109-sprint8-ai-mcp`; Ref: [PR-CORP-101](docs/pull_requests/PR-CORP-101.md); evidência 2026-12-22: `--dump-pairs` coleta `ranking_pairs` por engine via `ranking_sink` e grava `{prefix}.{engine}.jsonl` consumível por `dataset calibration --input`; teste de roundtrip)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: a calibração (`IMP-0095`) lê pares `(prob, label)` de JSONL manual -- nada no pipeline gera esses pares do holdout real.
 - **Solução Proposta**: flag `--dump-pairs <path>` no `eval-holdout` gravando os pares do engine avaliado (sanitizados) para alimentar `dataset calibration --input`.

@@ -41,7 +41,27 @@ def register_eval_holdout_parser(subparsers: Any) -> argparse.ArgumentParser:
         default="text",
         help="Output format (default: text)",
     )
+    eval_holdout_parser.add_argument(
+        "--dump-pairs",
+        default=None,
+        help=(
+            "Prefix for per-engine (prob, label) JSONL files consumed by "
+            "`dataset calibration` (IMP-0111)"
+        ),
+    )
     return eval_holdout_parser
+
+
+def _dump_pairs_if_requested(
+    prefix: str | None, pairs: dict[str, list[tuple[float, bool]]] | None
+) -> None:
+    """Write per-engine calibration pairs when --dump-pairs was requested (IMP-0111)."""
+    if not prefix or pairs is None:
+        return
+    from corporate_engineer.eval.holdout import dump_calibration_pairs
+
+    for written in dump_calibration_pairs(pairs, prefix):
+        print(f"[EVAL] Pares de calibração em {written}", file=sys.stderr)
 
 
 def handle_eval_holdout(args: argparse.Namespace) -> int:
@@ -53,11 +73,16 @@ def handle_eval_holdout(args: argparse.Namespace) -> int:
     engine_filter = (
         [name for name in raw_engines.split(",") if name.strip()] if raw_engines else None
     )
+    dump_prefix = getattr(args, "dump_pairs", None)
+    pairs_sink: dict[str, list[tuple[float, bool]]] | None = {} if dump_prefix else None
     report = run_default_evaluation(
         split_path=Path(args.split),
         workspace_root=workspace,
         engines=engine_filter,
+        pairs_sink=pairs_sink,
     )
+
+    _dump_pairs_if_requested(dump_prefix, pairs_sink)
 
     persisted: Path | None = None
     try:

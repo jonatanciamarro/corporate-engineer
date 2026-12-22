@@ -28,6 +28,61 @@ function canRunPython(candidate) {
   return !probe.error && probe.status === 0;
 }
 
+// Minimal single/multi '*' glob (no dependency): resolves install locations like
+// .../uv/python/*/python.exe without assuming a specific runtime version.
+function globPattern(pattern) {
+  const star = pattern.indexOf("*");
+  if (star === -1) {
+    return fs.existsSync(pattern) ? [pattern] : [];
+  }
+  const slash = Math.max(pattern.lastIndexOf("/", star), pattern.lastIndexOf("\\", star));
+  if (slash === -1) {
+    return [];
+  }
+  const baseDir = pattern.slice(0, slash);
+  const rest = pattern.slice(slash + 1).split(/[\\/]/);
+  const head = rest[0];
+  const tail = rest.slice(1).join(path.sep);
+  let entries = [];
+  try {
+    entries = fs.readdirSync(baseDir);
+  } catch {
+    return [];
+  }
+  const matches = [];
+  for (const entry of entries) {
+    if (head.includes("*") ? !new RegExp(`^${head.replace(/\*/g, ".*")}$`).test(entry) : entry !== head) {
+      continue;
+    }
+    const next = tail ? path.join(baseDir, entry, tail) : path.join(baseDir, entry);
+    matches.push(...globPattern(next));
+  }
+  return matches;
+}
+
+// IMP-0100: interpreter locations already known to the Python doctor, so a
+// degraded PATH (no python) does not take the MCP server down.
+function knownPythonCandidates() {
+  const home = process.env.USERPROFILE || process.env.HOME || "";
+  const local = process.env.LOCALAPPDATA || "";
+  const appData = process.env.APPDATA || "";
+  const patterns =
+    process.platform === "win32"
+      ? [
+          path.join(appData, "uv", "python", "*", "python.exe"),
+          path.join(local, "uv", "python", "*", "python.exe"),
+          path.join(local, "Programs", "Python", "Python3*", "python.exe"),
+          path.join(home, ".local", "bin", "python.exe"),
+        ]
+      : [
+          path.join(home, ".local", "share", "uv", "python", "*", "bin", "python3"),
+          path.join(home, ".local", "bin", "python3"),
+          "/usr/local/bin/python3",
+          "/usr/bin/python3",
+        ];
+  return patterns.flatMap(globPattern);
+}
+
 function resolvePythonExecutable() {
   const venvCandidates = [
     path.join(repoRoot, ".venv", "Scripts", "python.exe"),
@@ -41,8 +96,14 @@ function resolvePythonExecutable() {
 
   const systemCandidates =
     process.platform === "win32" ? ["py", "python3", "python"] : ["python3", "python"];
-  let chosen = systemCandidates[systemCandidates.length - 1];
-  for (const candidate of systemCandidates) {
+  const override = process.env.CORP_PYTHON_BIN;
+  const ordered = [
+    ...(override ? [override] : []),
+    ...systemCandidates,
+    ...knownPythonCandidates(),
+  ];
+  let chosen = ordered[ordered.length - 1] || "python";
+  for (const candidate of ordered) {
     if (canRunPython(candidate)) {
       chosen = candidate;
       break;

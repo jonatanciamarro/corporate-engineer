@@ -221,6 +221,32 @@ def register_doctor_parser(subparsers: Any) -> argparse.ArgumentParser:
     return doctor_parser
 
 
+_FAILURE_EXCERPT_MAX_LINES = 10
+
+
+def _test_failure_excerpt(
+    stdout: str, stderr: str = "", max_lines: int = _FAILURE_EXCERPT_MAX_LINES
+) -> list[str]:
+    """Return the pytest failure lines for the audit text output (IMP-0086)."""
+    lines = [line.rstrip() for line in (stdout or stderr).splitlines() if line.strip()]
+    failed = [line for line in lines if line.startswith(("FAILED ", "ERROR "))]
+    if failed:
+        return failed[:max_lines]
+    return lines[-max_lines:]
+
+
+def _print_test_verification(test_res: dict[str, Any] | None) -> None:
+    """Print the strict test verification result with a failure excerpt (IMP-0086)."""
+    if test_res and test_res["passed"]:
+        print("✅ Strict Test Verification PASS: Todos os testes passaram.")
+        return
+    print("❌ Strict Test Verification FAIL.")
+    for line in _test_failure_excerpt(
+        (test_res or {}).get("stdout", ""), (test_res or {}).get("stderr", "")
+    ):
+        print(f"   {line}")
+
+
 def handle_audit(args: argparse.Namespace) -> int:
     target = Path(args.path).resolve()
     runner = QualityGateRunner(project_root=target)
@@ -325,10 +351,7 @@ def handle_audit(args: argparse.Namespace) -> int:
                     print(f" - {unwired_mod}")
 
         if args.strict:
-            if test_res and test_res["passed"]:
-                print("✅ Strict Test Verification PASS: Todos os testes passaram.")
-            else:
-                print("❌ Strict Test Verification FAIL.")
+            _print_test_verification(test_res)
 
         if reality_report:
             print(format_reality_report(reality_report))

@@ -34,6 +34,8 @@ def test_ci_collects_and_combines_coverage_with_floor() -> None:
     assert "coverage combine" in text
     assert "coverage report" in text
     assert "needs: [pre-flight-gate, slow-tier]" in text
+    # The floor is enforced ONLY by the combined gate -- partial tiers must not fail on it.
+    assert text.count("--cov-fail-under=0") == 2
 
     config = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
     floor = config["tool"]["coverage"]["report"]["fail_under"]

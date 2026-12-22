@@ -42,9 +42,10 @@ jobs:
           python .agents/skills/corp-pipeline/scripts/secret_scanner.py .
 
       # IMP-0091: the slow tier runs in its own job -- never run it twice.
+      # The coverage floor is enforced only by the combined coverage-gate job.
       - name: 4. Automated Tests & Regressions (Pytest, smoke tier)
         run: |
-          pytest tests/ -m "not slow" -n auto --dist loadgroup -v --cov=src --cov-report=term
+          pytest tests/ -m "not slow" -n auto --dist loadgroup -v --cov=src --cov-report=term --cov-fail-under=0
 
       # IMP-0092/IMP-0104: raw coverage data is combined by the coverage-gate job.
       - name: Upload coverage data (fast)
@@ -78,7 +79,7 @@ jobs:
 
       - name: Slow Tier Tests (E2E/Pipeline)
         run: |
-          pytest tests/ -m slow -n auto --dist loadgroup -v --cov=src --cov-report=term
+          pytest tests/ -m slow -n auto --dist loadgroup -v --cov=src --cov-report=term --cov-fail-under=0
 
       - name: Upload coverage data (slow)
         uses: actions/upload-artifact@v4

@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -90,6 +91,51 @@ def _read_git_head_branch(root: Path) -> str | None:
     return None
 
 
+def _branch_merged_into_head(root: Path, branch: str) -> bool:
+    """Return True when ``branch`` is already an ancestor of HEAD (merged).
+
+    IMP-0103: best-effort classification for the session summary. Any git
+    failure (missing git, non-repo dir, dubious ownership) keeps the
+    historical ``drift`` signal instead of raising.
+    """
+    try:
+        res = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", branch, "HEAD"],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return res.returncode == 0
+
+
+def _format_metric_bits(metrics: dict[str, str]) -> list[str]:
+    """Format the Section 1 health metrics shown in the session snapshot."""
+    bits: list[str] = []
+    for key, label in (
+        ("tests", "Tests"),
+        ("ruff", "Ruff"),
+        ("mypy", "Mypy"),
+        ("secrets", "Secrets"),
+        ("wiring", "Wiring"),
+    ):
+        if key in metrics:
+            bits.append(f"{label}: {metrics[key]}")
+    return bits
+
+
+def _state_branch_signal(root: Path, branch: str, metrics: dict[str, str]) -> str | None:
+    """IMP-0103: classify a state.md branch that differs from HEAD as merged or drift."""
+    state_branch = metrics.get("branch", "")
+    if not state_branch or not branch or state_branch == branch:
+        return None
+    suffix = "merged" if _branch_merged_into_head(root, state_branch) else "drift"
+    return f"State.md lists: {state_branch} ({suffix})"
+
+
 def build_session_summary(root: Path) -> str:
     """Build concise live SessionStart summary strictly within 600 characters."""
     state_file = root / "state.md"
@@ -104,17 +150,7 @@ def build_session_summary(root: Path) -> str:
         pass
 
     parts = [f"Corp-Pipeline Active | Branch: {branch}{disk_part}"]
-    metric_bits: list[str] = []
-    if "tests" in metrics:
-        metric_bits.append(f"Tests: {metrics['tests']}")
-    if "ruff" in metrics:
-        metric_bits.append(f"Ruff: {metrics['ruff']}")
-    if "mypy" in metrics:
-        metric_bits.append(f"Mypy: {metrics['mypy']}")
-    if "secrets" in metrics:
-        metric_bits.append(f"Secrets: {metrics['secrets']}")
-    if "wiring" in metrics:
-        metric_bits.append(f"Wiring: {metrics['wiring']}")
+    metric_bits = _format_metric_bits(metrics)
 
     if metric_bits:
         parts.append("State(snapshot): " + " | ".join(metric_bits))
@@ -123,9 +159,9 @@ def build_session_summary(root: Path) -> str:
     else:
         parts.append("State: state.md missing")
 
-    state_branch = metrics.get("branch", "")
-    if state_branch and branch and state_branch != branch:
-        parts.append(f"State.md lists: {state_branch} (drift)")
+    branch_signal = _state_branch_signal(root, branch, metrics)
+    if branch_signal:
+        parts.append(branch_signal)
 
     parts.append(
         "Protocol: read state.md first; use Shift-Left TDD, registries in .agents/orchestration/, "

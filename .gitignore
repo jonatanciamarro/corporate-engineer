@@ -16,6 +16,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# Session logs / audit artifacts (IMP-0089)
+/*.log
+
 # Build outputs
 dist/
 build/

@@ -278,6 +278,60 @@ def test_session_start_reads_live_state_metrics_under_600_chars(
     assert "dubious ownership" not in sys_msg.lower()
 
 
+def _init_git_repo_with_merged_branch(tmp_path: Path) -> None:
+    """Real repo: main with feat/merged-work merged and feat/open-work still open."""
+
+    def run(*args: str) -> None:
+        subprocess.run(
+            ["git", *args], cwd=str(tmp_path), check=True, capture_output=True, text=True
+        )
+
+    run("init", "-q", "-b", "main")
+    run("config", "user.email", "test@corp.local")
+    run("config", "user.name", "Session Test")
+    (tmp_path / "README.md").write_text("init\n", encoding="utf-8")
+    run("add", "-A")
+    run("commit", "-qm", "chore: init")
+    run("checkout", "-qb", "feat/merged-work")
+    (tmp_path / "merged.txt").write_text("merged\n", encoding="utf-8")
+    run("add", "-A")
+    run("commit", "-qm", "feat: merged work")
+    run("checkout", "-q", "main")
+    run("merge", "-q", "--no-ff", "feat/merged-work", "-m", "merge feat/merged-work")
+    run("checkout", "-qb", "feat/open-work")
+    (tmp_path / "open.txt").write_text("open\n", encoding="utf-8")
+    run("add", "-A")
+    run("commit", "-qm", "feat: open work")
+    run("checkout", "-q", "main")
+
+
+def test_session_start_merged_branch_is_not_reported_as_drift(tmp_path: Path) -> None:
+    """IMP-0103: a state.md branch already merged into HEAD reads '(merged)', not '(drift)'."""
+    _init_git_repo_with_merged_branch(tmp_path)
+    (tmp_path / "state.md").write_text(
+        "| **Branch Ativa** | `feat/merged-work` | nota |\n", encoding="utf-8"
+    )
+
+    session_start_mod = _load_module("session_start_merged_under_test", SESSION_START_PATH)
+    summary = session_start_mod.build_session_summary(tmp_path)
+
+    assert "feat/merged-work (merged)" in summary
+    assert "drift" not in summary.lower()
+
+
+def test_session_start_unmerged_branch_still_reported_as_drift(tmp_path: Path) -> None:
+    """IMP-0103: a state.md branch not merged into HEAD keeps the '(drift)' signal."""
+    _init_git_repo_with_merged_branch(tmp_path)
+    (tmp_path / "state.md").write_text(
+        "| **Branch Ativa** | `feat/open-work` | nota |\n", encoding="utf-8"
+    )
+
+    session_start_mod = _load_module("session_start_open_under_test", SESSION_START_PATH)
+    summary = session_start_mod.build_session_summary(tmp_path)
+
+    assert "feat/open-work (drift)" in summary
+
+
 # =============================================================================
 # 2. Pipeline Honesty: run_pipeline() & CLI `run`
 # =============================================================================

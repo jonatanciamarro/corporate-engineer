@@ -1533,3 +1533,115 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Riscos**: matcher mais amplo custa mais por tool MCP; `onFailure: block` exige hook saudável; `stop_hook_active` mal tratado removeria a proteção do Stop.
 - **Critérios de Aceite**: Onda 1 verde em TDD + pre-flight; configuração declarativa sem `python` nu; hooks vivos `5/5 rc=0`; plugin OpenCode e `hooks.json`×plugin paridade preservadas.
 
+
+---
+
+### 🔹 IMP-0106: `state.md` -- Compactar a Célula "Ambiente Local"
+- **Categoria**: `MAINTAINABILITY`
+- **Status**: `APPROVED` (Sprint 6)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: a célula "Ambiente Local" da Seção 1 acumula 1000+ palavras de histórico de recuperações; o `IMP-0093` resolveu o mesmo problema na linha de Testes.
+- **Solução Proposta**: resumir a célula ao estado atual + ponteiro, movendo o histórico para a Seção 5 (sem perda).
+- **Benefícios Esperados**: leitura humana e parse do `session_start` estáveis.
+- **Componentes Afetados**: `state.md`.
+- **Complexidade**: Baixa (S).
+- **Riscos**: perder histórico → mover, não apagar.
+- **Critérios de Aceite**: célula curta; histórico preservado na Seção 5.
+
+---
+
+### 🔹 IMP-0107: Documentar `CORP_PREPUSH_WORKERS` no `AGENTS.md`
+- **Categoria**: `DOCUMENTATION`
+- **Status**: `APPROVED` (Sprint 6)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: o `IMP-0087` tornou os workers configuráveis, mas o `AGENTS.md` (guia operacional) não menciona a variável.
+- **Solução Proposta**: adicionar `CORP_PREPUSH_WORKERS` (default `auto`) às notas de comandos/ambiente do `AGENTS.md`.
+- **Benefícios Esperados**: workaround de memória documentado, sem edição manual do hook.
+- **Componentes Afetados**: `AGENTS.md`.
+- **Complexidade**: Baixa (S).
+- **Riscos**: nenhum.
+- **Critérios de Aceite**: variável documentada com exemplo (`CORP_PREPUSH_WORKERS=2`).
+
+---
+
+### 🔹 IMP-0108: Piso de Cobertura com Ratchet (85 → 87)
+- **Categoria**: `QUALITY`
+- **Status**: `APPROVED` (Sprint 7)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: `fail_under = 85` com baseline medido de 87% (2026-12-22) deixa 2 pp de folga que permitem regressão silenciosa.
+- **Solução Proposta**: subir o piso para 87 e documentar a regra de ratchet (só sobe, nunca desce) no `RUNBOOK`.
+- **Benefícios Esperados**: regressões de cobertura capturadas imediatamente.
+- **Componentes Afetados**: `pyproject.toml`, `docs/RUNBOOK.md`.
+- **Complexidade**: Baixa (S).
+- **Riscos**: flutuação de cobertura entre ambientes → o piso é medido no job combinado do CI.
+- **Critérios de Aceite**: CI do PR verde com o novo piso; regra documentada.
+
+---
+
+### 🔹 IMP-0109: MCP Tools Read-Only `eval_drift` e `calibration_report`
+- **Categoria**: `INTEGRATION`
+- **Status**: `APPROVED` (Sprint 8)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: `eval-drift` (`IMP-0096`) e a calibração (`IMP-0095`) só são alcançáveis pela CLI; o 6º elo (tool MCP) fica na allowlist em vez de vivo.
+- **Solução Proposta**: adicionar tools read-only `eval_drift` e `calibration_report` ao `CorporateEngineerMCPServer` (catálogo 25 → 27, golden regenerado).
+- **Benefícios Esperados**: agentes consultam drift e calibração no loop vivo.
+- **Componentes Afetados**: `mcp/server.py`, `tests/golden/mcp_tool_catalog.json`, testes.
+- **Complexidade**: Média (M).
+- **Riscos**: `mcp/server.py` no baseline estrutural → extrair handlers auxiliares se preciso.
+- **Critérios de Aceite**: tools listadas no handshake stdio, read-only, golden atualizado, wiring strict PASS.
+
+---
+
+### 🔹 IMP-0110: Tendência do Mutation Score (Nightly Persistida)
+- **Categoria**: `QUALITY`
+- **Status**: `APPROVED` (Sprint 7)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: o relatório noturno (`IMP-0099`) é efêmero -- sem histórico não se vê degradação do score.
+- **Solução Proposta**: persistir o resumo por execução (artifact + linha no job summary) e comparar com o último valor, alertando se cair mais de 5 pp.
+- **Benefícios Esperados**: visibilidade da qualidade da suíte ao longo do tempo.
+- **Componentes Afetados**: `.github/workflows/mutation-nightly.yml`.
+- **Complexidade**: Média (M).
+- **Riscos**: sem storage persistente entre runs → artifact + cache ou commit manual; decidir no item.
+- **Critérios de Aceite**: comparação publicada no log do workflow.
+
+---
+
+### 🔹 IMP-0111: `eval-holdout --dump-pairs` para a Calibração
+- **Categoria**: `AI` | `QUALITY`
+- **Status**: `APPROVED` (Sprint 8)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: a calibração (`IMP-0095`) lê pares `(prob, label)` de JSONL manual -- nada no pipeline gera esses pares do holdout real.
+- **Solução Proposta**: flag `--dump-pairs <path>` no `eval-holdout` gravando os pares do engine avaliado (sanitizados) para alimentar `dataset calibration --input`.
+- **Benefícios Esperados**: fecha o loop eval → calibração com dados reais.
+- **Componentes Afetados**: `eval/holdout.py`, `cli/commands/evaluation.py`, testes.
+- **Complexidade**: Média (M).
+- **Riscos**: crescer `holdout.py` → extrair helper.
+- **Critérios de Aceite**: pares gravados e consumíveis pelo calibrador; teste RED→GREEN.
+
+---
+
+### 🔹 IMP-0112: Linkar `RUNBOOK.md` no `AGENTS.md` e `README`
+- **Categoria**: `DOCUMENTATION`
+- **Status**: `APPROVED` (Sprint 6)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: o runbook (`IMP-0105`) não é descoberto por quem chega ao repo.
+- **Solução Proposta**: adicionar links para `docs/RUNBOOK.md` no `AGENTS.md` e no `README.md`.
+- **Benefícios Esperados**: operação acessível no momento do incidente.
+- **Componentes Afetados**: `AGENTS.md`, `README.md`.
+- **Complexidade**: Baixa (S).
+- **Riscos**: nenhum.
+- **Critérios de Aceite**: links presentes e válidos.
+
+---
+
+### 🔹 IMP-0113: Workers do Pre-Push Conscientes da RAM Total
+- **Categoria**: `RELIABILITY`
+- **Status**: `APPROVED` (Sprint 7)
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: `CORP_PREPUSH_WORKERS` é manual; máquinas com pouca RAM (8 GB) só descobrem o limite quando o processo é morto.
+- **Solução Proposta**: no `audit`, quando `--workers auto` e a RAM total < 12 GB, reduzir o paralelismo (ex.: min(4, cpu)) com aviso em stderr.
+- **Benefícios Esperados**: pre-push estável por padrão em máquinas pequenas.
+- **Componentes Afetados**: `quality/gate.py`, `cli/commands/quality.py`, testes.
+- **Complexidade**: Baixa-Média (S-M).
+- **Riscos**: detecção de RAM varia por SO → best-effort com fallback para `auto`.
+- **Critérios de Aceite**: teste com RAM simulada; pre-push continua verde.

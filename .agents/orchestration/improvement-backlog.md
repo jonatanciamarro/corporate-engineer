@@ -1282,6 +1282,20 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Complexidade**: Baixa (S).
 - **Riscos**: mínimo (repo sem git ou branch inexistente caem no comportamento anterior de bloquear).
 - **Critérios de Aceite**: drift mergeado não bloqueia; drift não mergeado bloqueia; suíte de contratos verde; pre-flight completo.
+
+---
+
+### 🔹 IMP-0085: Teste CHAOS do Launcher Hermético ao `PATH`
+- **Categoria**: `QUALITY` | `RELIABILITY`
+- **Status**: `SAVED_NOT_APPROVED`
+- **Data de Descoberta**: 2026-12-22
+- **Problema / Limitação Atual**: `tests/test_fallback_telemetry_and_onnx_default.py::test_mcp_wrapper_launch_mcp_mjs_and_hooks_json_prioritize_venv` copia o `launch_mcp.mjs` para um diretório temporário sem `.venv`, cai no fallback `python` do `PATH` e falha com `spawnSync python ENOENT` onde `python` não está no `PATH` (caso deste sandbox Windows). O pre-push strict audit reprova por fator de ambiente, não por regressão de código -- evidência 2026-12-21/22: o push só passou com `.venv\Scripts` injetado no `PATH`; o teste isolado passa (`1 passed`) com o `PATH` corrigido.
+- **Solução Proposta**: tornar o subprocesso hermético -- injetar um `PATH` controlado (venv do projeto ou stub de `python` no diretório temporário) via `env=` no `subprocess.run`, como o `IMP-0083` fez com o golden do pipeline; opcionalmente skip estruturado quando o interpretador de fallback não existir.
+- **Benefícios Esperados**: pre-push determinístico em qualquer máquina, fim da flake dependente de `PATH`, sem afrouxar a cobertura do launcher.
+- **Componentes Afetados**: `tests/test_fallback_telemetry_and_onnx_default.py`.
+- **Complexidade**: Baixa (S).
+- **Riscos**: mínimo (o CHAOS continua exercitando o fallback; apenas o ambiente do subprocesso fica controlado).
+- **Critérios de Aceite**: teste passa com e sem `python` no `PATH` (A/B como no `IMP-0083`); pre-push strict audit verde sem workaround de `PATH`; suíte smoke verde.
 - **Data de Descoberta**: 2026-12-14
 - **Problema / Limitação Atual**: os hooks dos harnesses usavam `python` nu (inexistente no PATH deste sandbox), não fechavam em timeout/crash do guard (`PreToolUse` do Claude segue em falha não-bloqueante), não cobriam `NotebookEdit`/tools MCP e tinham timeouts invertidos; `stop_hook_active` era descartado pelo adapter.
 - **Solução Proposta (Onda 1)**: `${CLAUDE_PROJECT_DIR}` + cadeia da `.venv` nos lançadores, `onFailure: block`, matcher `NotebookEdit|mcp__.*`, ordering 60 > 45 > 30 s, `stop_hook_active` repassado, Stop com `additionalContext` e `NotebookEdit` normalizado.

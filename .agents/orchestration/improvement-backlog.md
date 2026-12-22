@@ -1287,7 +1287,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0085: Teste CHAOS do Launcher Hermético ao `PATH`
 - **Categoria**: `QUALITY` | `RELIABILITY`
-- **Status**: `SAVED_NOT_APPROVED`
+- **Status**: `IMPLEMENTED` (branch `fix/IMP-0085-path-hermetic-launcher-chaos`; Ref: [PR-CORP-093](docs/pull_requests/PR-CORP-093.md); evidência 2026-12-22: RED já observado no pre-push de 2026-12-21 (`spawnSync python ENOENT`); GREEN A/B no mesmo teste -- `1 passed` com e sem `.venv\Scripts` no PATH ambiente, arquivo 8/8, Ruff 0, Mypy 0)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: `tests/test_fallback_telemetry_and_onnx_default.py::test_mcp_wrapper_launch_mcp_mjs_and_hooks_json_prioritize_venv` copia o `launch_mcp.mjs` para um diretório temporário sem `.venv`, cai no fallback `python` do `PATH` e falha com `spawnSync python ENOENT` onde `python` não está no `PATH` (caso deste sandbox Windows). O pre-push strict audit reprova por fator de ambiente, não por regressão de código -- evidência 2026-12-21/22: o push só passou com `.venv\Scripts` injetado no `PATH`; o teste isolado passa (`1 passed`) com o `PATH` corrigido.
 - **Solução Proposta**: tornar o subprocesso hermético -- injetar um `PATH` controlado (venv do projeto ou stub de `python` no diretório temporário) via `env=` no `subprocess.run`, como o `IMP-0083` fez com o golden do pipeline; opcionalmente skip estruturado quando o interpretador de fallback não existir.

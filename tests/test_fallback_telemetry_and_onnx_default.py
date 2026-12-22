@@ -15,6 +15,7 @@ Validates:
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -390,9 +391,16 @@ def test_mcp_wrapper_launch_mcp_mjs_and_hooks_json_prioritize_venv(tmp_path: Pat
         'import sys; print(\'{"jsonrpc":"2.0","id":1,"result":{"ok":true}}\')\n',
         encoding="utf-8",
     )
+    # Hermetic PATH (IMP-0085): the fallback `python` must resolve to this test
+    # interpreter regardless of the ambient PATH of the machine running the suite.
+    chaos_env = {
+        **os.environ,
+        "PATH": os.pathsep.join([str(Path(sys.executable).parent), os.environ.get("PATH", "")]),
+    }
     chaos_proc = subprocess.run(
         [node_bin, str(fake_plugin / "launch_mcp.mjs")],
         cwd=str(fake_plugin),
+        env=chaos_env,
         capture_output=True,
         text=True,
         timeout=30,

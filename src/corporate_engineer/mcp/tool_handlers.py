@@ -670,6 +670,36 @@ class _EvalToolHandlers(_ToolHandlerBase):
         report = run_default_evaluation(split_path=resolved, workspace_root=self.workspace_root)
         return report.model_dump()
 
+    def _tool_eval_drift(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Compare the latest eval report with the ADR-062 baseline (read-only, IMP-0096)."""
+        from corporate_engineer.eval.holdout import check_eval_drift
+
+        raw_adr = args.get("adr", "docs/adr/ADR-062-statistical-rigor-system-one-holdout.md")
+        adr_path = self._resolve_safe_path(str(raw_adr))
+        reports_dir = self._resolve_safe_path(str(args.get("reports_dir", "data/evals")))
+        try:
+            tolerance = float(args.get("tolerance", 2.0))
+        except (TypeError, ValueError):
+            tolerance = 2.0
+
+        drift = check_eval_drift(adr_path, reports_dir=reports_dir, tolerance_pp=tolerance)
+        return {"drift": drift, "passed": not drift}
+
+    def _tool_calibration_report(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Fit Platt/isotonic calibration over (prob, label) pairs (read-only, IMP-0095)."""
+        from corporate_engineer.system_one.calibration import (
+            calibration_report,
+            load_calibration_pairs,
+        )
+
+        raw_pairs = args.get("pairs_path", "data/evals/calibration_pairs.jsonl")
+        pairs_path = self._resolve_safe_path(str(raw_pairs))
+        if not pairs_path.is_file():
+            raise FileNotFoundError(f"Pairs file not found inside the workspace: {raw_pairs}")
+
+        probabilities, labels = load_calibration_pairs(pairs_path)
+        return calibration_report(probabilities, labels).model_dump()
+
 
 class _McpHubToolHandlers(_ToolHandlerBase):
     """MCP hub management tool handlers (IMP-0071)."""

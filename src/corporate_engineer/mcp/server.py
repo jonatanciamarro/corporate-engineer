@@ -130,6 +130,8 @@ class CorporateEngineerMCPServer(CorporateToolHandlers):
             "skill_route": self._tool_skill_route,
             "active_learning_report": self._tool_active_learning_report,
             "eval_holdout": self._tool_eval_holdout,
+            "eval_drift": self._tool_eval_drift,
+            "calibration_report": self._tool_calibration_report,
             "sysinit_probe": self._tool_sysinit_probe,
             "reality_audit": self._tool_reality_audit,
             "phase_contract": self._tool_phase_contract,

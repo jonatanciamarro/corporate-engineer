@@ -336,6 +336,43 @@ TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
         },
     ),
     MCPServerToolSpec(
+        name="eval_drift",
+        description=(
+            "Compare the latest persisted eval report with the ADR-062 §8 baseline and "
+            "list accuracy drift beyond the tolerance (read-only, IMP-0096)."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "adr": {
+                    "type": "string",
+                    "default": "docs/adr/ADR-062-statistical-rigor-system-one-holdout.md",
+                },
+                "reports_dir": {"type": "string", "default": "data/evals"},
+                "tolerance": {"type": "number", "default": 2.0},
+            },
+        },
+    ),
+    MCPServerToolSpec(
+        name="calibration_report",
+        description=(
+            "Fit Platt/isotonic calibration over (prob, label) pairs and report ECE/Brier "
+            "before and after (read-only, IMP-0095)."
+        ),
+        mutating=False,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "pairs_path": {
+                    "type": "string",
+                    "default": "data/evals/calibration_pairs.jsonl",
+                },
+            },
+            "required": ["pairs_path"],
+        },
+    ),
+    MCPServerToolSpec(
         name="sysinit_probe",
         description=(
             "Run read-only multi-harness /sysinit wake-up probes (Git/state.md drift, "

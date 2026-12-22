@@ -51,6 +51,64 @@ def resolve_test_timeout(
     return default_timeout
 
 
+_LOW_RAM_THRESHOLD_GB = 12.0
+_LOW_RAM_WORKER_CAP = 4
+
+
+def _total_ram_gb() -> float | None:
+    """Best-effort total physical RAM in GB (IMP-0113)."""
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class _MemoryStatusEx(ctypes.Structure):
+                _fields_ = [
+                    ("dwLength", ctypes.c_ulong),
+                    ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong),
+                    ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong),
+                    ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong),
+                    ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+                ]
+
+            status = _MemoryStatusEx()
+            status.dwLength = ctypes.sizeof(_MemoryStatusEx)
+            windll = getattr(ctypes, "windll", None)
+            if windll is None or not windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+                return None
+            return float(status.ullTotalPhys) / (1024**3)
+        sysconf = getattr(os, "sysconf", None)
+        if sysconf is None:
+            return None
+        page_size = sysconf("SC_PAGE_SIZE")
+        pages = sysconf("SC_PHYS_PAGES")
+        return float(page_size * pages) / (1024**3)
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def _resolve_worker_count(workers: int | str | None) -> str | None:
+    """Resolve the xdist worker flag, capping 'auto' on low-RAM machines (IMP-0113)."""
+    if workers is None or str(workers).strip() in ("", "0"):
+        return None
+    requested = str(workers).strip()
+    if requested != "auto":
+        return requested
+    ram_gb = _total_ram_gb()
+    if ram_gb is not None and ram_gb < _LOW_RAM_THRESHOLD_GB:
+        capped = str(min(_LOW_RAM_WORKER_CAP, os.cpu_count() or 1))
+        print(
+            f"[audit] --workers auto capado para {capped} "
+            f"(RAM total {ram_gb:.1f} GB < {_LOW_RAM_THRESHOLD_GB:.0f} GB; IMP-0113)",
+            file=sys.stderr,
+        )
+        return capped
+    return "auto"
+
+
 class QualityGateRunner:
     """Pre-flight quality gate runner orchestrating secret scans, tests, and static checks."""
 
@@ -117,12 +175,9 @@ class QualityGateRunner:
             cmd_list = list(command)
         if marker:
             cmd_list += ["-m", marker]
-        if (
-            workers is not None
-            and str(workers).strip() not in ("", "0")
-            and importlib.util.find_spec("xdist") is not None
-        ):
-            cmd_list += ["-n", str(workers).strip(), "--dist", "loadgroup"]
+        effective_workers = _resolve_worker_count(workers)
+        if effective_workers is not None and importlib.util.find_spec("xdist") is not None:
+            cmd_list += ["-n", effective_workers, "--dist", "loadgroup"]
 
         if cmd_list and cmd_list[0] == "pytest":
             venv_pytest = self.project_root / ".venv" / "Scripts" / "pytest.exe"

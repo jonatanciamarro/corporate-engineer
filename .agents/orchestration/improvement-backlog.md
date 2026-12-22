@@ -1566,7 +1566,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0108: Piso de Cobertura com Ratchet (85 → 87)
 - **Categoria**: `QUALITY`
-- **Status**: `APPROVED` (Sprint 7)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0108-sprint7-quality-ci`; Ref: [PR-CORP-100](docs/pull_requests/PR-CORP-100.md); evidência 2026-12-22: `fail_under = 87` no `pyproject.toml` (baseline medido 87%) e regra de ratchet documentada no `RUNBOOK`; teste em `tests/test_sprint7_quality_ci.py`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: `fail_under = 85` com baseline medido de 87% (2026-12-22) deixa 2 pp de folga que permitem regressão silenciosa.
 - **Solução Proposta**: subir o piso para 87 e documentar a regra de ratchet (só sobe, nunca desce) no `RUNBOOK`.
@@ -1594,7 +1594,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0110: Tendência do Mutation Score (Nightly Persistida)
 - **Categoria**: `QUALITY`
-- **Status**: `APPROVED` (Sprint 7)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0108-sprint7-quality-ci`; Ref: [PR-CORP-100](docs/pull_requests/PR-CORP-100.md); evidência 2026-12-22: `mutation-nightly.yml` com cache rolante `mutation-trend.jsonl` (restore/save) e alerta `::warning::` quando o score cai > 5 pp)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o relatório noturno (`IMP-0099`) é efêmero -- sem histórico não se vê degradação do score.
 - **Solução Proposta**: persistir o resumo por execução (artifact + linha no job summary) e comparar com o último valor, alertando se cair mais de 5 pp.
@@ -1636,7 +1636,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0113: Workers do Pre-Push Conscientes da RAM Total
 - **Categoria**: `RELIABILITY`
-- **Status**: `APPROVED` (Sprint 7)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0108-sprint7-quality-ci`; Ref: [PR-CORP-100](docs/pull_requests/PR-CORP-100.md); evidência 2026-12-22: `_total_ram_gb` (ctypes no Windows, sysconf no POSIX) + `_resolve_worker_count` capando `auto` a 4 workers com aviso em stderr quando RAM < 12 GB; teste com RAM simulada)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: `CORP_PREPUSH_WORKERS` é manual; máquinas com pouca RAM (8 GB) só descobrem o limite quando o processo é morto.
 - **Solução Proposta**: no `audit`, quando `--workers auto` e a RAM total < 12 GB, reduzir o paralelismo (ex.: min(4, cpu)) com aviso em stderr.

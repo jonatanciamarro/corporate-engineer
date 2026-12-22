@@ -28,6 +28,7 @@
 3. Memória do sandbox: `CORP_PREPUSH_WORKERS=2` reduz os workers (`IMP-0087`).
 4. Ratchet estrutural: `pytest tests/test_structural_budget.py -q` mostra o símbolo que cresceu -- extraia código em vez de subir o baseline.
 5. Reachability: módulo CLI-only deve ser declarado `OFFLINE_TOOL` com justificativa ou exposto no loop vivo.
+6. Piso de cobertura (ratchet, `IMP-0108`): hoje **87%** (baseline medido em 2026-12-22 no job combinado do CI). O piso **só sobe** -- código novo sem teste derruba o `coverage-gate` e precisa vir com testes, não com rebaixamento do piso.
 
 ## 4. Ticket ruim (pedido vago)
 

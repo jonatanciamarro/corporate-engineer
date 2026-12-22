@@ -1538,7 +1538,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0106: `state.md` -- Compactar a Célula "Ambiente Local"
 - **Categoria**: `MAINTAINABILITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0106-sprint6-docs-registry`; Ref: [PR-CORP-099](docs/pull_requests/PR-CORP-099.md); evidência 2026-12-22: célula resumida ao estado atual e histórico (1.993 chars) movido para a Seção 5 sem perda)
+- **Status**: `VERIFIED` (MERGED [PR #132](https://github.com/jonatanciamarro/corporate-engineer/pull/132); branch `feat/IMP-0106-sprint6-docs-registry`; Ref: [PR-CORP-099](docs/pull_requests/PR-CORP-099.md); evidência 2026-12-22: célula resumida ao estado atual e histórico (1.993 chars) movido para a Seção 5 sem perda)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: a célula "Ambiente Local" da Seção 1 acumula 1000+ palavras de histórico de recuperações; o `IMP-0093` resolveu o mesmo problema na linha de Testes.
 - **Solução Proposta**: resumir a célula ao estado atual + ponteiro, movendo o histórico para a Seção 5 (sem perda).
@@ -1552,7 +1552,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0107: Documentar `CORP_PREPUSH_WORKERS` no `AGENTS.md`
 - **Categoria**: `DOCUMENTATION`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0106-sprint6-docs-registry`; Ref: [PR-CORP-099](docs/pull_requests/PR-CORP-099.md); evidência 2026-12-22: variável documentada nos Comandos do `AGENTS.md` com exemplo)
+- **Status**: `VERIFIED` (MERGED [PR #132](https://github.com/jonatanciamarro/corporate-engineer/pull/132); branch `feat/IMP-0106-sprint6-docs-registry`; Ref: [PR-CORP-099](docs/pull_requests/PR-CORP-099.md); evidência 2026-12-22: variável documentada nos Comandos do `AGENTS.md` com exemplo)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o `IMP-0087` tornou os workers configuráveis, mas o `AGENTS.md` (guia operacional) não menciona a variável.
 - **Solução Proposta**: adicionar `CORP_PREPUSH_WORKERS` (default `auto`) às notas de comandos/ambiente do `AGENTS.md`.
@@ -1566,7 +1566,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0108: Piso de Cobertura com Ratchet (85 → 87)
 - **Categoria**: `QUALITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0108-sprint7-quality-ci`; Ref: [PR-CORP-100](docs/pull_requests/PR-CORP-100.md); evidência 2026-12-22: `fail_under = 87` no `pyproject.toml` (baseline medido 87%) e regra de ratchet documentada no `RUNBOOK`; teste em `tests/test_sprint7_quality_ci.py`)
+- **Status**: `VERIFIED` (MERGED [PR #133](https://github.com/jonatanciamarro/corporate-engineer/pull/133); branch `feat/IMP-0108-sprint7-quality-ci`; Ref: [PR-CORP-100](docs/pull_requests/PR-CORP-100.md); evidência 2026-12-22: `fail_under = 87` no `pyproject.toml` (baseline medido 87%) e regra de ratchet documentada no `RUNBOOK`; teste em `tests/test_sprint7_quality_ci.py`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: `fail_under = 85` com baseline medido de 87% (2026-12-22) deixa 2 pp de folga que permitem regressão silenciosa.
 - **Solução Proposta**: subir o piso para 87 e documentar a regra de ratchet (só sobe, nunca desce) no `RUNBOOK`.
@@ -1580,7 +1580,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0109: MCP Tools Read-Only `eval_drift` e `calibration_report`
 - **Categoria**: `INTEGRATION`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0109-sprint8-ai-mcp`; Ref: [PR-CORP-101](docs/pull_requests/PR-CORP-101.md); evidência 2026-12-22: tools `eval_drift` e `calibration_report` registradas read-only (`mutating=False`) no `TOOL_SPECS` + handlers; catálogo 25 → 27 com golden regenerado)
+- **Status**: `VERIFIED` (MERGED [PR #134](https://github.com/jonatanciamarro/corporate-engineer/pull/134); branch `feat/IMP-0109-sprint8-ai-mcp`; Ref: [PR-CORP-101](docs/pull_requests/PR-CORP-101.md); evidência 2026-12-22: tools `eval_drift` e `calibration_report` registradas read-only (`mutating=False`) no `TOOL_SPECS` + handlers; catálogo 25 → 27 com golden regenerado)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: `eval-drift` (`IMP-0096`) e a calibração (`IMP-0095`) só são alcançáveis pela CLI; o 6º elo (tool MCP) fica na allowlist em vez de vivo.
 - **Solução Proposta**: adicionar tools read-only `eval_drift` e `calibration_report` ao `CorporateEngineerMCPServer` (catálogo 25 → 27, golden regenerado).
@@ -1594,7 +1594,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0110: Tendência do Mutation Score (Nightly Persistida)
 - **Categoria**: `QUALITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0108-sprint7-quality-ci`; Ref: [PR-CORP-100](docs/pull_requests/PR-CORP-100.md); evidência 2026-12-22: `mutation-nightly.yml` com cache rolante `mutation-trend.jsonl` (restore/save) e alerta `::warning::` quando o score cai > 5 pp)
+- **Status**: `VERIFIED` (MERGED [PR #133](https://github.com/jonatanciamarro/corporate-engineer/pull/133); branch `feat/IMP-0108-sprint7-quality-ci`; Ref: [PR-CORP-100](docs/pull_requests/PR-CORP-100.md); evidência 2026-12-22: `mutation-nightly.yml` com cache rolante `mutation-trend.jsonl` (restore/save) e alerta `::warning::` quando o score cai > 5 pp)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o relatório noturno (`IMP-0099`) é efêmero -- sem histórico não se vê degradação do score.
 - **Solução Proposta**: persistir o resumo por execução (artifact + linha no job summary) e comparar com o último valor, alertando se cair mais de 5 pp.
@@ -1608,7 +1608,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0111: `eval-holdout --dump-pairs` para a Calibração
 - **Categoria**: `AI` | `QUALITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0109-sprint8-ai-mcp`; Ref: [PR-CORP-101](docs/pull_requests/PR-CORP-101.md); evidência 2026-12-22: `--dump-pairs` coleta `ranking_pairs` por engine via `ranking_sink` e grava `{prefix}.{engine}.jsonl` consumível por `dataset calibration --input`; teste de roundtrip)
+- **Status**: `VERIFIED` (MERGED [PR #134](https://github.com/jonatanciamarro/corporate-engineer/pull/134); branch `feat/IMP-0109-sprint8-ai-mcp`; Ref: [PR-CORP-101](docs/pull_requests/PR-CORP-101.md); evidência 2026-12-22: `--dump-pairs` coleta `ranking_pairs` por engine via `ranking_sink` e grava `{prefix}.{engine}.jsonl` consumível por `dataset calibration --input`; teste de roundtrip)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: a calibração (`IMP-0095`) lê pares `(prob, label)` de JSONL manual -- nada no pipeline gera esses pares do holdout real.
 - **Solução Proposta**: flag `--dump-pairs <path>` no `eval-holdout` gravando os pares do engine avaliado (sanitizados) para alimentar `dataset calibration --input`.
@@ -1622,7 +1622,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0112: Linkar `RUNBOOK.md` no `AGENTS.md` e `README`
 - **Categoria**: `DOCUMENTATION`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0106-sprint6-docs-registry`; Ref: [PR-CORP-099](docs/pull_requests/PR-CORP-099.md); evidência 2026-12-22: links para `docs/RUNBOOK.md` nos Comandos do `AGENTS.md` e na seção 9 do `README.md`)
+- **Status**: `VERIFIED` (MERGED [PR #132](https://github.com/jonatanciamarro/corporate-engineer/pull/132); branch `feat/IMP-0106-sprint6-docs-registry`; Ref: [PR-CORP-099](docs/pull_requests/PR-CORP-099.md); evidência 2026-12-22: links para `docs/RUNBOOK.md` nos Comandos do `AGENTS.md` e na seção 9 do `README.md`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o runbook (`IMP-0105`) não é descoberto por quem chega ao repo.
 - **Solução Proposta**: adicionar links para `docs/RUNBOOK.md` no `AGENTS.md` e no `README.md`.
@@ -1636,7 +1636,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0113: Workers do Pre-Push Conscientes da RAM Total
 - **Categoria**: `RELIABILITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0108-sprint7-quality-ci`; Ref: [PR-CORP-100](docs/pull_requests/PR-CORP-100.md); evidência 2026-12-22: `_total_ram_gb` (ctypes no Windows, sysconf no POSIX) + `_resolve_worker_count` capando `auto` a 4 workers com aviso em stderr quando RAM < 12 GB; teste com RAM simulada)
+- **Status**: `VERIFIED` (MERGED [PR #133](https://github.com/jonatanciamarro/corporate-engineer/pull/133); branch `feat/IMP-0108-sprint7-quality-ci`; Ref: [PR-CORP-100](docs/pull_requests/PR-CORP-100.md); evidência 2026-12-22: `_total_ram_gb` (ctypes no Windows, sysconf no POSIX) + `_resolve_worker_count` capando `auto` a 4 workers com aviso em stderr quando RAM < 12 GB; teste com RAM simulada)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: `CORP_PREPUSH_WORKERS` é manual; máquinas com pouca RAM (8 GB) só descobrem o limite quando o processo é morto.
 - **Solução Proposta**: no `audit`, quando `--workers auto` e a RAM total < 12 GB, reduzir o paralelismo (ex.: min(4, cpu)) com aviso em stderr.

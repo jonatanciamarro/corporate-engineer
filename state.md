@@ -11,7 +11,7 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `docs/sprint-plan-imp0106-0113` | 🟡 Plano do 2º programa de sprints (`IMP-0106`–`IMP-0113`, 8 melhorias aprovadas pelo usuário em 2026-12-22). Base `main` pós-[PR #130](https://github.com/jonatanciamarro/corporate-engineer/pull/130) (`9552c5b`) |
+| **Branch Ativa** | `docs/turnover-sprints-6-8` | 🟢 Turnover final: o 2º programa de sprints (`IMP-0106`–`IMP-0113`) foi concluído e mergeado (PRs #131–#134); registros promovidos a `VERIFIED` |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ativo e verificado em 2026-12-22 (`doctor` HEALTHY); histórico de recuperações consolidado na Seção 5 |
 | **Armazenamento Total** | 🟢 **70.4 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.14.1`) |
 | **Testes (Pytest + Hypothesis)** | 🟢 **675 passed smoke (2026-12-22)** | Histórico consolidado na Seção 5 (último: smoke **675 passed** em 2026-12-22, 2 workers, 100.84s; suíte completa **811 passed** em 2026-12-12) |
@@ -29,7 +29,7 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-> **Onda Ativa**: 2º programa de sprints com 8 melhorias aprovadas pelo usuário em 2026-12-22 (`IMP-0106`–`IMP-0113`, branch `docs/sprint-plan-imp0106-0113`). Sprint 6 = `IMP-0106` (`state.md` Ambiente Local), `IMP-0107` (`CORP_PREPUSH_WORKERS` no `AGENTS.md`), `IMP-0112` (link do `RUNBOOK`); Sprint 7 = `IMP-0108` (piso 87), `IMP-0110` (tendência do mutation), `IMP-0113` (workers por RAM); Sprint 8 = `IMP-0109` (MCP `eval_drift`/`calibration_report`), `IMP-0111` (`--dump-pairs`).
+> **Onda Ativa**: nenhuma — o 2º programa de sprints (`IMP-0106`–`IMP-0113`) foi concluído em 2026-12-22 (plano no [PR #131](https://github.com/jonatanciamarro/corporate-engineer/pull/131); Sprints 6–8 nos PRs #132, #133 e #134). Backlog sem itens abertos.
 
 ### Onda Concluída ✅ — Programa de Sprints `IMP-0086`–`IMP-0105` (20 melhorias aprovadas em 2026-12-22):
 - **Sprint 1** (registro & sinal de sessão, [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125)): `IMP-0089` logs no `.gitignore`; `IMP-0093` `state.md` compacto; `IMP-0094` tabela do backlog aposentada; `IMP-0103` drift "merged" no resumo.
@@ -303,6 +303,7 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2026-12-22` | Corp-Pipeline Master Orchestrator (Turnover final do 2º programa) | 2º programa concluído: `IMP-0106`–`IMP-0113` entregues nos PRs #132–#134 (plano no #131). Turnover promove os 8 itens a `VERIFIED`; backlog sem itens abertos. |
 | `2026-12-22` | Corp-Pipeline Master Orchestrator (Sprint 8) | Sprint 8 do 2º programa entregue ([PR-CORP-101](docs/pull_requests/PR-CORP-101.md), branch `feat/IMP-0109-sprint8-ai-mcp`): `IMP-0109` MCP tools read-only `eval_drift` e `calibration_report` (catálogo 25→27, golden regenerado); `IMP-0111` `eval-holdout --dump-pairs` grava pares `(prob, label)` por engine para a calibração (roundtrip testado). TDD: 25 passed + 1 skipped; mypy `0`; ruff `0`. |
 | `2026-12-22` | Corp-Pipeline Master Orchestrator (Sprint 7) | Sprint 7 do 2º programa entregue ([PR-CORP-100](docs/pull_requests/PR-CORP-100.md), branch `feat/IMP-0108-sprint7-quality-ci`): `IMP-0108` piso de cobertura elevado a 87 (ratchet documentado no RUNBOOK); `IMP-0110` tendência do mutation score persistida por cache rolante com alerta de queda > 5 pp; `IMP-0113` `_resolve_worker_count` capa `auto` a 4 workers quando a RAM total < 12 GB (aviso em stderr). TDD: 6 passed, Ruff `0`, YAML OK. |
 | `2026-12-22` | Corp-Pipeline Master Orchestrator (Sprint 6) | Sprint 6 do 2º programa entregue ([PR-CORP-099](docs/pull_requests/PR-CORP-099.md), branch `feat/IMP-0106-sprint6-docs-registry`): `IMP-0106` célula "Ambiente Local" compactada (histórico para a Seção 5); `IMP-0107` `CORP_PREPUSH_WORKERS` documentado no `AGENTS.md`; `IMP-0112` link do `RUNBOOK` no `AGENTS.md` e `README`. |

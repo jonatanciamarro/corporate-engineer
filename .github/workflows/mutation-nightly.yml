@@ -44,6 +44,44 @@ jobs:
           )
           PY
 
+      - name: Restore mutation trend
+        uses: actions/cache/restore@v4
+        with:
+          path: mutation-trend.jsonl
+          key: mutation-trend-${{ github.run_id }}
+          restore-keys: mutation-trend-
+
+      - name: Compare with previous mutation score
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("mutation-report.json").read_text(encoding="utf-8"))
+          mutation = report.get("mutation_report") or {}
+          score = float(mutation.get("mutation_score") or 0.0)
+
+          trend_path = Path("mutation-trend.jsonl")
+          previous = None
+          if trend_path.is_file():
+              lines = [l for l in trend_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+              if lines:
+                  previous = float(json.loads(lines[-1]).get("score", 0.0))
+
+          if previous is not None and previous - score > 5.0:
+              print(f"::warning::Mutation score caiu {previous - score:.1f} pp ({previous:.1f} -> {score:.1f})")
+          print(f"Mutation score: {score:.1f}% (anterior: {previous if previous is not None else 'n/a'})")
+
+          with trend_path.open("a", encoding="utf-8") as handle:
+              handle.write(json.dumps({"score": score, "run_id": "${{ github.run_id }}"}) + "\n")
+          PY
+
+      - name: Save mutation trend
+        uses: actions/cache/save@v4
+        with:
+          path: mutation-trend.jsonl
+          key: mutation-trend-${{ github.run_id }}
+
       - name: Upload mutation report
         uses: actions/upload-artifact@v4
         with:

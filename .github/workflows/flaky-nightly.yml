@@ -1,0 +1,72 @@
+name: Nightly Flaky Detection
+
+# IMP-0119: runs the smoke tier twice with randomized order and reports tests
+# that fail in exactly one of the runs (flaky candidates). Never blocks CI.
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flaky:
+    name: Smoke x2 (random order)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,test]"
+
+      - name: Run 1 (random order)
+        run: |
+          pytest tests/ -m "not slow" -n auto --dist loadgroup -q -p randomly --junitxml=run-1.xml || true
+
+      - name: Run 2 (random order)
+        run: |
+          pytest tests/ -m "not slow" -n auto --dist loadgroup -q -p randomly --junitxml=run-2.xml || true
+
+      - name: Report flaky candidates
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          def failed(path: str) -> set[str]:
+              root = ET.parse(path).getroot()
+              return {
+                  case.get("classname", "") + "::" + case.get("name", "")
+                  for case in root.iter("testcase")
+                  if case.find("failure") is not None or case.find("error") is not None
+              }
+
+          first, second = failed("run-1.xml"), failed("run-2.xml")
+          flaky = sorted(first ^ second)
+          print(f"falhas run1={len(first)} run2={len(second)} flaky={len(flaky)}")
+          for test in flaky:
+              print(f"::warning::flaky candidate: {test}")
+          Path("flaky-candidates.txt").write_text("\n".join(flaky), encoding="utf-8")
+          PY
+
+      - name: Upload reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: flaky-reports
+          path: |
+            run-1.xml
+            run-2.xml
+            flaky-candidates.txt

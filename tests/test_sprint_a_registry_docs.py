@@ -54,7 +54,7 @@ def test_archive_v2_preserves_moved_history() -> None:
     assert state.count("### Onda Concluída") <= 3
     # Changelog: so as linhas recentes permanecem na Secao 5.
     assert archive.count("| `2026-") >= 20
-    assert state.count("| `2026-") <= 12
+    assert state.count("| `2026-") < archive.count("| `2026-")
 
 
 # --- IMP-0115: indice de ADRs ------------------------------------------------

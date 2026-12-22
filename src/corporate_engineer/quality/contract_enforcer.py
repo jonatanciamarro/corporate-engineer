@@ -63,6 +63,43 @@ _REFERENCE_FILES: tuple[str, ...] = (
     "GEMINI.md",
 )
 
+_BACKLOG_SECTION_RE = re.compile(r"^###[^\n]*?(IMP-\d{4})", re.MULTILINE)
+_BACKLOG_STATUS_RE = re.compile(r"^- \*\*Status\*\*: `([A-Z_]+)`([^\n]*)", re.MULTILINE)
+_BACKLOG_BRANCH_RE = re.compile(r"branch `([^`]+)`")
+
+
+def _backlog_implemented_entries(text: str) -> list[tuple[str, str]]:
+    """Return (IMP id, branch) for backlog entries marked IMPLEMENTED with a branch (IMP-0088)."""
+    entries: list[tuple[str, str]] = []
+    current = ""
+    for line in text.splitlines():
+        section = _BACKLOG_SECTION_RE.match(line)
+        if section:
+            current = section.group(1)
+            continue
+        status = _BACKLOG_STATUS_RE.match(line)
+        if status and current and status.group(1) == "IMPLEMENTED":
+            branch = _BACKLOG_BRANCH_RE.search(status.group(2))
+            if branch:
+                entries.append((current, branch.group(1)))
+    return entries
+
+
+def _branch_merged_into_head(workspace_root: Path, branch: str) -> bool:
+    """Best-effort: True when ``branch`` is already an ancestor of HEAD (IMP-0088)."""
+    try:
+        completed = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", branch, "HEAD"],
+            cwd=str(workspace_root),
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return completed.returncode == 0
+
 
 class ContractEnforcer:
     """Audit Corp-Pipeline governance contracts deterministically and offline."""
@@ -395,29 +432,47 @@ class ContractEnforcer:
 
     def _check_registry_truth(self, commit_message: str | None = None) -> list[ContractViolation]:
         registry = self.workspace_root / ".agents" / "orchestration" / "integration-registry.md"
-        if not registry.is_file():
-            return []
         violations: list[ContractViolation] = []
-        for line in registry.read_text(encoding="utf-8", errors="ignore").splitlines():
-            for symbol, raw_path in _REGISTRY_ROW_RE.findall(line):
-                target = self._resolve_registered_path(raw_path)
-                if target is None:
-                    violations.append(
-                        ContractViolation(
-                            contract_id="registry-truth",
-                            severity=ContractSeverity.BLOCK,
-                            detail=f"{symbol}: arquivo '{raw_path}' não encontrado.",
-                            remediation="Corrija o caminho no integration-registry.md.",
+        if registry.is_file():
+            for line in registry.read_text(encoding="utf-8", errors="ignore").splitlines():
+                for symbol, raw_path in _REGISTRY_ROW_RE.findall(line):
+                    target = self._resolve_registered_path(raw_path)
+                    if target is None:
+                        violations.append(
+                            ContractViolation(
+                                contract_id="registry-truth",
+                                severity=ContractSeverity.BLOCK,
+                                detail=f"{symbol}: arquivo '{raw_path}' não encontrado.",
+                                remediation="Corrija o caminho no integration-registry.md.",
+                            )
                         )
-                    )
-                    continue
-                if not self._defines_symbol(target, symbol):
+                        continue
+                    if not self._defines_symbol(target, symbol):
+                        violations.append(
+                            ContractViolation(
+                                contract_id="registry-truth",
+                                severity=ContractSeverity.BLOCK,
+                                detail=f"{symbol} não está definido em {raw_path} (drift de registro).",
+                                remediation="Implemente o símbolo ou corrija/remova a linha do registro.",
+                            )
+                        )
+
+        # IMP-0088: an IMPLEMENTED entry whose branch is already merged is registry
+        # drift -- warn so the turnover promotes it to VERIFIED (never block).
+        backlog = self.workspace_root / ".agents" / "orchestration" / "improvement-backlog.md"
+        if backlog.is_file() and self._is_git_repo():
+            backlog_text = backlog.read_text(encoding="utf-8", errors="ignore")
+            for imp_id, branch in _backlog_implemented_entries(backlog_text):
+                if _branch_merged_into_head(self.workspace_root, branch):
                     violations.append(
                         ContractViolation(
-                            contract_id="registry-truth",
-                            severity=ContractSeverity.BLOCK,
-                            detail=f"{symbol} não está definido em {raw_path} (drift de registro).",
-                            remediation="Implemente o símbolo ou corrija/remova a linha do registro.",
+                            contract_id="backlog-drift",
+                            severity=ContractSeverity.WARN,
+                            detail=(
+                                f"{imp_id} está IMPLEMENTED mas a branch '{branch}' "
+                                "já foi mergeada no HEAD."
+                            ),
+                            remediation="Promova o item para VERIFIED no turnover do backlog.",
                         )
                     )
         return violations

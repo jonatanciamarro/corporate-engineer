@@ -64,6 +64,7 @@ class ContextAwarePromptRefiner:
                 "calibração",
                 "calibration",
                 "eval-holdout",
+                "eval-drift",
                 "baseline",
             ],
             "modules": [

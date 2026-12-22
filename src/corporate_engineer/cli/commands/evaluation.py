@@ -111,4 +111,48 @@ def handle_eval_holdout(args: argparse.Namespace) -> int:
     return 0
 
 
-__all__ = ["handle_eval_holdout", "register_eval_holdout_parser"]
+def register_eval_drift_parser(subparsers: Any) -> argparse.ArgumentParser:
+    """Register parser for `eval-drift` command (IMP-0096)."""
+    eval_drift_parser = subparsers.add_parser(
+        "eval-drift",
+        help="Compare the latest persisted eval report with the ADR-062 baseline (IMP-0096)",
+    )
+    eval_drift_parser.add_argument(
+        "--adr",
+        default="docs/adr/ADR-062-statistical-rigor-system-one-holdout.md",
+        help="ADR with the documented baseline table (default: ADR-062)",
+    )
+    eval_drift_parser.add_argument(
+        "--reports-dir",
+        default="data/evals",
+        help="Directory with persisted eval reports (default: data/evals)",
+    )
+    eval_drift_parser.add_argument(
+        "--tolerance",
+        type=float,
+        default=2.0,
+        help="Allowed accuracy drift in percentage points (default: 2.0)",
+    )
+    return eval_drift_parser
+
+
+def handle_eval_drift(args: argparse.Namespace) -> int:
+    """Compare the newest persisted report with the ADR baseline and print drift."""
+    from corporate_engineer.eval.holdout import check_eval_drift
+
+    drift = check_eval_drift(args.adr, reports_dir=args.reports_dir, tolerance_pp=args.tolerance)
+    if not drift:
+        print("✅ Eval Drift PASS: sem divergência (ou sem relatório/baseline para comparar).")
+        return 0
+    print("⚠️ Eval Drift detectado:")
+    for line in drift:
+        print(f" - {line}")
+    return 1
+
+
+__all__ = [
+    "handle_eval_drift",
+    "handle_eval_holdout",
+    "register_eval_drift_parser",
+    "register_eval_holdout_parser",
+]

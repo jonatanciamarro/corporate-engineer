@@ -4,6 +4,9 @@ Evaluation-Driven Development (EDD) module for Corporate Autonomous Engineer.
 
 from corporate_engineer.eval.holdout import (
     EVAL_HOLDOUT_SPLIT_SUBPATH,
+    check_eval_drift,
+    latest_eval_report,
+    parse_adr_baseline_accuracy,
     persist_eval_report,
     run_default_evaluation,
     run_holdout_evaluation,
@@ -16,6 +19,9 @@ __all__ = [
     "EvaluationAxisScore",
     "SemanticCodeEvaluator",
     "SemanticEvaluationReport",
+    "check_eval_drift",
+    "latest_eval_report",
+    "parse_adr_baseline_accuracy",
     "persist_eval_report",
     "run_default_evaluation",
     "run_holdout_evaluation",

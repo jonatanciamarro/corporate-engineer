@@ -15,6 +15,16 @@ from corporate_engineer.system_one.benchmark import (
     SystemOneBenchmark,
     calculate_latency_stats,
 )
+from corporate_engineer.system_one.calibration import (
+    apply_isotonic,
+    apply_platt,
+    brier_score,
+    calibration_report,
+    expected_calibration_error,
+    fit_isotonic,
+    fit_platt,
+    load_calibration_pairs,
+)
 from corporate_engineer.system_one.dataset import SystemOneDatasetGenerator
 from corporate_engineer.system_one.heuristic_engine import HeuristicDecisionEngine
 from corporate_engineer.system_one.nli_engine import (
@@ -40,7 +50,15 @@ __all__ = [
     "SystemOneRouter",
     "SystemOneSkillRouter",
     "SystemOneTrainer",
+    "apply_isotonic",
+    "apply_platt",
+    "brier_score",
     "calculate_latency_stats",
+    "calibration_report",
     "clear_onnx_runtime_cache",
+    "expected_calibration_error",
+    "fit_isotonic",
+    "fit_platt",
+    "load_calibration_pairs",
     "summarize_active_learning",
 ]

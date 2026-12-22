@@ -1,0 +1,51 @@
+name: Nightly Mutation Testing
+
+# IMP-0099: bounded AST mutation run to surface weak tests the smoke tier misses.
+# The report is published as an artifact; survivors never block the main CI.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  mutation:
+    name: AST Mutation (bounded)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff mypy pytest-cov
+          pip install -e ".[dev,test]"
+
+      - name: Mutation audit (capped)
+        run: |
+          python -m corporate_engineer.cli audit --path . --mutation --max-mutants 30 --format json > mutation-report.json || true
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("mutation-report.json").read_text(encoding="utf-8"))
+          mutation = report.get("mutation_report") or {}
+          print(
+              f"Mutation score: {mutation.get('mutation_score')}% "
+              f"({mutation.get('killed')} killed / {mutation.get('survived')} survived "
+              f"of {mutation.get('total_mutants')})"
+          )
+          PY
+
+      - name: Upload mutation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: mutation-report.json

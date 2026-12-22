@@ -1319,7 +1319,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0091: CI Não Roda o Tier Slow Duas Vezes
 - **Categoria**: `EFFICIENCY` | `QUALITY`
-- **Status**: `APPROVED` (Sprint 3)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: job rápido com `-m "not slow"`, slow-tier mantém `-m slow`; teste em `tests/test_sprint3_ci_coverage.py`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o job rápido roda `pytest tests/ -n auto` sem `-m "not slow"` (`.github/workflows/ci.yml:44`) e o job `slow-tier` roda `-m slow` de novo (`ci.yml:68`) — ~223 testes duplicados por PR.
 - **Solução Proposta**: adicionar `-m "not slow"` ao job rápido.
@@ -1333,7 +1333,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0092: Gate de Cobertura Mínima
 - **Categoria**: `QUALITY`
-- **Status**: `APPROVED` (Sprint 3)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: baseline medido **87%** na suíte completa (904 passed) → `[tool.coverage.report] fail_under = 85`; gate no CI combina os tiers)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: `pytest-cov` instalado, mas sem `--cov-fail-under` nem config de coverage; o baseline medido foi 87% (2026-12-08) e pode cair sem aviso.
 - **Solução Proposta**: configurar `[tool.coverage]` + `--cov-fail-under` (ex.: 85) no CI e, opcionalmente, no `audit --strict`.
@@ -1431,7 +1431,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0099: Mutation Testing Agendado (Nightly)
 - **Categoria**: `QUALITY`
-- **Status**: `APPROVED` (Sprint 3)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: `.github/workflows/mutation-nightly.yml` com `schedule` + `workflow_dispatch`, `--max-mutants 30`, resumo do score e artifact do relatório)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: `--mutation` existe mas nada o executa periodicamente.
 - **Solução Proposta**: job noturno (ou workflow manual) nos módulos alterados recentemente, com relatório publicado.
@@ -1501,7 +1501,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0104: Cobertura Combinada Fast+Slow
 - **Categoria**: `QUALITY`
-- **Status**: `APPROVED` (Sprint 3)
+- **Status**: `IMPLEMENTED` (branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: jobs publicam `.coverage.fast`/`.coverage.slow` (artifacts) e o job `coverage-gate` roda `coverage combine` + `coverage report` com o piso do `pyproject.toml`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: os tiers rodam em jobs separados no CI; nenhum agrega a cobertura dos dois.
 - **Solução Proposta**: publicar `coverage.xml` por job e combinar (artifact + `coverage combine`).

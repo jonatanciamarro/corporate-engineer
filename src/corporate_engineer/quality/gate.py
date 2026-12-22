@@ -76,11 +76,15 @@ def _total_ram_gb() -> float | None:
 
             status = _MemoryStatusEx()
             status.dwLength = ctypes.sizeof(_MemoryStatusEx)
-            if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            windll = getattr(ctypes, "windll", None)
+            if windll is None or not windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
                 return None
             return float(status.ullTotalPhys) / (1024**3)
-        page_size = os.sysconf("SC_PAGE_SIZE")
-        pages = os.sysconf("SC_PHYS_PAGES")
+        sysconf = getattr(os, "sysconf", None)
+        if sysconf is None:
+            return None
+        page_size = sysconf("SC_PAGE_SIZE")
+        pages = sysconf("SC_PHYS_PAGES")
         return float(page_size * pages) / (1024**3)
     except (OSError, ValueError, AttributeError):
         return None

@@ -109,7 +109,7 @@ def test_sysinit_detects_state_drift_and_onnx_fallback_honestly(tmp_path: Path) 
 
     with (
         patch(
-            "corporate_engineer.orchestrator.sysinit._run_git_command", side_effect=fake_git_calls
+            "corporate_engineer.orchestrator.sysinit.run_git_command", side_effect=fake_git_calls
         ),
         patch(
             "corporate_engineer.orchestrator.sysinit._probe_mcp_stdio_handshake",
@@ -139,7 +139,7 @@ def test_sysinit_handles_git_error_without_silent_main_fallback(tmp_path: Path) 
 
     with (
         patch(
-            "corporate_engineer.orchestrator.sysinit._run_git_command",
+            "corporate_engineer.orchestrator.sysinit.run_git_command",
             return_value=(128, "", "fatal: detected dubious ownership in repository"),
         ),
         patch(
@@ -226,7 +226,7 @@ def test_sysinit_detects_stale_mcp_tool_catalog(tmp_path: Path) -> None:
 
     with (
         patch(
-            "corporate_engineer.orchestrator.sysinit._run_git_command",
+            "corporate_engineer.orchestrator.sysinit.run_git_command",
             return_value=(0, "main\n", ""),
         ),
         patch(
@@ -259,7 +259,7 @@ def test_chaos_vuln_001_concurrent_sysinit_runs_thread_safe(tmp_path: Path) -> N
 
     with (
         patch(
-            "corporate_engineer.orchestrator.sysinit._run_git_command",
+            "corporate_engineer.orchestrator.sysinit.run_git_command",
             return_value=(0, "main\n", ""),
         ),
         concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool,
@@ -293,7 +293,7 @@ def test_chaos_002_mcp_handshake_timeout_kills_process_tree_and_degrades_honestl
 
     with (
         patch(
-            "corporate_engineer.orchestrator.sysinit._run_git_command",
+            "corporate_engineer.orchestrator.sysinit.run_git_command",
             return_value=(0, "main\n", ""),
         ),
         patch(
@@ -391,7 +391,8 @@ def test_sysinit_real_workspace_smoke() -> None:
         assert report.onnx_probe_engine == "heuristic-fallback"
         assert report.onnx_probe_fallback != ""
 
-    assert len(report.checks) == 6
+    assert len(report.checks) == 7
+    assert "swarm_llm" in {check.probe_id for check in report.checks}
     assert "READY" in UniversalSysInitEngine.format_text(report) or report.overall_status in {
         "READY",
         "DEGRADED",

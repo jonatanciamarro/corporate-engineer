@@ -65,6 +65,7 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 markers = [
     "slow: measured E2E/pipeline tests (nested pytest subprocesses) excluded from the pre-push smoke tier (IMP-0054/ADR-046)",
+    "allow_network: opt-in for tests that must open real network connections (IMP-0120)",
 ]
 
 # IMP-0092/IMP-0104: combined fast+slow coverage gate. Baseline measured on

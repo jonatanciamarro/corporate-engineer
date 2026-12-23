@@ -104,6 +104,16 @@ def register_dataset_parser(subparsers: Any) -> argparse.ArgumentParser:
         help="Maximum git commits to scan during extract-repo (default: 200)",
     )
     dataset_parser.add_argument(
+        "--since",
+        default=None,
+        help="Only scan commits after this git date (e.g. 2026-12-13) during extract-repo",
+    )
+    dataset_parser.add_argument(
+        "--no-merges",
+        action="store_true",
+        help="Skip merge commits during extract-repo",
+    )
+    dataset_parser.add_argument(
         "--model",
         default=None,
         help="Target SLM base model for Colab training recipe (default depends on --training-mode)",
@@ -447,6 +457,8 @@ def handle_dataset(args: argparse.Namespace) -> int:
         repo_report = extractor.export_repo_dataset(
             output_dir=out_dir,
             max_commits=int(getattr(args, "max_commits", 200)),
+            since=getattr(args, "since", None),
+            skip_merges=bool(getattr(args, "no_merges", False)),
         )
         if args.format == "json":
             print(repo_report.model_dump_json(indent=2))

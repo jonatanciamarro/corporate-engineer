@@ -36,9 +36,23 @@ def test_windows_smoke_job_runs_the_smoke_tier() -> None:
     commands = "\n".join(str(step.get("run", "")) for step in job["steps"])
     assert "not slow" in commands
     assert "pytest" in commands
+    # CI has no repository .venv: the launcher must use the setup-python interpreter
+    # through the documented IMP-0100 override instead of falling back to `py`.
+    assert (job.get("env") or {}).get("CORP_PYTHON_BIN") == "python"
 
 
 # --- IMP-0118: vulnerabilidades de dependencias --------------------------------
+
+
+def test_pip_audit_runs_after_upgrading_setuptools() -> None:
+    """The runner's bundled setuptools is audited too -- upgrade it before pip-audit."""
+    steps = _ci()["jobs"]["pre-flight-gate"]["steps"]
+    install_idx = next(
+        i for i, step in enumerate(steps) if "Install Dependencies" in str(step.get("name", ""))
+    )
+    audit_idx = next(i for i, step in enumerate(steps) if "pip-audit" in str(step.get("run", "")))
+    assert install_idx < audit_idx
+    assert "setuptools" in str(steps[install_idx].get("run", ""))
 
 
 def test_pip_audit_and_dependabot_configured() -> None:

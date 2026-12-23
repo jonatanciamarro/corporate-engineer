@@ -91,7 +91,14 @@ class RepoDatasetExtractor:
             ) from exc
         return resolved
 
-    def _run_git_log(self, max_commits: int, timeout: float) -> tuple[str, list[str]]:
+    def _run_git_log(
+        self,
+        max_commits: int,
+        timeout: float,
+        *,
+        since: str | None = None,
+        skip_merges: bool = False,
+    ) -> tuple[str, list[str]]:
         cmd = [
             "git",
             "-c",
@@ -101,6 +108,10 @@ class RepoDatasetExtractor:
             "--numstat",
             "--format=@@@COMMIT@@@%H|%s",
         ]
+        if since:
+            cmd.append(f"--since={since}")
+        if skip_merges:
+            cmd.append("--no-merges")
         runner = self._git_runner or subprocess.run
         try:
             proc = runner(
@@ -145,9 +156,19 @@ class RepoDatasetExtractor:
         self,
         max_commits: int = 200,
         timeout: float = 15.0,
+        *,
+        since: str | None = None,
+        skip_merges: bool = False,
     ) -> tuple[list[tuple[TrainingSample, str]], int, list[str]]:
-        """Extract commit classification and risk samples from real git history."""
-        stdout, warnings = self._run_git_log(max_commits=max_commits, timeout=timeout)
+        """Extract commit classification and risk samples from real git history.
+
+        ``since`` bounds the window (e.g. after an evaluation seal) and
+        ``skip_merges`` drops merge commits -- both keep a holdout extractable
+        from commits that could not have informed model selection.
+        """
+        stdout, warnings = self._run_git_log(
+            max_commits=max_commits, timeout=timeout, since=since, skip_merges=skip_merges
+        )
         if not stdout.strip():
             return [], 0, warnings
 
@@ -531,13 +552,16 @@ class RepoDatasetExtractor:
         train_ratio: float = 0.8,
         val_ratio: float = 0.1,
         include_nli_pairs: bool = True,
+        *,
+        since: str | None = None,
+        skip_merges: bool = False,
     ) -> RepoExtractionReport:
         """Harvest, sanitize, split without leakage, and export real repository datasets."""
         target_dir = self._confine_path(output_dir)
         target_dir.mkdir(parents=True, exist_ok=True)
 
         git_items, commits_scanned, warnings = self.extract_from_git_history(
-            max_commits=max_commits
+            max_commits=max_commits, since=since, skip_merges=skip_merges
         )
         adr_items, adrs_scanned = self.extract_from_adrs()
         backlog_items, backlog_scanned = self.extract_from_backlog()

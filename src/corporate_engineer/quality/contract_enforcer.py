@@ -28,6 +28,10 @@ _ADR_FILE_RE = re.compile(r"^ADR-(\d+)-")
 _REGISTRY_ROW_RE = re.compile(r"\|\s*[^|]+\|\s*`([A-Za-z_]\w*)`\s*\(`([^`]+)`\)")
 _TICKET_RE = re.compile(r"(IMP-\d{4})")
 
+# IMP-0114: state.md e lido em toda sessao -- o historico vive no arquivo de
+# docs/history/ e este teto e um ratchet (so desce, nunca sobe).
+STATE_SIZE_CEILING_BYTES = 45_000
+
 _SCOPES: dict[str, tuple[str, ...]] = {
     "commit": ("branch-discipline",),
     "message": ("conventional-commit",),
@@ -301,6 +305,22 @@ class ContractEnforcer:
                     severity=ContractSeverity.BLOCK,
                     detail=f"state.md registra '{recorded}' mas HEAD está em '{branch}'.",
                     remediation="Atualize 'Branch Ativa' no state.md.",
+                )
+            )
+
+        try:
+            state_size = state_path.stat().st_size
+        except OSError:
+            state_size = 0
+        if state_size > STATE_SIZE_CEILING_BYTES:
+            violations.append(
+                ContractViolation(
+                    contract_id="state-size",
+                    severity=ContractSeverity.BLOCK,
+                    detail=(f"state.md tem {state_size} bytes (teto {STATE_SIZE_CEILING_BYTES})."),
+                    remediation=(
+                        "Arquive ondas e changelog antigos em docs/history/state_archive_v2.md."
+                    ),
                 )
             )
 

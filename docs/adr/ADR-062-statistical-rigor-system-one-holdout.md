@@ -132,3 +132,27 @@ ONNX não foi registrado na medição original, então não é possível provar 
 mesmo; a hipótese mais provável é diferença de artefato/ambiente na medição histórica. A
 tabela do §8 é mantida como registro histórico; esta seção registra os números reproduzíveis e
 a necessidade de re-baseline documental.
+
+## 10. Holdout limpo v3 pós-selo (2026-12-22, `IMP-0122`)
+
+O v2 combina `val` + `test` e pode ter informado seleção (§8). O v3 foi selado exclusivamente
+com commits posteriores a 2026-12-12 (`--since=2026-12-13 --no-merges`), excluindo grupos que
+tocaram `eval/`, `models/`, `data/repo_splits`, runtime/calibração do NLI e os `ADR-062/063`,
+com prova de disjunção por `source_group` e conteúdo contra v1/v2
+(`data/repo_splits/split_v3_manifest.json`, SHA-256 `bb6b82eb...`, 70 linhas / 35 respondíveis).
+
+| Engine | Accuracy | CI95 | ECE | AUC | McNemar vs maioria |
+|---|---|---|---|---|---|
+| ONNX | **68.57%** (24/35) | [51.43%, 82.86%] | 0.1819 | 0.8276 | `b=4 c=9 p=0.2668` (n.s.) |
+| Majority | 82.86% (29/35) | [68.57%, 94.29%] | 0.1714 | n/a | -- |
+| Heuristic | 17.14% (6/35) | [5.71%, 31.43%] | 0.6369 | 0.4655 | `b=6 c=29 p=0.0001` (sig. contra) |
+
+Selo de 70%: `claimed=False`, `statistically_supported=False` (ponto 68.57%, `ci_low` 51.43%).
+
+**Decisão**: nenhuma mudança de modelo, calibração ou threshold (exige nova aprovação, §2).
+O v3 é pequeno (n=35) e desbalanceado (maioria "False"), então a accuracy é dominada pela classe
+majoritária; a AUC 0.83 mostra sinal de ranking mesmo assim. O selo de 70% fica **não
+suportado** no único split imune a seleção até aqui, e a diferença v2 (92.68%) × v3 (68.57%) é a
+evidência mais forte até agora de que o v2 estava otimista por contaminação de seleção.
+Próximo passo natural (requer aprovação): retreino/recalibração com dados pós-selo ou um split
+maior e estratificado.

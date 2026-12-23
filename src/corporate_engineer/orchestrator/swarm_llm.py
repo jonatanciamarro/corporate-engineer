@@ -44,6 +44,8 @@ from corporate_engineer.models import (
     SwarmLLMSettings,
     SwarmLLMVerdict,
     SwarmMember,
+    SysInitCheckResult,
+    SysInitProbeStatus,
 )
 from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
 from corporate_engineer.telemetry.fallback import emit_fallback_event
@@ -65,6 +67,7 @@ __all__ = [
     "gate_executor_for",
     "parse_model_ref",
     "parse_swarm_verdict",
+    "probe_swarm_llm_readiness",
     "resolve_openrouter_api_key",
     "resolve_swarm_llm_settings",
     "run_gate_swarm_review",
@@ -287,6 +290,67 @@ def resolve_swarm_llm_settings(
         model_ref=env.get("CORP_SWARM_MODEL", "").strip() or default_ref,
         cli_path=_discover_opencode_cli(env),
         timeout_s=_resolve_timeout(env),
+    )
+
+
+def probe_swarm_llm_readiness(
+    workspace_root: str | Path = ".",
+    environ: Mapping[str, str] | None = None,
+) -> SysInitCheckResult:
+    """Report LLM executor readiness without network calls or secret values (IMP-0121)."""
+    t0 = time.perf_counter()
+    root = Path(workspace_root)
+    if environ is None:
+        settings = resolve_swarm_llm_settings()
+        env: Mapping[str, str] = dict(os.environ)
+    else:
+        settings = resolve_swarm_llm_settings(environ)
+        env = environ
+
+    provider = settings.provider
+    if provider == "openrouter":
+        key_configured = bool(resolve_openrouter_api_key(environ=env, cwd=root))
+    elif provider == "coarena":
+        key_configured = bool(_env_or_dotenv("COARENA_API_KEY", env, root))
+    elif provider == "openai-compatible":
+        key_configured = bool(
+            _env_or_dotenv("CORP_SWARM_API_KEY", env, root)
+            or _env_or_dotenv("OPENROUTER_API_KEY", env, root)
+        )
+    else:
+        # Local OpenCode server: no API key ever enters the Python process.
+        key_configured = True
+
+    if not key_configured:
+        status = SysInitProbeStatus.WARN
+        detail = f"{provider} provider without API key; gates fall back deterministically"
+        remediation = f"Configure the {provider} API key in the environment or .env"
+    elif not settings.enabled:
+        status = SysInitProbeStatus.PASS
+        detail = f"LLM executor disabled (deterministic fallback); provider={provider}"
+        remediation = ""
+    else:
+        status = SysInitProbeStatus.PASS
+        detail = (
+            f"LLM executor ready: provider={provider}, model={settings.model_ref}, "
+            f"timeout={settings.timeout_s:.0f}s"
+        )
+        remediation = ""
+
+    return SysInitCheckResult(
+        probe_id="swarm_llm",
+        name="Swarm LLM Executor",
+        status=status,
+        duration_ms=round((time.perf_counter() - t0) * 1000, 2),
+        detail=detail,
+        evidence={
+            "provider": provider,
+            "enabled": settings.enabled,
+            "key_configured": key_configured,
+            "model_ref": settings.model_ref,
+            "timeout_s": settings.timeout_s,
+        },
+        remediation_action=remediation,
     )
 
 

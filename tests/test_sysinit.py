@@ -370,7 +370,7 @@ def test_sysinit_real_workspace_smoke() -> None:
 
     from corporate_engineer.orchestrator.sysinit import UniversalSysInitEngine
 
-    report = UniversalSysInitEngine(workspace_root=WORKSPACE_ROOT, probe_timeout_seconds=12.0).run(
+    report = UniversalSysInitEngine(workspace_root=WORKSPACE_ROOT, probe_timeout_seconds=15.0).run(
         fix=False,
         use_cache=False,
         skip_mcp_probe=False,

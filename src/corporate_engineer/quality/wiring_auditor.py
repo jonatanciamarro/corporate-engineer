@@ -421,6 +421,11 @@ DEFAULT_OFFLINE_TOOL_ALLOWLIST: tuple[str, ...] = (
     "corporate_engineer.system_one.trainer",
 )
 
+# IMP-0123: CLI-only modules are legitimate only when declared here with a
+# justification. Empty today (the repository has zero CLI-only modules); the
+# allowlist silences the gate but keeps the module visible in the report.
+DEFAULT_CLI_ONLY_ALLOWLIST: tuple[str, ...] = ()
+
 
 class RuntimeReachabilityAudit:
     """IMP-0052 / ADR-044: prove every domain module is reachable from the live agent loop.
@@ -439,6 +444,7 @@ class RuntimeReachabilityAudit:
         self,
         workspace_root: str | Path = ".",
         offline_allowlist: Iterable[str] | None = None,
+        cli_only_allowlist: Iterable[str] | None = None,
     ) -> None:
         self.workspace_root = Path(workspace_root).resolve()
         self.src_dir = self.workspace_root / "src" / "corporate_engineer"
@@ -453,6 +459,13 @@ class RuntimeReachabilityAudit:
                     DEFAULT_OFFLINE_TOOL_ALLOWLIST
                     if offline_allowlist is None
                     else offline_allowlist
+                )
+            )
+        )
+        self.cli_only_allowlist = tuple(
+            sorted(
+                set(
+                    DEFAULT_CLI_ONLY_ALLOWLIST if cli_only_allowlist is None else cli_only_allowlist
                 )
             )
         )
@@ -620,11 +633,14 @@ class RuntimeReachabilityAudit:
 
         allowlisted = set(self.offline_allowlist) & known
         stale_allowlist = sorted(set(self.offline_allowlist) - known)
+        cli_allowlisted = set(self.cli_only_allowlist) & known
+        stale_cli_allowlist = sorted(set(self.cli_only_allowlist) - known)
 
         cli_live = self._closure(edges, {self.CLI_MAIN_MODULE})
         domain = {m for m in known if not m.startswith(self.CLI_SURFACE_PREFIX)}
 
         cli_only = sorted((domain & cli_live) - live - allowlisted)
+        cli_only_blocking = [m for m in cli_only if m not in cli_allowlisted]
         orphan = sorted(domain - live - allowlisted - set(cli_only))
 
         actions: list[str] = []
@@ -633,17 +649,23 @@ class RuntimeReachabilityAudit:
                 f"Wire '{module_name}' into a lifecycle hook or MCP tool handler, "
                 "or declare it in DEFAULT_OFFLINE_TOOL_ALLOWLIST with justification."
             )
-        for module_name in cli_only:
+        for module_name in cli_only_blocking:
             actions.append(
                 f"Expose '{module_name}' in the live loop (hook/MCP tool) or allowlist it "
-                "as OFFLINE_TOOL."
+                "as CLI_ONLY with justification."
             )
         for module_name in stale_allowlist:
             actions.append(
                 f"Remove stale allowlist entry '{module_name}': module no longer exists."
             )
+        for module_name in stale_cli_allowlist:
+            actions.append(
+                f"Remove stale CLI_ONLY allowlist entry '{module_name}': module no longer exists."
+            )
 
-        passed = not orphan and not cli_only and not stale_allowlist
+        passed = (
+            not orphan and not cli_only_blocking and not stale_allowlist and not stale_cli_allowlist
+        )
 
         return RuntimeReachabilityReport(
             total_modules=len(domain),
@@ -652,7 +674,7 @@ class RuntimeReachabilityAudit:
             offline_tool_modules=sorted(allowlisted - live),
             cli_only_modules=cli_only,
             orphan_modules=orphan,
-            stale_allowlist_modules=stale_allowlist,
+            stale_allowlist_modules=sorted(set(stale_allowlist) | set(stale_cli_allowlist)),
             passed=passed,
             remediation_actions=actions,
         )

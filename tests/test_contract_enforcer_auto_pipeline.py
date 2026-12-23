@@ -160,6 +160,29 @@ def test_state_sync_warns_on_dirty_tree(tmp_path: Path) -> None:
     )
 
 
+def test_state_size_blocks_above_ceiling(tmp_path: Path) -> None:
+    """IMP-0114: o state.md nao pode crescer sem turnover para o arquivo historico."""
+    repo = _git_repo(tmp_path)
+    _record_state(repo, "feat/IMP-0065-contracts")
+    (repo / "state.md").write_text("x" * 60_000, encoding="utf-8")
+
+    report = ContractEnforcer(repo).audit(scope="stop")
+
+    assert any(
+        v.contract_id == "state-size" and v.severity == ContractSeverity.BLOCK
+        for v in report.violations
+    )
+
+
+def test_state_size_accepts_small_state(tmp_path: Path) -> None:
+    repo = _git_repo(tmp_path)
+    _record_state(repo, "feat/IMP-0065-contracts")
+
+    report = ContractEnforcer(repo).audit(scope="stop")
+
+    assert not any(v.contract_id == "state-size" for v in report.violations)
+
+
 # --- ADR / registros --------------------------------------------------------
 
 

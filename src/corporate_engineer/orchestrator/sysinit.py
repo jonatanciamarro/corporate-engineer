@@ -23,6 +23,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from corporate_engineer.git_utils import run_git_command
 from corporate_engineer.models import (
     DoctorCheckStatus,
     EnvironmentDoctorReport,
@@ -30,6 +31,7 @@ from corporate_engineer.models import (
     SysInitProbeStatus,
     SysInitReport,
 )
+from corporate_engineer.orchestrator.swarm_llm import probe_swarm_llm_readiness
 from corporate_engineer.quality.doctor import EnvironmentDoctor
 from corporate_engineer.quality.gate import QualityGateRunner
 from corporate_engineer.system_one.nli_engine import (
@@ -52,31 +54,6 @@ _EXPECTED_HARNESS_ADAPTERS: tuple[tuple[str, str], ...] = (
     ("Codex / Agents Guide", "AGENTS.md"),
     ("Gemini CLI Guide", "GEMINI.md"),
 )
-
-
-def _run_git_command(
-    args: list[str],
-    *,
-    cwd: Path,
-    timeout_seconds: float = 3.0,
-) -> tuple[int, str, str]:
-    """Run a bounded git subprocess with shell=False and explicit timeout capture."""
-    try:
-        proc = subprocess.run(
-            args,
-            cwd=str(cwd),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout_seconds,
-            check=False,
-        )
-        return int(proc.returncode), proc.stdout, proc.stderr
-    except subprocess.TimeoutExpired:
-        return 124, "", f"git timeout after {timeout_seconds:.1f}s"
-    except OSError as exc:
-        return 127, "", f"{type(exc).__name__}: {exc}"
 
 
 def _terminate_process_tree(proc: subprocess.Popen[str]) -> None:
@@ -311,7 +288,7 @@ class UniversalSysInitEngine:
         state_file = self.workspace_root / "state.md"
         state_branch = _extract_state_branch(state_file)
 
-        rc_head, out_head, err_head = _run_git_command(
+        rc_head, out_head, err_head = run_git_command(
             ["git", "rev-parse", "--abbrev-ref", "HEAD"],
             cwd=self.workspace_root,
         )
@@ -342,13 +319,13 @@ class UniversalSysInitEngine:
         if active_branch == "HEAD":
             active_branch = "<detached-HEAD>"
 
-        rc_st, out_st, _ = _run_git_command(
+        rc_st, out_st, _ = run_git_command(
             ["git", "status", "--porcelain"],
             cwd=self.workspace_root,
         )
         dirty_count = len([ln for ln in out_st.splitlines() if ln.strip()]) if rc_st == 0 else 0
 
-        rc_ab, out_ab, _ = _run_git_command(
+        rc_ab, out_ab, _ = run_git_command(
             ["git", "rev-list", "--left-right", "--count", "HEAD...origin/main"],
             cwd=self.workspace_root,
         )
@@ -701,6 +678,7 @@ class UniversalSysInitEngine:
             onnx_check,
             mcp_check,
             gate_check,
+            probe_swarm_llm_readiness(self.workspace_root),
             adapters_check,
         ]
         pending_actions = [

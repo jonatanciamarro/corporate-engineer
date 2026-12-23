@@ -188,6 +188,7 @@ def test_openrouter_fixture_replays_extract_text() -> None:
 
 
 @pytest.mark.slow
+@pytest.mark.allow_network
 def test_swarm_live_openrouter_smoke() -> None:
     """IMP-0098: live OpenRouter smoke -- skips without a key or without explicit opt-in."""
     from corporate_engineer.models import SwarmLLMSettings

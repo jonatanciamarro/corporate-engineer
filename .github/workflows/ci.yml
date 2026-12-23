@@ -6,10 +6,15 @@ on:
   pull_request:
     branches: [ main ]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   pre-flight-gate:
     name: Pre-Flight Quality & Security Gate
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       COVERAGE_FILE: .coverage.fast
 
@@ -25,9 +30,13 @@ jobs:
 
       - name: Install Dependencies
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade pip setuptools
           pip install ruff mypy pytest-cov
           pip install -e ".[dev,test]"
+
+      - name: Dependency Vulnerability Scan (pip-audit)
+        run: |
+          pip-audit --skip-editable
 
       - name: 1. Linter Audit (Ruff)
         run: |
@@ -58,6 +67,7 @@ jobs:
   slow-tier:
     name: Slow Tier (E2E/Pipeline, IMP-0054)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       COVERAGE_FILE: .coverage.slow
 
@@ -92,6 +102,7 @@ jobs:
     name: Combined Coverage Gate (IMP-0092/IMP-0104)
     needs: [pre-flight-gate, slow-tier]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout Code
@@ -122,3 +133,33 @@ jobs:
         run: |
           coverage combine
           coverage report
+
+  # IMP-0117: the operational target is Windows (DLL registration, taskkill,
+  # .venv\Scripts launchers) -- the smoke tier runs there too, without coverage.
+  windows-smoke:
+    name: Windows Smoke Tier (IMP-0117)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      # CI has no repository .venv: make the MCP launcher use the setup-python
+      # interpreter (IMP-0100 override) instead of falling back to `py`.
+      CORP_PYTHON_BIN: python
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,test]"
+
+      - name: Smoke Tier Tests (Windows)
+        run: |
+          pytest tests/ -m "not slow" -n auto --dist loadgroup -q

@@ -52,6 +52,31 @@ def _resolve_git_timeout(timeout: float | None = None) -> float:
     return DEFAULT_GIT_TIMEOUT
 
 
+def run_git_command(
+    args: list[str],
+    *,
+    cwd: Path,
+    timeout_seconds: float = 3.0,
+) -> tuple[int, str, str]:
+    """Run a bounded git subprocess with ``shell=False`` and explicit timeout capture."""
+    try:
+        proc = subprocess.run(
+            args,
+            cwd=str(cwd),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout_seconds,
+            check=False,
+        )
+        return int(proc.returncode), proc.stdout, proc.stderr
+    except subprocess.TimeoutExpired:
+        return 124, "", f"git timeout after {timeout_seconds:.1f}s"
+    except OSError as exc:
+        return 127, "", f"{type(exc).__name__}: {exc}"
+
+
 def extract_github_repo_slug(remote_url: str) -> str:
     """Extract owner/repo slug from HTTPS or SSH Git remote URL."""
     match = re.search(r"github\.com[:/]([^/]+)/([^/\.]+)", remote_url)

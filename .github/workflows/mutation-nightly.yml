@@ -14,10 +14,10 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: "pip"
@@ -45,7 +45,7 @@ jobs:
           PY
 
       - name: Restore mutation trend
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: mutation-trend.jsonl
           key: mutation-trend-${{ github.run_id }}
@@ -77,13 +77,13 @@ jobs:
           PY
 
       - name: Save mutation trend
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: mutation-trend.jsonl
           key: mutation-trend-${{ github.run_id }}
 
       - name: Upload mutation report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mutation-report
           path: mutation-report.json

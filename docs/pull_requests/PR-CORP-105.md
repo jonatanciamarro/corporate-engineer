@@ -3,7 +3,7 @@
 > **Branch**: `fix/ast-healer-preserve-comments`
 > **Base**: `main` (`73aaadb`)
 > **Ref**: `IMP-0012` (fixer) + `IMP-0025` (auto-healer) -- bugfix de comportamento observado
-> **Status**: `IMPLEMENTED`
+> **Status**: `VERIFIED` (merged [PR #136](https://github.com/jonatanciamarro/corporate-engineer/pull/136))
 > **Data**: `2026-12-22`
 
 ## 1. Identificação da Demanda

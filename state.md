@@ -11,7 +11,7 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `docs/turnover-abc-program` | 🟢 Turnover final: o programa A/B/C (`IMP-0114`–`IMP-0123`) foi concluído e mergeado ([PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137)); registros promovidos a `VERIFIED` |
+| **Branch Ativa** | `main` | 🟢 `main` sincronizada: programa A/B/C mergeado ([PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137), turnover [PR #139](https://github.com/jonatanciamarro/corporate-engineer/pull/139)), healer mergeado ([PR #136](https://github.com/jonatanciamarro/corporate-engineer/pull/136)), timeout do `/sysinit` em 15s e bump do Dependabot ([PR #138](https://github.com/jonatanciamarro/corporate-engineer/pull/138)) aplicados |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ativo e verificado em 2026-12-22 (`doctor` HEALTHY); histórico de recuperações consolidado na Seção 5 |
 | **Armazenamento Total** | 🟢 **70.4 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.14.1`) |
 | **Testes (Pytest + Hypothesis)** | 🟢 **726 passed smoke (2026-12-23)** | Histórico consolidado na Seção 5 (último: smoke **726 passed** em 2026-12-23, `-n 2`, 132.09s; suíte completa **811 passed** em 2026-12-12) |
@@ -106,6 +106,9 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2026-12-23` | Corp-Pipeline Master Orchestrator (Dependabot #138) | Bump do grupo `github-actions` (checkout/setup-python/cache/upload-artifact) mergeado via [PR #138](https://github.com/jonatanciamarro/corporate-engineer/pull/138) (`59bd065`); pins `cache/restore\|save@v6` alinhados em `test_sprint7_quality_ci.py` (`d12d185`). |
+| `2026-12-23` | Corp-Pipeline Master Orchestrator (Timeout do /sysinit) | Folga da sonda MCP: teste de fumaça 12s -> 15s (`e66f65e`) e defaults de produção 8s -> 15s (`feb382a`: engine, CLI `--timeout`, tool `sysinit_probe`). |
+| `2026-12-23` | Corp-Pipeline Master Orchestrator (Healer) | Correção de preservação de comentários do AST self-healing encerrada: [PR #136](https://github.com/jonatanciamarro/corporate-engineer/pull/136) mergeado (`93fc618`); doc renumerado para `PR-CORP-105`. |
 | `2026-12-23` | Corp-Pipeline Master Orchestrator (Turnover do programa A/B/C) | Programa A/B/C concluído: `IMP-0114`–`IMP-0123` mergeados via [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137) (`6cff529`); os 10 itens promovidos a `VERIFIED`. |
 | `2026-12-23` | Corp-Pipeline Master Orchestrator (Programa A/B/C) | Sprints A/B/C (`IMP-0114`–`IMP-0123`) entregues na branch `feat/IMP-0114-sprint-a-registry-docs` ([PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137)): Sprint A registro/docs, Sprint B CI, Sprint C IA/harness (`C901` corrigido no Pre-Flight). Evidência: smoke **726 passed**, Ruff `0` (405), Mypy `0` (211), wiring/contracts/structure PASS. |
 | `2026-12-22` | Corp-Pipeline Master Orchestrator (Sprint B) | Sprint B entregue ([PR-CORP-103](docs/pull_requests/PR-CORP-103.md)): `IMP-0117` job `windows-smoke` + `timeout-minutes`/`concurrency` no CI; `IMP-0118` `pip-audit --skip-editable` + Dependabot (pip/Actions) + dev deps; `IMP-0119` `flaky-nightly.yml` (smoke 2× com ordem aleatória, candidatos em artifact). TDD 5 RED → 11 passed; Ruff `0`; smoke **712 passed**. |

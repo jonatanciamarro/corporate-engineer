@@ -32,8 +32,8 @@ def test_coverage_floor_is_ratcheted_and_documented() -> None:
 def test_mutation_nightly_keeps_trend_and_warns_on_drop() -> None:
     """IMP-0110: the nightly persists the score and warns when it drops > 5 pp."""
     text = MUTATION_YML.read_text(encoding="utf-8")
-    assert "actions/cache/restore@v4" in text
-    assert "actions/cache/save@v4" in text
+    assert "actions/cache/restore@v6" in text
+    assert "actions/cache/save@v6" in text
     assert "mutation-trend.jsonl" in text
     assert "::warning::Mutation score caiu" in text
 

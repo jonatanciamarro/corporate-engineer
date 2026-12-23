@@ -156,3 +156,27 @@ def test_cli_fix_auto_json(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     assert data["dry_run"] is False
     assert len(data["fixes_applied"]) == 1
     assert data["fixes_applied"][0]["rule_name"] == "mutable_default_argument"
+
+
+def test_fixer_preserves_comments_shebang_and_untouched_code() -> None:
+    code = """#!/usr/bin/env python3
+# Module-level comment kept by the fixer.
+class Service:
+    def __init__(self, name: str):
+        # Comment inside the healed function.
+        self.name = name  # Inline comment.
+
+    def execute(self) -> int:  # noqa: F811
+        return 42
+"""
+    fixer = _heuristic_fixer()
+    fixed_code, details = fixer.fix_code(code, file_path="service.py")
+
+    assert "def __init__(self, name: str) -> None:" in fixed_code
+    assert len(details) == 1
+    # Comments, shebang and untouched formatting must survive the healing pass.
+    assert fixed_code.startswith("#!/usr/bin/env python3\n")
+    assert "# Module-level comment kept by the fixer." in fixed_code
+    assert "# Comment inside the healed function." in fixed_code
+    assert "# Inline comment." in fixed_code
+    assert "def execute(self) -> int:  # noqa: F811" in fixed_code

@@ -1650,7 +1650,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0114: `state.md` -- Compactação Real e Ratchet de Tamanho
 - **Categoria**: `MAINTAINABILITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0114-sprint-a-registry-docs`; Ref: [PR-CORP-102](docs/pull_requests/PR-CORP-102.md); evidência 2026-12-22: state.md 154.947 -> 31.845 bytes (archive v2 sem perda) + contrato `state-size` (BLOCK > 45 KB))
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-102](docs/pull_requests/PR-CORP-102.md); evidência 2026-12-22: state.md 154.947 -> 31.845 bytes (archive v2 sem perda) + contrato `state-size` (BLOCK > 45 KB))
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o `state.md` tem 154.394 bytes e a própria Seção 2 promete "(Últimas 3 Ondas + Onda Ativa)", mas contém dezenas de ondas concluídas; o arquivo é lido no início de toda sessão e pelos hooks, com custo de contexto recorrente e parse frágil.
 - **Solução Proposta**: mover as ondas concluídas para `docs/history/state_archive_v2.md` (sem perda), manter Seção 1 + onda ativa + últimas 3 e adicionar contrato/teto de tamanho no `ContractEnforcer` (ou teste) que falha acima do limite e orienta o turnover a arquivar.
@@ -1664,7 +1664,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0115: Índice Auto-Gerado de ADRs
 - **Categoria**: `DOCUMENTATION` | `MAINTAINABILITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0114-sprint-a-registry-docs`; Ref: [PR-CORP-102](docs/pull_requests/PR-CORP-102.md); evidência 2026-12-22: docs/adr/INDEX.md com 67 ADRs + `scripts/generate_adr_index.py --check`)
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-102](docs/pull_requests/PR-CORP-102.md); evidência 2026-12-22: docs/adr/INDEX.md com 67 ADRs + `scripts/generate_adr_index.py --check`)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: existem 67 arquivos `ADR-*.md` em `docs/adr/` e nenhum índice/README; descobrir a decisão vigente de um tema exige grep manual.
 - **Solução Proposta**: gerar `docs/adr/INDEX.md` (ID, título, status/tema) a partir dos títulos e de um frontmatter mínimo (ou convenção de nome), com teste-guarda que reprova índice desatualizado.
@@ -1678,7 +1678,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0116: Contrato de Documentação das Variáveis de Ambiente
 - **Categoria**: `DOCUMENTATION` | `QUALITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0114-sprint-a-registry-docs`; Ref: [PR-CORP-102](docs/pull_requests/PR-CORP-102.md); evidência 2026-12-22: 7 variáveis CORP_* documentadas no .env.example + contrato de drift no teste)
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-102](docs/pull_requests/PR-CORP-102.md); evidência 2026-12-22: 7 variáveis CORP_* documentadas no .env.example + contrato de drift no teste)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o código lê 10+ variáveis (`CORP_GIT_TIMEOUT`, `CORP_MCP_STDIO_TIMEOUT`, `CORP_TEST_TIMEOUT`, `CORP_PREPUSH_WORKERS`, `CORP_DISABLE_ONNX_CACHE`, `CORP_STRUCTURAL_BUDGET`, `CORP_S1_CONFIDENCE_FLOOR`, `CORP_SWARM_*`, `CORP_OPENCODE_BIN`...), mas o `.env.example` documenta apenas as do swarm LLM.
 - **Solução Proposta**: tabela única em `.env.example` (ou `docs/ENVIRONMENT.md`) + teste que varre `os.environ.get("CORP_...")`/constantes no `src/` e exige que toda variável esteja documentada (e vice-versa, sem entradas podres).
@@ -1692,7 +1692,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0117: Job Windows no CI
 - **Categoria**: `RELIABILITY` | `CI/CD`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0114-sprint-a-registry-docs`; Ref: [PR-CORP-103](docs/pull_requests/PR-CORP-103.md); evidência 2026-12-22: job `windows-smoke` + `timeout-minutes` em todos os jobs + `concurrency` com cancelamento)
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-103](docs/pull_requests/PR-CORP-103.md); evidência 2026-12-22: job `windows-smoke` + `timeout-minutes` em todos os jobs + `concurrency` com cancelamento)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: todos os jobs do CI principal rodam em `ubuntu-latest`, mas o alvo operacional real é Windows (registro de DLLs, `taskkill /T /F`, resolução de `.venv\Scripts`, ctypes de RAM, launchers PowerShell); regressões de plataforma só aparecem na máquina do usuário.
 - **Solução Proposta**: job `windows-smoke` (`windows-latest`, tier `not slow`, `-n auto`) + `timeout-minutes` e `concurrency` com cancelamento nos workflows.
@@ -1706,7 +1706,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0118: `pip-audit` no CI + Dependabot
 - **Categoria**: `SECURITY` | `CI/CD`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0114-sprint-a-registry-docs`; Ref: [PR-CORP-103](docs/pull_requests/PR-CORP-103.md); evidência 2026-12-22: `pip-audit --skip-editable` no CI + `.github/dependabot.yml` (pip/Actions) + dev deps)
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-103](docs/pull_requests/PR-CORP-103.md); evidência 2026-12-22: `pip-audit --skip-editable` no CI + `.github/dependabot.yml` (pip/Actions) + dev deps)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: não há varredura de vulnerabilidades em dependências nem `dependabot.yml`; o scanner de segredos cobre credenciais, não CVEs de pacotes, e Actions ficam presas em versões antigas.
 - **Solução Proposta**: passo `pip-audit` no CI (com allowlist justificada para falso-positivo) e Dependabot semanal para `pip` e `github-actions`.
@@ -1720,7 +1720,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0119: Detecção Noturna de Testes Flaky
 - **Categoria**: `QUALITY` | `RELIABILITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0114-sprint-a-registry-docs`; Ref: [PR-CORP-103](docs/pull_requests/PR-CORP-103.md); evidência 2026-12-22: `.github/workflows/flaky-nightly.yml` (smoke 2x com ordem aleatória; candidatos em artifact))
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-103](docs/pull_requests/PR-CORP-103.md); evidência 2026-12-22: `.github/workflows/flaky-nightly.yml` (smoke 2x com ordem aleatória; candidatos em artifact))
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: já houve flake real (teste de hook estourando timeout sob carga paralela); não há repetição, ordem aleatória nem quarentena, então flakes reaparecem como falha intermitente no pre-push.
 - **Solução Proposta**: `pytest-randomly` (seed no log) + job noturno repetindo o tier smoke 2× e publicando como artifact a lista de testes intermitentes; nada bloqueia o CI principal.
@@ -1734,7 +1734,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0120: Guarda de Rede na Suíte (Hermeticidade Mecânica)
 - **Categoria**: `RELIABILITY` | `QUALITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0114-sprint-a-registry-docs`; Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evidência 2026-12-22: guarda de socket no conftest + marker `allow_network` (smoke ao vivo marcado))
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evidência 2026-12-22: guarda de socket no conftest + marker `allow_network` (smoke ao vivo marcado))
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o `IMP-0090` tornou os subprocessos herméticos ao binário nu, mas nada impede um teste de abrir socket real: não há fixture de rede no `conftest.py`.
 - **Solução Proposta**: fixture autouse de sessão bloqueando `socket.connect`/`create_connection` fora de `localhost`/pipes, com marker `allow_network` para smoke ao vivo (já skip sem chave).
@@ -1748,7 +1748,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0121: Sonda `swarm_llm` no `/sysinit`
 - **Categoria**: `INTEGRATION` | `OBSERVABILITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0114-sprint-a-registry-docs`; Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evidência 2026-12-22: `probe_swarm_llm_readiness` (provider/modelo/timeout/chave booleana) como 7ª sonda do /sysinit)
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evidência 2026-12-22: `probe_swarm_llm_readiness` (provider/modelo/timeout/chave booleana) como 7ª sonda do /sysinit)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o `/sysinit` cobre estado/git, doctor, ONNX, handshake MCP, fast gate e adapters, mas não o executor LLM dos Gates: provedor, modelo, presença de chave (sem valor) e timeout só aparecem quando o Gate roda e degrada.
 - **Solução Proposta**: 7ª sonda read-only reportando `provider`, `model_ref`, chave configurada (booleano), timeout e se está na sessão do harness; `WARN` quando incompleto, nunca `FAIL` (LLM é opcional).
@@ -1762,7 +1762,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0122: Holdout v3 Selado e Não Contaminado
 - **Categoria**: `AI` | `QUALITY`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0114-sprint-a-registry-docs`; Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evidência 2026-12-22: `test_v3.jsonl` + `split_v3_manifest.json` (35 respondíveis, disjunto de v1/v2) + janela `--since/--no-merges` + ADR-062 §10)
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evidência 2026-12-22: `test_v3.jsonl` + `split_v3_manifest.json` (35 respondíveis, disjunto de v1/v2) + janela `--since/--no-merges` + ADR-062 §10)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: o `ADR-062` registra que o split v2 pode ter sido informado pela `val` na seleção (`ADR-048`); os números de 90–92% do ONNX dependem de um conjunto possivelmente contaminado.
 - **Solução Proposta**: selecionar casos de commits posteriores ao selo v2 (nunca usados em treino/inspeção), selar com manifesto SHA-256, avaliar ONNX/maioria/heurística com CI bootstrap e McNemar, e publicar o relatório.
@@ -1776,7 +1776,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0123: Denylist `CLI_ONLY` Explícita no Reachability
 - **Categoria**: `GOVERNANCE` | `ARCHITECTURE`
-- **Status**: `IMPLEMENTED` (branch `feat/IMP-0114-sprint-a-registry-docs`; Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evidência 2026-12-22: `DEFAULT_CLI_ONLY_ALLOWLIST` (vazia) + detecção de entradas podres no reachability)
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evidência 2026-12-22: `DEFAULT_CLI_ONLY_ALLOWLIST` (vazia) + detecção de entradas podres no reachability)
 - **Data de Descoberta**: 2026-12-22
 - **Problema / Limitação Atual**: pendência registrada no `IMP-0054`: módulos novos que legitimamente só fazem sentido na CLI não têm allowlist explícita como existe para `OFFLINE_TOOL`, gerando pressão para "inventar" um elo vivo ou deixar prateleira.
 - **Solução Proposta**: `DEFAULT_CLI_ONLY_ALLOWLIST` versionada e justificada (com detecção de entrada podre), mantendo `--strict` reprovando qualquer CLI-only não declarado.

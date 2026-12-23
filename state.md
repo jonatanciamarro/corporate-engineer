@@ -11,10 +11,10 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `docs/turnover-sprints-6-8` | 🟢 Turnover final: o 2º programa de sprints (`IMP-0106`–`IMP-0113`) foi concluído e mergeado (PRs #131–#134); registros promovidos a `VERIFIED` |
+| **Branch Ativa** | `docs/turnover-abc-program` | 🟢 Turnover final: o programa A/B/C (`IMP-0114`–`IMP-0123`) foi concluído e mergeado ([PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137)); registros promovidos a `VERIFIED` |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ativo e verificado em 2026-12-22 (`doctor` HEALTHY); histórico de recuperações consolidado na Seção 5 |
 | **Armazenamento Total** | 🟢 **70.4 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.14.1`) |
-| **Testes (Pytest + Hypothesis)** | 🟢 **675 passed smoke (2026-12-22)** | Histórico consolidado na Seção 5 (último: smoke **675 passed** em 2026-12-22, 2 workers, 100.84s; suíte completa **811 passed** em 2026-12-12) |
+| **Testes (Pytest + Hypothesis)** | 🟢 **726 passed smoke (2026-12-23)** | Histórico consolidado na Seção 5 (último: smoke **726 passed** em 2026-12-23, `-n 2`, 132.09s; suíte completa **811 passed** em 2026-12-12) |
 | **Linter & Formatação (Ruff)** | 🟢 **0 Erros** | `ruff check .` + `ruff format --check .` limpos (`347` arquivos formatados — verificado em 2026-12-12) |
 | **Tipagem Estática (Mypy)** | 🟢 **0 Erros** | `186` arquivos fonte validados estritamente (verificado em 2026-12-12) |
 | **Scanner de Segredos** | 🟢 **0 Vazamentos** | Validado por `.agents/skills/corp-pipeline/scripts/secret_scanner.py` e `CanonicalSecretScanner` |
@@ -29,7 +29,7 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-> **Onda Ativa**: programa A/B/C (`IMP-0114`–`IMP-0123`) entregue na branch `feat/IMP-0114-sprint-a-registry-docs` ([PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137), docs [PR-CORP-102/103/104](docs/pull_requests)); os 10 itens estão `IMPLEMENTED` no backlog aguardando merge.
+> **Onda Ativa**: nenhuma — o programa A/B/C (`IMP-0114`–`IMP-0123`) foi concluído e mergeado em 2026-12-23 ([PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137)); os 10 itens promovidos a `VERIFIED`. Backlog sem itens abertos.
 
 ### Onda Concluída ✅ — Programa de Sprints `IMP-0086`–`IMP-0105` (20 melhorias aprovadas em 2026-12-22):
 - **Sprint 1** (registro & sinal de sessão, [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125)): `IMP-0089` logs no `.gitignore`; `IMP-0093` `state.md` compacto; `IMP-0094` tabela do backlog aposentada; `IMP-0103` drift "merged" no resumo.
@@ -106,6 +106,7 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2026-12-23` | Corp-Pipeline Master Orchestrator (Turnover do programa A/B/C) | Programa A/B/C concluído: `IMP-0114`–`IMP-0123` mergeados via [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137) (`6cff529`); os 10 itens promovidos a `VERIFIED`. |
 | `2026-12-23` | Corp-Pipeline Master Orchestrator (Programa A/B/C) | Sprints A/B/C (`IMP-0114`–`IMP-0123`) entregues na branch `feat/IMP-0114-sprint-a-registry-docs` ([PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137)): Sprint A registro/docs, Sprint B CI, Sprint C IA/harness (`C901` corrigido no Pre-Flight). Evidência: smoke **726 passed**, Ruff `0` (405), Mypy `0` (211), wiring/contracts/structure PASS. |
 | `2026-12-22` | Corp-Pipeline Master Orchestrator (Sprint B) | Sprint B entregue ([PR-CORP-103](docs/pull_requests/PR-CORP-103.md)): `IMP-0117` job `windows-smoke` + `timeout-minutes`/`concurrency` no CI; `IMP-0118` `pip-audit --skip-editable` + Dependabot (pip/Actions) + dev deps; `IMP-0119` `flaky-nightly.yml` (smoke 2× com ordem aleatória, candidatos em artifact). TDD 5 RED → 11 passed; Ruff `0`; smoke **712 passed**. |
 | `2026-12-22` | Corp-Pipeline Master Orchestrator (Sprint A) | Sprint A entregue ([PR-CORP-102](docs/pull_requests/PR-CORP-102.md), branch `feat/IMP-0114-sprint-a-registry-docs`): `IMP-0114` `state.md` 154.947 → 31.845 bytes (31 ondas + 100 linhas de changelog em `docs/history/state_archive_v2.md`, zero linhas perdidas) + contrato `state-size` (BLOCK > 45 KB); `IMP-0115` índice dos 67 ADRs (`scripts/generate_adr_index.py --check`); `IMP-0116` 7 env vars documentadas no `.env.example`. TDD 6 RED → 26 passed; Ruff `0` (398), Mypy `0` (207), secrets `0`, wiring/structure/contracts PASS, smoke **707 passed**. |

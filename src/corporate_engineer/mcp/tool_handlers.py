@@ -440,9 +440,9 @@ class _OrchestratorToolHandlers(_ToolHandlerBase):
         use_cache = bool(args.get("use_cache", True))
         skip_mcp_probe = bool(args.get("skip_mcp_probe", False))
         try:
-            timeout_seconds = float(args.get("timeout_seconds", 8.0))
+            timeout_seconds = float(args.get("timeout_seconds", 15.0))
         except (TypeError, ValueError):
-            timeout_seconds = 8.0
+            timeout_seconds = 15.0
 
         engine = UniversalSysInitEngine(
             workspace_root=safe_workspace,

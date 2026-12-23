@@ -386,7 +386,7 @@ TOOL_SPECS: tuple[MCPServerToolSpec, ...] = (
                 "workspace_path": {"type": "string", "default": "."},
                 "use_cache": {"type": "boolean", "default": True},
                 "skip_mcp_probe": {"type": "boolean", "default": False},
-                "timeout_seconds": {"type": "number", "default": 8.0},
+                "timeout_seconds": {"type": "number", "default": 15.0},
             },
         },
     ),

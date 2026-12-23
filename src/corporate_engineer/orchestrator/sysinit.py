@@ -176,7 +176,7 @@ def _build_mcp_popen_kwargs(
 def _probe_mcp_stdio_handshake(
     workspace_root: Path,
     *,
-    timeout_seconds: float = 8.0,
+    timeout_seconds: float = 15.0,
     command_override: list[str] | None = None,
 ) -> tuple[bool, list[str], str]:
     """Execute a live JSON-RPC 2.0 initialize + tools/list probe over stdio."""
@@ -268,7 +268,7 @@ class UniversalSysInitEngine:
         self,
         workspace_root: str | Path = ".",
         *,
-        probe_timeout_seconds: float = 8.0,
+        probe_timeout_seconds: float = 15.0,
     ) -> None:
         self.workspace_root = Path(workspace_root).resolve()
         self.probe_timeout_seconds = max(0.1, float(probe_timeout_seconds))

@@ -45,8 +45,8 @@ def register_sysinit_parser(subparsers: Any) -> argparse.ArgumentParser:
     sys_parser.add_argument(
         "--timeout",
         type=float,
-        default=8.0,
-        help="Timeout in seconds for live MCP stdio handshake probe (default: 8.0)",
+        default=15.0,
+        help="Timeout in seconds for live MCP stdio handshake probe (default: 15.0)",
     )
     sys_parser.add_argument(
         "--strict",
@@ -71,7 +71,7 @@ def register_sysinit_parser(subparsers: Any) -> argparse.ArgumentParser:
 def handle_sysinit(args: argparse.Namespace) -> int:
     """Execute universal /sysinit wake-up probes and render report."""
     workspace = Path(args.workspace).resolve()
-    timeout = float(getattr(args, "timeout", 8.0) or 8.0)
+    timeout = float(getattr(args, "timeout", 15.0) or 15.0)
     engine = UniversalSysInitEngine(workspace_root=workspace, probe_timeout_seconds=timeout)
     report = engine.run(
         fix=bool(getattr(args, "fix", True)),

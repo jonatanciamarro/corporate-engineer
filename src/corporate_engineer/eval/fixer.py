@@ -54,7 +54,7 @@ def _node_span(node: ast.AST, lines: list[str]) -> tuple[int, int, int, int]:
 
 
 def _apply_edits(code: str, edits: list[_TextEdit]) -> str:
-    """Apply non-overlapping edits from the end of the file backwards."""
+    """Apply edits from the end of the file backwards, merging touching spans."""
     lines = code.splitlines(keepends=True)
     line_offsets: list[int] = []
     total = 0
@@ -65,11 +65,24 @@ def _apply_edits(code: str, edits: list[_TextEdit]) -> str:
     def offset(line: int, col: int) -> int:
         return line_offsets[line - 1] + col
 
+    spans = sorted(
+        (
+            (offset(e.start_line, e.start_col), offset(e.end_line, e.end_col), e.replacement)
+            for e in edits
+        ),
+        key=lambda item: item[0],
+    )
+    merged: list[list] = []
+    for start, end, replacement in spans:
+        if merged and start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+            merged[-1][2] += replacement
+        else:
+            merged.append([start, end, replacement])
+
     patched = code
-    for edit in sorted(edits, key=lambda e: offset(e.start_line, e.start_col), reverse=True):
-        start = offset(edit.start_line, edit.start_col)
-        end = offset(edit.end_line, edit.end_col)
-        patched = patched[:start] + edit.replacement + patched[end:]
+    for start, end, replacement in sorted(merged, key=lambda item: item[0], reverse=True):
+        patched = patched[:start] + replacement + patched[end:]
     return patched
 
 
@@ -143,40 +156,12 @@ class MutableDefaultArgumentFixer(ast.NodeTransformer):
         return node
 
     def _transform_function_args(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
-        args = node.args.args
         defaults = node.args.defaults
         if not defaults or not self.source:
             return
 
         lines = self.source.splitlines(keepends=True)
-        # Align defaults with corresponding positional arguments
-        offset = len(args) - len(defaults)
-        preamble: list[tuple[str, ast.expr]] = []
-
-        for i, default in enumerate(defaults):
-            arg = args[offset + i]
-            if not isinstance(default, (ast.List, ast.Dict, ast.Set)):
-                continue
-            try:
-                start_line, start_col, end_line, end_col = _node_span(default, lines)
-            except ValueError:
-                continue
-            self.edits.append(_TextEdit(start_line, start_col, end_line, end_col, "None"))
-            preamble.append((arg.arg, default))
-            self.fixes.append(
-                FixDetail(
-                    file_path=self.file_path,
-                    rule_name="mutable_default_argument",
-                    line_number=node.lineno,
-                    description=(
-                        f"Substituído argumento padrão mutável '{arg.arg}' por None "
-                        "com inicialização defensiva no corpo"
-                    ),
-                    original_snippet=f"{arg.arg}={ast.unparse(default)}",
-                    fixed_snippet=f"{arg.arg}=None",
-                )
-            )
-
+        preamble = self._collect_mutable_defaults(node, lines)
         if not preamble:
             return
 
@@ -204,6 +189,64 @@ class MutableDefaultArgumentFixer(ast.NodeTransformer):
             for name, default in preamble
         )
         self.edits.append(_TextEdit(insert_after + 1, 0, insert_after + 1, 0, block))
+        self._mirror_preamble_into_tree(node, preamble, is_docstring)
+
+    def _collect_mutable_defaults(
+        self, node: ast.FunctionDef | ast.AsyncFunctionDef, lines: list[str]
+    ) -> list[tuple[str, ast.expr]]:
+        """Replace mutable defaults with None and return the (arg name, default) pairs."""
+        args = node.args.args
+        defaults = node.args.defaults
+        # Align defaults with corresponding positional arguments
+        offset = len(args) - len(defaults)
+        preamble: list[tuple[str, ast.expr]] = []
+        for i, default in enumerate(defaults):
+            arg = args[offset + i]
+            if not isinstance(default, (ast.List, ast.Dict, ast.Set)):
+                continue
+            try:
+                start_line, start_col, end_line, end_col = _node_span(default, lines)
+            except ValueError:
+                continue
+            self.edits.append(_TextEdit(start_line, start_col, end_line, end_col, "None"))
+            preamble.append((arg.arg, default))
+            self.fixes.append(
+                FixDetail(
+                    file_path=self.file_path,
+                    rule_name="mutable_default_argument",
+                    line_number=node.lineno,
+                    description=(
+                        f"Substituído argumento padrão mutável '{arg.arg}' por None "
+                        "com inicialização defensiva no corpo"
+                    ),
+                    original_snippet=f"{arg.arg}={ast.unparse(default)}",
+                    fixed_snippet=f"{arg.arg}=None",
+                )
+            )
+        return preamble
+
+    @staticmethod
+    def _mirror_preamble_into_tree(
+        node: ast.FunctionDef | ast.AsyncFunctionDef,
+        preamble: list[tuple[str, ast.expr]],
+        is_docstring: bool,
+    ) -> None:
+        """Mirror the preamble into the tree so later transformers evaluate the healed body."""
+        preamble_stmts: list[ast.stmt] = []
+        for name, default in preamble:
+            test = ast.Compare(
+                left=ast.Name(id=name, ctx=ast.Load()),
+                ops=[ast.Is()],
+                comparators=[ast.Constant(value=None)],
+            )
+            assign = ast.Assign(
+                targets=[ast.Name(id=name, ctx=ast.Store())],
+                value=default,
+            )
+            preamble_stmts.append(ast.If(test=test, body=[assign], orelse=[]))
+        insert_idx = 1 if is_docstring else 0
+        for stmt in reversed(preamble_stmts):
+            node.body.insert(insert_idx, stmt)
 
 
 class RedundantPassCleaner(ast.NodeTransformer):

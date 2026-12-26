@@ -1785,3 +1785,45 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Complexidade**: Baixa (S).
 - **Riscos**: allowlist virar válvula de escape → entradas justificadas e auditoria de entradas podres.
 - **Critérios de Aceite**: teste RED→GREEN; repo real continua zero órfãos.
+
+---
+
+### 🔹 IMP-0124: BDD/ATDD — Critérios `Given/When/Then` Executáveis do `grill-me_v2`
+- **Categoria**: `QUALITY` | `GOVERNANCE`
+- **Status**: `IMPLEMENTED` (Gate 1 CONFIRM em 2026-12-26; evidência: RED certificado na Fase 2, GREEN 7 passed na Fase 3, suíte completa **959 passed, 1 skipped** + ruff/mypy/secrets 0 na Fase 4; plano: `docs/plans/PLAN-IMP-0124-bdd-atdd-pilot.md`)
+- **Data de Descoberta**: 2026-12-26
+- **Problema / Limitação Atual**: a Fase 1.2 (`grill-me_v2`) extrai requisitos em linguagem natural e a Fase 2 exige TDD, mas não há ponte executável entre os critérios de aceite e os testes RED: nenhum artefato BDD/Gherkin (`pytest-bdd`) existe no pipeline vivo (apenas menção na skill `test-collaboration` da LIBRARY). O SDD atual é informal — ADR + plano + DTOs dispersos, sem rastreabilidade critério→teste→código.
+- **Solução Proposta**: converter os critérios de aceite de cada `IMP` em cenários `.feature` (Given/When/Then) gerados/aprovados na Fase 1.2, executados via `pytest-bdd` como o RED da Fase 2; testes de unidade/PBT/mutation existentes continuam como estão. Sem módulo novo órfão: wiring via skill `corp-pipeline` (Fases 1.2/2), workflow `.agents/workflows/pipeline.md` e, se houver checker, `audit --contracts` — módulo de domínio novo só com os 6 elos da Invariante 9 ou declarado `OFFLINE_TOOL` justificado.
+- **Benefícios Esperados**: requisito negociado com o humano vira teste executável na mesma linguagem; fecha a rastreabilidade spec→teste do SDD informal; RED honesto desde o aceite, não só da unidade.
+- **Componentes Afetados**: `.agents/skills/grill-me_v2/`, `.agents/skills/corp-pipeline/SKILL.md` (Fases 1.2/2), `.agents/workflows/pipeline.md`, `tests/` (cenários), possivelmente `pyproject.toml` (`pytest-bdd`).
+- **Complexidade**: Baixa-Média (S-M) — cerimônia, não motor novo.
+- **Riscos**: Gherkin virar burocracia/teatro → limitar a MEDIUM/HIGH e a critérios de aceite reais do ticket (fast-path LOW intocado); steps frágeis acoplados à implementação → steps testam comportamento público, nunca internals.
+- **Critérios de Aceite**: 1 `IMP` piloto com `.feature` → RED na Fase 2 → GREEN na Fase 3; `audit --contracts`/pre-flight verdes; nenhum módulo CLI-only/órfão novo.
+
+---
+
+### 🔹 IMP-0125: SDD Formal — Artefactos `requirements/design/tasks` Versionáveis com Rastreabilidade
+- **Categoria**: `ARCHITECTURE` | `GOVERNANCE`
+- **Status**: `SAVED_NOT_APPROVED`
+- **Data de Descoberta**: 2026-12-26
+- **Problema / Limitação Atual**: o pipeline já é spec-driven na prática (`grill-me_v2` → ADR → `plan_v2` com DTOs `_FrozenDTO`, STRIDE e rollback), mas a spec não é um artefacto único versionável e conferível: plano é artefato de chat (`RequestFeedback`), ADR registra decisões e não requisitos/testes. Não há como auditar mecanicamente "este requisito foi coberto por este teste/código".
+- **Solução Proposta**: artefactos por `IMP` (ex.: `docs/specs/IMP-XXXX/{requirements,design,tasks}.md`) gerados a partir do ADR/`plan_v2` no Gate 1, com IDs estáveis de requisito; checker read-only em `audit --contracts` reportando requisito sem teste ou teste sem requisito (WARN inicialmente, BLOCK só após calibração). Deriva do `IMP-0124` (cenários BDD são a camada executável dos requisitos).
+- **Benefícios Esperados**: spec auditável e diffável no PR; Gate 1/Gate 2 passam a conferir cobertura de requisitos, não só suíte verde; base para futuro codegen MDD sem adotá-lo agora.
+- **Componentes Afetados**: `.agents/skills/plan_v2/`, `.agents/skills/corp-pipeline/SKILL.md` (Fase 1.3/Gate 1), `quality/` (checker de contratos), `docs/specs/`, testes do checker.
+- **Complexidade**: Média (M) — artefactos + checker com paridade anti-teatro.
+- **Riscos**: spec virar segunda fonte de verdade divergente do ADR → ADR é a decisão, spec é o requisito testável, com link bidirecional obrigatório; custo em tarefas LOW → fast-path dispensado, como nas Fases 1.5–1.7.
+- **Critérios de Aceite**: piloto MEDIUM/HIGH com spec versionada e checker reportando órfãos nos dois sentidos; ADR continua fonte das decisões; pre-flight e wiring verdes.
+
+---
+
+### 🔹 IMP-0126: Contract-Driven Externo — Contratos Consumer/Provider das Tools MCP e Hooks
+- **Categoria**: `QUALITY` | `INTEGRATION` | `RELIABILITY`
+- **Status**: `SAVED_NOT_APPROVED`
+- **Data de Descoberta**: 2026-12-26
+- **Problema / Limitação Atual**: os contratos hoje são DTOs Pydantic internos (`_FrozenDTO`) e o `audit --wiring` (64/64) prova fiação, mas nada testa o contrato visto pelo consumidor externo: schemas publicados das 27 tools MCP (`CorporateEngineerMCPServer`), payloads de `.agents/hooks.json`/plugin V2 e paridade harness↔servidor. Um campo renomeado num DTO quebra o harness silenciosamente até o runtime.
+- **Solução Proposta**: testes de contrato consumer/provider no estilo Pact (ou equivalente stdlib/Pydantic sem dependência nova, a decidir no Gate 1): gerar/verificar o schema publicado de cada tool MCP e dos eventos de hook contra fixtures versionadas do consumidor; divergência = RED na Fase 4. Reusa `RuntimeReachabilityAudit`/registries como fonte dos consumidores declarados.
+- **Benefícios Esperados**: quebra de contrato MCP/hook detectada no pre-flight, não em sessão viva; proteção direta do invariante "100% wired + 100% reachable".
+- **Componentes Afetados**: `src/corporate_engineer/mcp/server.py` (registry de tools), `quality/wiring_auditor.py`, `.opencode/plugins/corp-pipeline/`, `.agents/hooks.json`, testes de contrato em `tests/`.
+- **Complexidade**: Média (M).
+- **Riscos**: fixtures virarem snapshot-teatro que só espelham o código → gerar fixtures de consumidores declarados nos registries, não do schema em si; escopo explodir → começar pelas 27 tools + 5 hooks vivos.
+- **Critérios de Aceite**: mutação deliberada de campo de DTO/tool é capturada por teste de contrato (RED→GREEN); pre-flight verde; zero órfãos novos.

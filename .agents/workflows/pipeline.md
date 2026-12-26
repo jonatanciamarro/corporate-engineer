@@ -31,6 +31,10 @@ Useful flags:
 - `--allow-web-auth`: when no `gh` session exists, allow the browser OAuth login (`gh auth login --web`). Existing keyring sessions are always reused first; browser cookies are never read.
 - `--max-turns <N>`: bound the loop.
 
+## 2.1 BDD/ATDD in the RED phase (IMP-0124)
+
+For `MEDIUM`/`HIGH` tasks, after Gate 1 the RED phase (Phase 2) starts from the acceptance criteria agreed in Phase 1.2, expressed as Gherkin scenarios (`Given/When/Then`) in `tests/features/*.feature` executed via `pytest-bdd` (steps in `tests/step_defs/`, public behaviour only). `LOW` tasks stay on the fast-path without `.feature` files. A scenario without a step binding must fail closed.
+
 ## 3. Report Honestly
 Report the fields from the `RunExecutionReport`: `status`, `final_phase`, `iterations`, `checkpoints_created`, `audit_passed`, `is_simulated` and `warnings`. Never claim `DELIVER` without the report. On failure, read the checkpoint (`cp_<ticket>_<phase>_<n>.json`) and feed the failure back into the next iteration.
 

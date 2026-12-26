@@ -95,6 +95,7 @@ A Fase 1 combina descoberta de capacidades (`.agents/orchestration/capability-re
   - **Nova Feature / Mudança Arquitetural / Escopo Ambíguo**: Executa obrigatoriamente a entrevista investigativa do `/grill-me_v2` via `ask_question` (uma pergunta por vez com opção recomendada).
   - Extrai requisitos não-funcionais (SLAs de latência, throughput, tolerância a falhas e telemetria).
   - **Geração Automática de ADR**: Ao concluir o alinhamento, gera e versiona o arquivo formal em `docs/adr/ADR-<NUM>-<slug>.md`.
+  - **BDD/ATDD (IMP-0124 / ADR-068)**: para tarefas `MEDIUM`/`HIGH`, traduza os critérios de aceite acordados em cenários Gherkin (`Given/When/Then`) em `tests/features/*.feature`, executados via `pytest-bdd` como o RED da Fase 2. Steps finos apenas sobre comportamento público, nunca internals; tarefas `LOW` seguem no fast-path, sem `.feature`.
   - **Bugfix Pontual / Escopo 100% Fechado**: A entrevista pode ser dispensada, registrando-se um ADR sucinto ou seguindo direto para o planejamento.
 
 ### 1.3. Planejamento Técnico & Contratos Formais (via `/plan_v2`)
@@ -137,6 +138,7 @@ Para toda tarefa `MEDIUM` ou `HIGH` (e em todas as execuções completas do `Aut
    - Obtém `test_cmd`, `lint_cmd` e `typecheck_cmd`.
 2. **Escrever Testes Automatizados (Incluindo Chaos Matrix)**:
    - Crie testes unitários, de integração e os cenários negativos da **Matriz de Chaos Tests (Fase 1.7)** baseados estritamente nos contratos validados na Fase 1.
+   - **BDD/ATDD (MEDIUM/HIGH)**: inclua os cenários `.feature` (Given/When/Then) dos critérios de aceite da Fase 1.2 em `tests/features/` com steps em `tests/step_defs/` (`pytest-bdd`) — eles são a camada executável do RED; cenário sem binding de step deve falhar fechado (nunca passar calado).
 3. **Certificação RED**:
    - Execute o `test_cmd`.
    - **Assegure que os testes falham pelo motivo esperado antes de prosseguir.**

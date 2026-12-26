@@ -14,7 +14,7 @@
 | **Branch Ativa** | `main` | 🟢 `main` sincronizada: programa A/B/C mergeado ([PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137), turnover [PR #139](https://github.com/jonatanciamarro/corporate-engineer/pull/139)), healer mergeado ([PR #136](https://github.com/jonatanciamarro/corporate-engineer/pull/136)), timeout do `/sysinit` em 15s e bump do Dependabot ([PR #138](https://github.com/jonatanciamarro/corporate-engineer/pull/138)) aplicados |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ativo e verificado em 2026-12-25 (`doctor` HEALTHY); histórico de recuperações consolidado na Seção 5 |
 | **Armazenamento Total** | 🟢 **70.4 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.14.1`) |
-| **Testes (Pytest + Hypothesis)** | 🟢 **726 passed smoke (2026-12-23)** | Histórico consolidado na Seção 5 (último: smoke **726 passed** em 2026-12-23, `-n 2`, 132.09s; suíte completa **811 passed** em 2026-12-12) |
+| **Testes (Pytest + Hypothesis)** | 🟢 **959 passed, 1 skipped (suíte completa, 2026-12-26)** | Histórico consolidado na Seção 5 (último: suíte completa **959 passed** em 2026-12-26, 490.41s, inclui piloto BDD do `IMP-0124`; smoke anterior **726 passed** em 2026-12-23) |
 | **Linter & Formatação (Ruff)** | 🟢 **0 Erros** | `ruff check .` + `ruff format --check .` limpos (`347` arquivos formatados — verificado em 2026-12-12) |
 | **Tipagem Estática (Mypy)** | 🟢 **0 Erros** | `186` arquivos fonte validados estritamente (verificado em 2026-12-12) |
 | **Scanner de Segredos** | 🟢 **0 Vazamentos** | Validado por `.agents/skills/corp-pipeline/scripts/secret_scanner.py` e `CanonicalSecretScanner` |
@@ -106,6 +106,7 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2026-12-26` | Corp-Pipeline Master Orchestrator (Turnover IMP-0124) | Piloto BDD/ATDD mergeado ([PR #140](https://github.com/jonatanciamarro/corporate-engineer/pull/140), squash `70220cf`); CI 5/5 verde (Pre-Flight, Slow Tier, Windows Smoke, AST Self-Healing, Coverage); `IMP-0124` promovido a `VERIFIED`; turnover via [PR-CORP-107](docs/pull_requests/PR-CORP-107.md). Evidência local: suíte completa **959 passed, 1 skipped** (490.41s), ruff/mypy/secrets 0, wiring/contracts PASS. |
 | `2026-12-26` | Corp-Pipeline Master Orchestrator (Propostas `*DD`) | Registradas 3 melhorias no backlog como `SAVED_NOT_APPROVED` (`IMP-0124` BDD/ATDD executável do `grill-me_v2`, `IMP-0125` SDD formal com rastreabilidade, `IMP-0126` contract-driven externo MCP/hooks), aprovadas pelo usuário apenas para registro após inventário das famílias `*DD` já vivas (EDD `ADR-005`, evidence-driven `ADR-059`, PBT, mutation, chaos). Nenhum código alterado; implementação exige nova aprovação (Gate 1). |
 | `2026-12-23` | Corp-Pipeline Master Orchestrator (Dependabot #138) | Bump do grupo `github-actions` (checkout/setup-python/cache/upload-artifact) mergeado via [PR #138](https://github.com/jonatanciamarro/corporate-engineer/pull/138) (`59bd065`); pins `cache/restore\|save@v6` alinhados em `test_sprint7_quality_ci.py` (`d12d185`). |
 | `2026-12-23` | Corp-Pipeline Master Orchestrator (Timeout do /sysinit) | Folga da sonda MCP: teste de fumaça 12s -> 15s (`e66f65e`) e defaults de produção 8s -> 15s (`feb382a`: engine, CLI `--timeout`, tool `sysinit_probe`). |

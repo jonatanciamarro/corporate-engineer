@@ -1804,7 +1804,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0125: SDD Formal — Artefactos `requirements/design/tasks` Versionáveis com Rastreabilidade
 - **Categoria**: `ARCHITECTURE` | `GOVERNANCE`
-- **Status**: `SAVED_NOT_APPROVED`
+- **Status**: `IMPLEMENTED` (grill-me_v2 5 níveis + plan_v2 + Gate 1 CONFIRM em 2026-12-26; evidência: RED 7 failed/1 passed, GREEN 8 passed + contratos-alvo 30 passed; ruff 0, mypy 0, secrets 0, `audit --wiring --strict` PASS, `audit --contracts` sem violações `spec-traceability`; ADR-069 + plano `docs/plans/PLAN-IMP-0125-sdd-formal.md`)
 - **Data de Descoberta**: 2026-12-26
 - **Problema / Limitação Atual**: o pipeline já é spec-driven na prática (`grill-me_v2` → ADR → `plan_v2` com DTOs `_FrozenDTO`, STRIDE e rollback), mas a spec não é um artefacto único versionável e conferível: plano é artefato de chat (`RequestFeedback`), ADR registra decisões e não requisitos/testes. Não há como auditar mecanicamente "este requisito foi coberto por este teste/código".
 - **Solução Proposta**: artefactos por `IMP` (ex.: `docs/specs/IMP-XXXX/{requirements,design,tasks}.md`) gerados a partir do ADR/`plan_v2` no Gate 1, com IDs estáveis de requisito; checker read-only em `audit --contracts` reportando requisito sem teste ou teste sem requisito (WARN inicialmente, BLOCK só após calibração). Deriva do `IMP-0124` (cenários BDD são a camada executável dos requisitos).

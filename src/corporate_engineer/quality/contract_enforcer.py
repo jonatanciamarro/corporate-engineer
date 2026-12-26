@@ -27,6 +27,15 @@ _STATE_BRANCH_RE = re.compile(r"\*\*Branch Ativa\*\*\s*\|\s*`([^`]+)`")
 _ADR_FILE_RE = re.compile(r"^ADR-(\d+)-")
 _REGISTRY_ROW_RE = re.compile(r"\|\s*[^|]+\|\s*`([A-Za-z_]\w*)`\s*\(`([^`]+)`\)")
 _TICKET_RE = re.compile(r"(IMP-\d{4})")
+_REQ_ID_RE = re.compile(r"REQ-IMP-\d{4}-\d{2}")
+_ABS_PATH_RE = re.compile(r"(?:[A-Za-z]:\\[^\s`\"']+|/(?:Users|home)/[^\s`\"']+)")
+_SPEC_SECRET_RES: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),
+    re.compile(r"\bghp_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"-----BEGIN (?:RSA|OPENSSH|EC|DSA|PGP) PRIVATE KEY-----"),
+    re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
+)
 
 # IMP-0114: state.md e lido em toda sessao -- o historico vive no arquivo de
 # docs/history/ e este teto e um ratchet (so desce, nunca sobe).
@@ -37,7 +46,7 @@ _SCOPES: dict[str, tuple[str, ...]] = {
     "message": ("conventional-commit",),
     "push": ("branch-discipline", "pr-document"),
     "stop": ("state-sync",),
-    "docs": ("adr-integrity", "registry-truth", "agents-reachability"),
+    "docs": ("adr-integrity", "registry-truth", "agents-reachability", "spec-traceability"),
     "all": (
         "branch-discipline",
         "conventional-commit",
@@ -46,6 +55,7 @@ _SCOPES: dict[str, tuple[str, ...]] = {
         "adr-integrity",
         "registry-truth",
         "agents-reachability",
+        "spec-traceability",
     ),
 }
 
@@ -103,6 +113,39 @@ def _branch_merged_into_head(workspace_root: Path, branch: str) -> bool:
     except (OSError, subprocess.SubprocessError):
         return False
     return completed.returncode == 0
+
+
+def _iter_spec_files(specs_root: Path) -> list[Path]:
+    if not specs_root.is_dir():
+        return []
+    return sorted(p for p in specs_root.rglob("*.md") if p.is_file())
+
+
+def _scan_spec_safety(spec_file: Path, text: str) -> list[ContractViolation]:
+    violations: list[ContractViolation] = []
+    rel = spec_file.as_posix()
+    for pattern in _SPEC_SECRET_RES:
+        if pattern.search(text):
+            violations.append(
+                ContractViolation(
+                    contract_id="spec-traceability",
+                    severity=ContractSeverity.BLOCK,
+                    detail=f"Segredo detectado na spec: {rel}.",
+                    remediation="Remova credenciais/segredos da spec versionada.",
+                )
+            )
+            break
+    abs_match = _ABS_PATH_RE.search(text)
+    if abs_match:
+        violations.append(
+            ContractViolation(
+                contract_id="spec-traceability",
+                severity=ContractSeverity.WARN,
+                detail=f"Caminho absoluto local na spec {rel}: {abs_match.group(0)}.",
+                remediation="Use caminhos relativos ao workspace na spec.",
+            )
+        )
+    return violations
 
 
 class ContractEnforcer:
@@ -563,6 +606,71 @@ class ContractEnforcer:
                 continue
             allowlist[ident] = reason
         return allowlist, problems
+
+    def _check_spec_traceability(
+        self, commit_message: str | None = None
+    ) -> list[ContractViolation]:
+        """Cross-check REQ IDs in docs/specs against test citations (IMP-0125/ADR-069)."""
+        specs_root = self.workspace_root / "docs" / "specs"
+        spec_files = _iter_spec_files(specs_root)
+        if not spec_files:
+            return []
+
+        violations: list[ContractViolation] = []
+        defined: dict[str, str] = {}
+        for spec_file in spec_files:
+            text = spec_file.read_text(encoding="utf-8", errors="ignore")
+            violations.extend(_scan_spec_safety(spec_file, text))
+            if spec_file.name != "requirements.md":
+                continue
+            seen_in_file: set[str] = set()
+            for req_id in _REQ_ID_RE.findall(text):
+                rel = spec_file.relative_to(self.workspace_root).as_posix()
+                if req_id in seen_in_file:
+                    violations.append(
+                        ContractViolation(
+                            contract_id="spec-traceability",
+                            severity=ContractSeverity.WARN,
+                            detail=f"ID de requisito duplicado {req_id} em {rel}.",
+                            remediation="Mantenha IDs REQ-IMP-XXXX-NN únicos por spec.",
+                        )
+                    )
+                else:
+                    seen_in_file.add(req_id)
+                    defined.setdefault(req_id, rel)
+
+        tests_root = self.workspace_root / "tests"
+        cited: set[str] = set()
+        if tests_root.is_dir():
+            for test_file in sorted(tests_root.rglob("*.py")):
+                if not test_file.is_file():
+                    continue
+                try:
+                    text = test_file.read_text(encoding="utf-8", errors="ignore")
+                except OSError:
+                    continue
+                cited.update(_REQ_ID_RE.findall(text))
+
+        for req_id, rel in sorted(defined.items()):
+            if req_id not in cited:
+                violations.append(
+                    ContractViolation(
+                        contract_id="spec-traceability",
+                        severity=ContractSeverity.WARN,
+                        detail=f"Requisito sem teste citado: {req_id} ({rel}).",
+                        remediation="Cite o ID REQ no nome/docstring de um teste ou remova o requisito.",
+                    )
+                )
+        for req_id in sorted(cited - set(defined)):
+            violations.append(
+                ContractViolation(
+                    contract_id="spec-traceability",
+                    severity=ContractSeverity.WARN,
+                    detail=f"Teste cita requisito inexistente na spec: {req_id}.",
+                    remediation="Defina o ID em docs/specs/IMP-XXXX/requirements.md ou remova a citação.",
+                )
+            )
+        return violations
 
     def _check_agents_reachability(
         self, commit_message: str | None = None

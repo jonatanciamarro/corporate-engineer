@@ -104,6 +104,7 @@ A Fase 1 combina descoberta de capacidades (`.agents/orchestration/capability-re
   - **Modelagem de Ameaças (STRIDE / OWASP)**: Verificação de autenticação, integridade, autorização e segredos.
   - **Estratégia de Rollback & Análise de Blast Radius**: Procedimento explícito de reversão sem downtime.
   - **Contratos DTOs Formais**: Definição prévia e tipada de schemas `_FrozenDTO` Pydantic v2.
+  - **SDD (IMP-0125 / ADR-069)**: para `MEDIUM`/`HIGH`, gerar spec versionável em `docs/specs/IMP-XXXX/{requirements,design,tasks}.md` com IDs estáveis `REQ-IMP-XXXX-NN`; link bidirecional ADR↔spec. Requisitos são testáveis e auditáveis por `audit --contracts` (`spec-traceability`).
   - O plano é gerado como um Artefato interativo no chat com `RequestFeedback: true`.
 
 ---
@@ -123,7 +124,7 @@ Para toda tarefa `MEDIUM` ou `HIGH` (e em todas as execuções completas do `Aut
 
 ### 🔴 GATE 1 (Confirmação Obrigatória + Subagente `frontier-staff-advisor`)
 - Execute automaticamente o subagente **`frontier-staff-advisor`** (skill `o-que-voce-faria` + MCP `frontier_advise` / `gate-advise`) para responder ao Gate 1 com parecer nas 6 etapas (Escada de Agência `0..4`, Pareto, critérios de falsificação e recomendação `CONFIRM` / `DENY` / `REPROMPT`).
-- Apresente ao usuário o link do ADR gerado, o Plano Técnico emitido, os achados/invariantes de Red Team & Transcendência (`Chaos Matrix`), o parecer do **`frontier-staff-advisor`** e o resumo inicial do **`staff-mentor`**.
+- Apresente ao usuário o link do ADR gerado, o Plano Técnico emitido, a spec SDD (`docs/specs/IMP-XXXX/`) quando aplicável, os achados/invariantes de Red Team & Transcendência (`Chaos Matrix`), o parecer do **`frontier-staff-advisor`** e o resumo inicial do **`staff-mentor`**.
 - **PARE e aguarde o humano apenas confirmar (`proceed` / `sim`), negar (`não`) ou enviar outro prompt antes de avançar para a Fase 2.**
 
 ---

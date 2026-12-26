@@ -73,3 +73,4 @@
 | ADR-066 | [Provedor Genérico OpenAI-Compatible (Coarena) para o Executor LLM do Swarm (`IMP-0080`)](ADR-066-generic-openai-compatible-coarena-provider.md) |
 | ADR-067 | [Paridade com o Contrato de Hooks do Claude Code (`IMP-0082`)](ADR-067-claude-code-hooks-parity.md) |
 | ADR-068 | [BDD/ATDD no Corp-Pipeline — Cenários Gherkin como RED Executável (`IMP-0124`)](ADR-068-bdd-atdd-corp-pipeline.md) |
+| ADR-069 | [SDD Formal — Specs Versionáveis por IMP com Rastreabilidade Requisito↔Teste (`IMP-0125`)](ADR-069-sdd-formal-rastreabilidade-requisitos.md) |

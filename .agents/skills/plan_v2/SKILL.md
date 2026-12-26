@@ -43,6 +43,7 @@ Tabela comparativa explícita ponderando alternativas técnicas:
 Especificação formal das interfaces e estruturas de dados antes de qualquer código de produção:
 - DTOs de Entrada e Saída (Pydantic / TypeScript / Go structs / Dataclasses).
 - Mapeamento explícito de códigos de status de erro e payloads de exceção.
+- **SDD (IMP-0125 / ADR-069)**: para tarefas `MEDIUM`/`HIGH`, materializar a spec versionável em `docs/specs/IMP-XXXX/{requirements,design,tasks}.md` com IDs estáveis `REQ-IMP-XXXX-NN` (link bidirecional ADR↔spec). O checker `spec-traceability` do `audit --contracts` cruza IDs da spec com citações em `tests/**/*.py`.
 
 ### 4. Modelagem de Ameaças, Red Team & Transcendência (STRIDE / Dialectic)
 Análise preventiva de vetores de ataque (para tarefas de risco `MEDIUM`/`HIGH`, executar obrigatoriamente a ferramenta MCP `dialectic` ou `corporate-engineer dialectic` antes do Gate 1 e incorporar as invariantes estruturais e a `chaos_matrix` no roteiro TDD):

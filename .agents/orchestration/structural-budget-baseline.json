@@ -3,7 +3,7 @@
   "entries": {
     "class_methods:src/corporate_engineer/mcp/server.py:CorporateEngineerMCPServer": 19,
     "class_methods:src/corporate_engineer/orchestrator/graph.py:AutonomousEngineeringGraph": 32,
-    "class_methods:src/corporate_engineer/quality/contract_enforcer.py:ContractEnforcer": 17,
+    "class_methods:src/corporate_engineer/quality/contract_enforcer.py:ContractEnforcer": 18,
     "class_methods:src/corporate_engineer/system_one/nli_engine.py:ONNXNLIDecisionEngine": 16,
     "file_loc:src/corporate_engineer/orchestrator/graph.py:": 981,
     "file_loc:src/corporate_engineer/orchestrator/sysinit.py:": 807,

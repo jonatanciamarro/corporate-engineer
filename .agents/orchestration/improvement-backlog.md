@@ -1818,7 +1818,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### 🔹 IMP-0126: Contract-Driven Externo — Contratos Consumer/Provider das Tools MCP e Hooks
 - **Categoria**: `QUALITY` | `INTEGRATION` | `RELIABILITY`
-- **Status**: `SAVED_NOT_APPROVED`
+- **Status**: `IMPLEMENTED` (grill-me_v2 5 níveis + plan_v2 + Gate 1/2 CONFIRM em 2026-12-26; RED fail-closed manifesto ausente 3 failed, GREEN 3 passed; ruff/mypy/secrets 0, `audit --wiring --strict` PASS; ADR-070 + plano `docs/plans/PLAN-IMP-0126-mcp-hooks-contract.md`)
 - **Data de Descoberta**: 2026-12-26
 - **Problema / Limitação Atual**: os contratos hoje são DTOs Pydantic internos (`_FrozenDTO`) e o `audit --wiring` (64/64) prova fiação, mas nada testa o contrato visto pelo consumidor externo: schemas publicados das 27 tools MCP (`CorporateEngineerMCPServer`), payloads de `.agents/hooks.json`/plugin V2 e paridade harness↔servidor. Um campo renomeado num DTO quebra o harness silenciosamente até o runtime.
 - **Solução Proposta**: testes de contrato consumer/provider no estilo Pact (ou equivalente stdlib/Pydantic sem dependência nova, a decidir no Gate 1): gerar/verificar o schema publicado de cada tool MCP e dos eventos de hook contra fixtures versionadas do consumidor; divergência = RED na Fase 4. Reusa `RuntimeReachabilityAudit`/registries como fonte dos consumidores declarados.

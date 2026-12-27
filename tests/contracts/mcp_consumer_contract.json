@@ -1,0 +1,415 @@
+{
+  "meta": {
+    "version": 1,
+    "tools_count": 27,
+    "hooks_count": 5,
+    "mutating_tools_gated": [
+      "fix_auto"
+    ]
+  },
+  "tools": {
+    "active_learning_report": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "threshold": {
+          "type": "number"
+        }
+      }
+    },
+    "ast_symbols": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "target_path": {
+          "type": "string"
+        }
+      }
+    },
+    "audit_wiring": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "workspace_path": {
+          "type": "string"
+        }
+      }
+    },
+    "blast_radius": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "max_depth": {
+          "type": "integer"
+        },
+        "target_file": {
+          "type": "string"
+        },
+        "target_symbol": {
+          "type": "string"
+        }
+      }
+    },
+    "calibration_report": {
+      "mutating": false,
+      "required": [
+        "pairs_path"
+      ],
+      "properties": {
+        "pairs_path": {
+          "type": "string"
+        }
+      }
+    },
+    "contracts_audit": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "scope": {
+          "type": "string"
+        },
+        "workspace_path": {
+          "type": "string"
+        }
+      }
+    },
+    "dataset_extract": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "include_wave2": {
+          "type": "boolean"
+        }
+      }
+    },
+    "dialectic": {
+      "mutating": false,
+      "required": [
+        "plan_text"
+      ],
+      "properties": {
+        "execute_chaos": {
+          "type": "boolean"
+        },
+        "force_attack": {
+          "type": "boolean"
+        },
+        "plan_id": {
+          "type": "string"
+        },
+        "plan_text": {
+          "type": "string"
+        },
+        "risk_level": {
+          "type": "string"
+        },
+        "target_files": {
+          "type": "array"
+        }
+      }
+    },
+    "env_doctor": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "use_cache": {
+          "type": "boolean"
+        }
+      }
+    },
+    "eval_drift": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "adr": {
+          "type": "string"
+        },
+        "reports_dir": {
+          "type": "string"
+        },
+        "tolerance": {
+          "type": "number"
+        }
+      }
+    },
+    "eval_holdout": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "split": {
+          "type": "string"
+        }
+      }
+    },
+    "eval_scorecard": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "min_score": {
+          "type": "number"
+        },
+        "target_path": {
+          "type": "string"
+        }
+      }
+    },
+    "frontier_advise": {
+      "mutating": false,
+      "required": [
+        "topic"
+      ],
+      "properties": {
+        "audit_passed": {
+          "type": "boolean"
+        },
+        "gate_phase": {
+          "type": "string"
+        },
+        "risk_level": {
+          "type": "string"
+        },
+        "target_files": {
+          "type": "array"
+        },
+        "ticket_id": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        }
+      }
+    },
+    "hook_quality_gate": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "include_secret_scan": {
+          "type": "boolean"
+        },
+        "include_wiring": {
+          "type": "boolean"
+        }
+      }
+    },
+    "hub_prune_tools": {
+      "mutating": false,
+      "required": [
+        "prompt"
+      ],
+      "properties": {
+        "max_tools": {
+          "type": "integer"
+        },
+        "prompt": {
+          "type": "string"
+        }
+      }
+    },
+    "mutation_plan": {
+      "mutating": false,
+      "required": [
+        "target_path"
+      ],
+      "properties": {
+        "target_path": {
+          "type": "string"
+        }
+      }
+    },
+    "phase_contract": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "workspace_path": {
+          "type": "string"
+        }
+      }
+    },
+    "pipeline_checkpoint": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "include_mermaid": {
+          "type": "boolean"
+        }
+      }
+    },
+    "quality_gate": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "include_secret_scan": {
+          "type": "boolean"
+        },
+        "include_wiring": {
+          "type": "boolean"
+        }
+      }
+    },
+    "reality_audit": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "workspace_path": {
+          "type": "string"
+        }
+      }
+    },
+    "secret_scan": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "target_path": {
+          "type": "string"
+        }
+      }
+    },
+    "skill_route": {
+      "mutating": false,
+      "required": [
+        "prompt"
+      ],
+      "properties": {
+        "include_library": {
+          "type": "boolean"
+        },
+        "k": {
+          "type": "integer"
+        },
+        "prompt": {
+          "type": "string"
+        }
+      }
+    },
+    "staff_brief": {
+      "mutating": false,
+      "required": [
+        "topic"
+      ],
+      "properties": {
+        "domain": {
+          "type": "string"
+        },
+        "quiz_answer": {
+          "type": "string"
+        },
+        "risk_level": {
+          "type": "string"
+        },
+        "target_files": {
+          "type": "array"
+        },
+        "topic": {
+          "type": "string"
+        }
+      }
+    },
+    "structure_audit": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "workspace_path": {
+          "type": "string"
+        }
+      }
+    },
+    "surgical_tests_plan": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "base_branch": {
+          "type": "string"
+        },
+        "changed_files": {
+          "type": "array"
+        },
+        "fallback_all": {
+          "type": "boolean"
+        },
+        "max_depth": {
+          "type": "integer"
+        }
+      }
+    },
+    "swarm_consensus": {
+      "mutating": false,
+      "required": [
+        "target_description"
+      ],
+      "properties": {
+        "max_workers": {
+          "type": "integer"
+        },
+        "reviewer_roles": {
+          "type": "array"
+        },
+        "target_description": {
+          "type": "string"
+        },
+        "use_llm": {
+          "type": "boolean"
+        }
+      }
+    },
+    "sysinit_probe": {
+      "mutating": false,
+      "required": [],
+      "properties": {
+        "skip_mcp_probe": {
+          "type": "boolean"
+        },
+        "timeout_seconds": {
+          "type": "number"
+        },
+        "use_cache": {
+          "type": "boolean"
+        },
+        "workspace_path": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "timeout": 15,
+        "handler": "session_start"
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "timeout": 15,
+        "handler": "proactive_advisor"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "type": "command",
+        "timeout": 15,
+        "handler": "pre_tool_security_guard",
+        "matcher": "write_file|edit_file|run_command|bash"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "timeout": 15,
+        "handler": "post_tool_auto_healer",
+        "matcher": "write_file|edit_file"
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "timeout": 15,
+        "handler": "session_turnover_gate"
+      }
+    ]
+  }
+}

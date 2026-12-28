@@ -335,3 +335,119 @@ def check_encoding_hygiene(workspace_root: Path) -> list[ContractViolation]:
                 )
             )
     return violations
+
+
+def check_flaky_quarantine(workspace_root: Path) -> list[ContractViolation]:  # noqa: C901, PLR0912
+    """WARN on expired/invalid flaky quarantine entries (IMP-0135)."""
+    import tomllib
+    from datetime import date
+
+    quarantine_path = workspace_root / "tests" / "flaky_quarantine.toml"
+    if not quarantine_path.is_file():
+        return [
+            ContractViolation(
+                contract_id="flaky-quarantine",
+                severity=ContractSeverity.WARN,
+                detail="Arquivo de quarentena de flakes ausente (tests/flaky_quarantine.toml).",
+                remediation="Crie tests/flaky_quarantine.toml (pode estar vazio) para rastrear flakes.",
+            )
+        ]
+    try:
+        data = tomllib.loads(quarantine_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
+        return [
+            ContractViolation(
+                contract_id="flaky-quarantine",
+                severity=ContractSeverity.WARN,
+                detail=f"flaky_quarantine.toml invalido: {exc}",
+                remediation="Corrija o TOML; mantenha entradas [[quarantine]] com test/reason/owner/expires.",
+            )
+        ]
+
+    entries = data.get("quarantine", [])
+    if not isinstance(entries, list):
+        return [
+            ContractViolation(
+                contract_id="flaky-quarantine",
+                severity=ContractSeverity.WARN,
+                detail="flaky_quarantine.toml: chave 'quarantine' deve ser uma lista.",
+                remediation="Use [[quarantine]] para cada entrada.",
+            )
+        ]
+
+    violations: list[ContractViolation] = []
+    today = date.today()
+    for idx, entry in enumerate(entries, start=1):
+        if not isinstance(entry, dict):
+            violations.append(
+                ContractViolation(
+                    contract_id="flaky-quarantine",
+                    severity=ContractSeverity.WARN,
+                    detail=f"Entrada {idx} invalida (nao e tabela).",
+                    remediation="Use [[quarantine]] com campos test/reason/owner/expires.",
+                )
+            )
+            continue
+        test_name = str(entry.get("test", "")).strip()
+        owner = str(entry.get("owner", "")).strip()
+        reason = str(entry.get("reason", "")).strip()
+        expires_raw = str(entry.get("expires", "")).strip()
+        if not test_name:
+            violations.append(
+                ContractViolation(
+                    contract_id="flaky-quarantine",
+                    severity=ContractSeverity.WARN,
+                    detail=f"Entrada {idx} sem 'test'.",
+                    remediation="Informe o nodeid do teste em quarentena.",
+                )
+            )
+        if not owner:
+            violations.append(
+                ContractViolation(
+                    contract_id="flaky-quarantine",
+                    severity=ContractSeverity.WARN,
+                    detail=f"Entrada {idx} ({test_name or 'sem test'}) sem 'owner'.",
+                    remediation="Defina owner (IMP-XXXX ou responsavel).",
+                )
+            )
+        if not reason:
+            violations.append(
+                ContractViolation(
+                    contract_id="flaky-quarantine",
+                    severity=ContractSeverity.WARN,
+                    detail=f"Entrada {idx} ({test_name or 'sem test'}) sem 'reason'.",
+                    remediation="Descreva o motivo da flakiness.",
+                )
+            )
+        if not expires_raw:
+            violations.append(
+                ContractViolation(
+                    contract_id="flaky-quarantine",
+                    severity=ContractSeverity.WARN,
+                    detail=f"Entrada {idx} ({test_name or 'sem test'}) sem 'expires'.",
+                    remediation="Defina data limite YYYY-MM-DD para revisao/remocao.",
+                )
+            )
+        else:
+            try:
+                expires = date.fromisoformat(expires_raw)
+            except ValueError:
+                violations.append(
+                    ContractViolation(
+                        contract_id="flaky-quarantine",
+                        severity=ContractSeverity.WARN,
+                        detail=f"Entrada {idx} ({test_name or 'sem test'}) com expires invalido: {expires_raw}.",
+                        remediation="Use formato YYYY-MM-DD.",
+                    )
+                )
+            else:
+                if expires < today:
+                    violations.append(
+                        ContractViolation(
+                            contract_id="flaky-quarantine",
+                            severity=ContractSeverity.WARN,
+                            detail=f"Quarentena expirada: {test_name or 'sem test'} (expires={expires_raw}).",
+                            remediation="Corrija o teste e remova da quarentena, ou renove com justificativa.",
+                        )
+                    )
+    return violations

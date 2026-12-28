@@ -21,6 +21,7 @@ from corporate_engineer.models import (
 )
 from corporate_engineer.quality.traceability_contracts import (
     check_encoding_hygiene,
+    check_flaky_quarantine,
     check_glossary_drift,
     check_spec_traceability,
     check_threat_traceability,
@@ -61,6 +62,7 @@ _SCOPES: dict[str, tuple[str, ...]] = {
         "threat-traceability",
         "glossary-drift",
         "encoding-hygiene",
+        "flaky-quarantine",
     ),
     "all": (
         "branch-discipline",
@@ -73,6 +75,7 @@ _SCOPES: dict[str, tuple[str, ...]] = {
         "spec-traceability",
         "threat-traceability",
         "encoding-hygiene",
+        "flaky-quarantine",
     ),
 }
 
@@ -645,6 +648,9 @@ class ContractEnforcer:
     def _check_encoding_hygiene(self, commit_message: str | None = None) -> list[ContractViolation]:
         """IMP-0132: encoding hygiene - BOM/U+FFFD/mojibake in canonical docs."""
         return check_encoding_hygiene(self.workspace_root)
+    def _check_flaky_quarantine(self, commit_message: str | None = None) -> list[ContractViolation]:
+        """IMP-0135: flaky quarantine policy (owner/expiry)."""
+        return check_flaky_quarantine(self.workspace_root)
 
     def _check_agents_reachability(
         self, commit_message: str | None = None

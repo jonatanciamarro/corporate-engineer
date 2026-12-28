@@ -141,7 +141,11 @@ jobs:
       - name: Diff Coverage Gate (IMP-0131)
         run: |
           git fetch origin main --depth=1 || true
-          diff-cover coverage.xml --compare-branch=origin/main --fail-under=80 --include "src/*" --include "src/**/*"
+          if git merge-base origin/main HEAD >/dev/null 2>&1; then
+            diff-cover coverage.xml --compare-branch=origin/main --fail-under=80 --include "src/*" --include "src/**/*"
+          else
+            echo "WARN: no merge-base with origin/main; skipping diff-cover gate"
+          fi
 
 
   # IMP-0117: the operational target is Windows (DLL registration, taskkill,

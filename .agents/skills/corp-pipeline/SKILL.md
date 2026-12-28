@@ -10,6 +10,8 @@ description: >-
 
 # Complete Corporate Engineering Pipeline (`corp-pipeline`)
 
+> **Taxonomia/ado??o *DD por risco (can?nica):** `docs/standards/dd-taxonomy-matrix.md` (IMP-0127).
+
 This skill automates and governs the complete software delivery lifecycle for corporate and enterprise environments, ensuring context continuity, architectural immunity via Red Team & Transcendence, strict quality gates, Shift-Left TDD, and compliant Pull Requests.
 
 ---

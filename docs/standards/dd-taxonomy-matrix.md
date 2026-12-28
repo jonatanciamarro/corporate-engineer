@@ -39,7 +39,7 @@ Ausentes/deferidos: **Threat/Abuse-Driven** (proposto `IMP-0128`, deriva STRIDE)
 
 - `spec-traceability` (`audit --contracts`): **BLOCK** para órfão (REQ sem teste), citação inexistente, ID duplicado e caminho absoluto local; **BLOCK** para segredo em spec. Calibrado em 2026-12-27 (IMP-0127) após pilotos IMP-0124/IMP-0125 verdes e 0 violações no baseline real (critério original: "WARN até 1 ciclo verde"). `docs/specs` ausente = no-op.
 - BDD: piloto IMP-0124 verde; passa a ser default operacional MEDIUM/HIGH (já refletido no `corp-pipeline` skill Fases 1.2/2).
-- Contrato MCP/hooks: manifesto IMP-0126 verde; extensão a fronteira interna de DTO fica para onda seguinte do IMP-0127.
+- Contrato MCP/hooks: manifesto IMP-0126 verde; fronteira interna DTO estendida na onda 2 (IMP-0127): `internal_dtos` no manifesto (`ContractAuditReport`, `ContractViolation`) com teste RED?GREEN.
 
 ## 4. Como usar (atalho)
 

@@ -7,6 +7,8 @@ description: >-
 
 # Enterprise Requirements & Architecture Interview Protocol (`grill-me_v2`)
 
+> Matriz de ado??o *DD por risco: `docs/standards/dd-taxonomy-matrix.md` (BDD/SDD obrigat?rios por tier MEDIUM/HIGH).
+
 `grill-me_v2` é o padrão corporativo para alinhamento e refinamento de requisitos técnicos entre o agente de IA e o desenvolvedor/arquiteto sênior. Ele resolve ambiguidades sistematicamente descendo ramos de uma **árvore de decisão hierárquica** e sintetiza automaticamente o resultado em um **ADR formal**.
 
 ---

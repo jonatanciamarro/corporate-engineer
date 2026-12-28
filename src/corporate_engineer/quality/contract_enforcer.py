@@ -140,9 +140,9 @@ def _scan_spec_safety(spec_file: Path, text: str) -> list[ContractViolation]:
         violations.append(
             ContractViolation(
                 contract_id="spec-traceability",
-                severity=ContractSeverity.WARN,
+                severity=ContractSeverity.BLOCK,
                 detail=f"Caminho absoluto local na spec {rel}: {abs_match.group(0)}.",
-                remediation="Use caminhos relativos ao workspace na spec.",
+                remediation="Use caminhos relativos ao workspace na spec (calibrado IMP-0127).",
             )
         )
     return violations
@@ -610,7 +610,7 @@ class ContractEnforcer:
     def _check_spec_traceability(
         self, commit_message: str | None = None
     ) -> list[ContractViolation]:
-        """Cross-check REQ IDs in docs/specs against test citations (IMP-0125/ADR-069)."""
+        """Cross-check REQ IDs in docs/specs against test citations (IMP-0125/ADR-069, calibrado BLOCK em IMP-0127)."""
         specs_root = self.workspace_root / "docs" / "specs"
         spec_files = _iter_spec_files(specs_root)
         if not spec_files:
@@ -630,9 +630,9 @@ class ContractEnforcer:
                     violations.append(
                         ContractViolation(
                             contract_id="spec-traceability",
-                            severity=ContractSeverity.WARN,
+                            severity=ContractSeverity.BLOCK,
                             detail=f"ID de requisito duplicado {req_id} em {rel}.",
-                            remediation="Mantenha IDs REQ-IMP-XXXX-NN únicos por spec.",
+                            remediation="Mantenha IDs REQ-IMP-XXXX-NN ?nicos por spec (calibrado IMP-0127).",
                         )
                     )
                 else:
@@ -656,18 +656,18 @@ class ContractEnforcer:
                 violations.append(
                     ContractViolation(
                         contract_id="spec-traceability",
-                        severity=ContractSeverity.WARN,
+                        severity=ContractSeverity.BLOCK,
                         detail=f"Requisito sem teste citado: {req_id} ({rel}).",
-                        remediation="Cite o ID REQ no nome/docstring de um teste ou remova o requisito.",
+                        remediation="Cite o ID REQ no nome/docstring de um teste ou remova o requisito (calibrado IMP-0127).",
                     )
                 )
         for req_id in sorted(cited - set(defined)):
             violations.append(
                 ContractViolation(
                     contract_id="spec-traceability",
-                    severity=ContractSeverity.WARN,
+                    severity=ContractSeverity.BLOCK,
                     detail=f"Teste cita requisito inexistente na spec: {req_id}.",
-                    remediation="Defina o ID em docs/specs/IMP-XXXX/requirements.md ou remova a citação.",
+                    remediation="Defina o ID em docs/specs/IMP-XXXX/requirements.md ou remova a cita??o (calibrado IMP-0127).",
                 )
             )
         return violations

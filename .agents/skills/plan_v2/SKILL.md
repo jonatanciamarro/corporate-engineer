@@ -7,6 +7,8 @@ description: >-
 
 # Enterprise Engineering Planning Protocol (`plan_v2`)
 
+> Matriz de ado??o *DD por risco: `docs/standards/dd-taxonomy-matrix.md` (use para decidir BDD/SDD/contrato por tier).
+
 `plan_v2` é o padrão corporativo avançado para planejamento técnico de alto nível, expandindo o comando `/plan` tradicional com rigor arquitetural, análise de impacto e governança de segurança.
 
 ---

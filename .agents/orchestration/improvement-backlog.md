@@ -1831,10 +1831,10 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0127: Taxonomia *DD + Matriz de Ado??o por Risco (consolida??o dos pilotos)
 - **Categoria**: `GOVERNANCE` | `QUALITY` | `DX`
-- **Status**: `SAVED_NOT_APPROVED` (brainstorm 2026-12-27; registro autorizado pelo usu?rio; implementa??o exige nova aprova??o/Gate 1)
+- **Status**: `APPROVED` (autorizado pelo usu?rio em 2026-12-27; em implementa??o ? onda 1: matriz can?nica + calibra??o spec-traceability; Gate 1 registrado nesta sess?o)
 - **Data de Descoberta**: 2026-12-27
 - **Problema / Limita??o Atual**: o projeto j? tem m?ltiplos m?todos *DD vivos (TDD/Shift-Left; EDD scorecard ADR-005; Evidence-Driven ADR-059; BDD/ATDD IMP-0124; SDD formal IMP-0125 com checker `spec-traceability` em WARN; Contract-Driven MCP/hooks IMP-0126; PBT Hypothesis; MutationTestingEngine + nightly; Chaos herm?tico), mas a ado??o est? fragmentada e dependente de mem?ria: n?o existe taxonomia can?nica "quando usar qual m?todo" nem matriz por tier de risco (LOW/MEDIUM/HIGH) que diga o que ? obrigat?rio vs opcional. Pilotos recentes (IMP-0124/0125/0126) ainda n?o viraram padr?o operacional.
-- **Solu??o Proposta**: (1) publicar uma taxonomia/matriz *DD ? tier de risco (doc em `docs/` + refer?ncia no `corp-pipeline`/Gate 1) definindo gatilhos objetivos (ex.: BDD obrigat?rio para MEDIUM/HIGH; spec-traceability sobe de WARN?BLOCK ap?s N pilotos calibrados; contrato consumer/provider obrigat?rio para qualquer mudan?a de schema MCP/hook/DTO p?blico). (2) consolidar pilotos: tornar BDD o caminho default de MEDIUM/HIGH no `grill-me_v2`/Fase 2; calibrar o checker SDD com specs reais e promover a BLOCK s? com evid?ncia; estender o manifesto de contrato (IMP-0126) aos DTOs internos de fronteira entre dom?nios quando houver consumidor declarado. Sem c?digo novo ?rf?o ? s? wiring em skills/workflow/checker existente ou m?dulo declarado.
+- **Solu??o Proposta**: (1) publicar uma taxonomia/matriz *DD ? tier de risco (doc em `docs/standards/dd-taxonomy-matrix.md` + refer?ncia no `corp-pipeline`/Gate 1) definindo gatilhos objetivos (ex.: BDD obrigat?rio para MEDIUM/HIGH; spec-traceability sobe de WARN?BLOCK ap?s N pilotos calibrados; contrato consumer/provider obrigat?rio para qualquer mudan?a de schema MCP/hook/DTO p?blico). (2) consolidar pilotos: tornar BDD o caminho default de MEDIUM/HIGH no `grill-me_v2`/Fase 2; calibrar o checker SDD com specs reais e promover a BLOCK s? com evid?ncia; estender o manifesto de contrato (IMP-0126) aos DTOs internos de fronteira entre dom?nios quando houver consumidor declarado. Sem c?digo novo ?rf?o ? s? wiring em skills/workflow/checker existente ou m?dulo declarado.
 - **Benef?cios Esperados**: reduz duplica??o/teatro entre m?todos; transforma pilotos em pol?tica expl?cita e audit?vel; melhora onboarding ("qual *DD uso aqui?") e previsibilidade de Gate 1/2.
 - **Componentes Afetados**: `.agents/skills/corp-pipeline/SKILL.md`, `.agents/skills/grill-me_v2/`, `.agents/skills/plan_v2/`, `.agents/workflows/pipeline.md`, `src/corporate_engineer/quality/` (calibra??o spec-traceability / extens?o contrato), `docs/` (matriz), `tests/`.
 - **Complexidade**: M?dia (M) ? governan?a + calibra??o de checkers existentes.
@@ -1845,7 +1845,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0128: Threat/Abuse-Driven ? STRIDE do Gate 1 vira abuso-caso execut?vel
 - **Categoria**: `SECURITY` | `QUALITY` | `GOVERNANCE`
-- **Status**: `SAVED_NOT_APPROVED` (brainstorm 2026-12-27; registro autorizado pelo usu?rio; implementa??o exige nova aprova??o/Gate 1)
+- **Status**: `APPROVED` (autorizado pelo usu?rio em 2026-12-27; implementa??o ap?s IMP-0127; Gate 1 exigido)
 - **Data de Descoberta**: 2026-12-27
 - **Problema / Limita??o Atual**: o `plan_v2` j? exige modelagem STRIDE (Se??o 4) e o pipeline tem Red Team/Transcendence (Fases 1.5?1.7), mas as amea?as ficam como an?lise textual no plano ? n?o viram artefato execut?vel. N?o h? garantia mec?nica de que uma amea?a STRIDE identificada no Gate 1 foi coberta por teste de abuso/seguran?a no Gate 2; a verifica??o depende de revis?o humana.
 - **Solu??o Proposta**: estender o fluxo SDD/BDD para seguran?a: para cada amea?a STRIDE aceita no Gate 1 (MEDIUM/HIGH), gerar um abuse-case rastre?vel (cen?rio Given/When/Then ou teste `tests/security/`/contrato) que falha enquanto a mitiga??o n?o existe (RED) e passa com a mitiga??o (GREEN). Checker read-only (WARN inicial) em `audit --contracts` reportando amea?a STRIDE sem evid?ncia de teste/mitiga??o vinculada (reusa IDs/estrutura do spec-traceability IMP-0125). Fast-path LOW isento.
@@ -1859,7 +1859,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0129: DDD-lite ? Linguagem Ub?qua dos Dom?nios + Checker de Drift de Termos
 - **Categoria**: `ARCHITECTURE` | `QUALITY` | `DX`
-- **Status**: `SAVED_NOT_APPROVED` (brainstorm 2026-12-27; registro autorizado pelo usu?rio; implementa??o exige nova aprova??o/Gate 1)
+- **Status**: `APPROVED` (autorizado pelo usu?rio em 2026-12-27; implementa??o ap?s IMP-0127/0128; Gate 1 exigido)
 - **Data de Descoberta**: 2026-12-27
 - **Problema / Limita??o Atual**: os dom?nios de modelo j? foram separados (`models/` em 10 subdom?nios, IMP-0072/ADR-061) e o c?digo usa DTOs tipados, mas n?o existe gloss?rio de linguagem ub?qua expl?cito (termo de neg?cio ? nome can?nico no c?digo/DTO/m?dulo). Isso permite drift sem?ntico silencioso (mesmo conceito com nomes diferentes; nomes parecidos para conceitos diferentes), dificulta onboarding e enfraquece specs/ADRs.
 - **Solu??o Proposta**: DDD-lite (sem reestrutura??o de bounded contexts): (1) criar gloss?rio versionado (`docs/glossary-ubiquitous-language.md`) mapeando termos can?nicos ? m?dulos/DTOs/comandos; (2) checker read-only em `audit --contracts` (WARN) que detecta termos proibidos/sin?nimos conhecidos fora do can?nico em nomes p?blicos de DTO/comando/tool (lista pequena e curada, sem NLP). Sem renomea??es em massa na primeira onda.

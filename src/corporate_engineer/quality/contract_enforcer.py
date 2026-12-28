@@ -28,6 +28,7 @@ _ADR_FILE_RE = re.compile(r"^ADR-(\d+)-")
 _REGISTRY_ROW_RE = re.compile(r"\|\s*[^|]+\|\s*`([A-Za-z_]\w*)`\s*\(`([^`]+)`\)")
 _TICKET_RE = re.compile(r"(IMP-\d{4})")
 _REQ_ID_RE = re.compile(r"REQ-IMP-\d{4}-\d{2}")
+_THR_ID_RE = re.compile(r"THR-IMP-\d{4}-\d{2}")
 _ABS_PATH_RE = re.compile(r"(?:[A-Za-z]:\\[^\s`\"']+|/(?:Users|home)/[^\s`\"']+)")
 _SPEC_SECRET_RES: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),
@@ -46,7 +47,13 @@ _SCOPES: dict[str, tuple[str, ...]] = {
     "message": ("conventional-commit",),
     "push": ("branch-discipline", "pr-document"),
     "stop": ("state-sync",),
-    "docs": ("adr-integrity", "registry-truth", "agents-reachability", "spec-traceability"),
+    "docs": (
+        "adr-integrity",
+        "registry-truth",
+        "agents-reachability",
+        "spec-traceability",
+        "threat-traceability",
+    ),
     "all": (
         "branch-discipline",
         "conventional-commit",
@@ -56,6 +63,7 @@ _SCOPES: dict[str, tuple[str, ...]] = {
         "registry-truth",
         "agents-reachability",
         "spec-traceability",
+        "threat-traceability",
     ),
 }
 
@@ -121,14 +129,16 @@ def _iter_spec_files(specs_root: Path) -> list[Path]:
     return sorted(p for p in specs_root.rglob("*.md") if p.is_file())
 
 
-def _scan_spec_safety(spec_file: Path, text: str) -> list[ContractViolation]:
+def _scan_spec_safety(
+    spec_file: Path, text: str, *, contract_id: str = "spec-traceability"
+) -> list[ContractViolation]:
     violations: list[ContractViolation] = []
     rel = spec_file.as_posix()
     for pattern in _SPEC_SECRET_RES:
         if pattern.search(text):
             violations.append(
                 ContractViolation(
-                    contract_id="spec-traceability",
+                    contract_id=contract_id,
                     severity=ContractSeverity.BLOCK,
                     detail=f"Segredo detectado na spec: {rel}.",
                     remediation="Remova credenciais/segredos da spec versionada.",
@@ -139,7 +149,7 @@ def _scan_spec_safety(spec_file: Path, text: str) -> list[ContractViolation]:
     if abs_match:
         violations.append(
             ContractViolation(
-                contract_id="spec-traceability",
+                contract_id=contract_id,
                 severity=ContractSeverity.BLOCK,
                 detail=f"Caminho absoluto local na spec {rel}: {abs_match.group(0)}.",
                 remediation="Use caminhos relativos ao workspace na spec (calibrado IMP-0127).",
@@ -668,6 +678,77 @@ class ContractEnforcer:
                     severity=ContractSeverity.BLOCK,
                     detail=f"Teste cita requisito inexistente na spec: {req_id}.",
                     remediation="Defina o ID em docs/specs/IMP-XXXX/requirements.md ou remova a cita??o (calibrado IMP-0127).",
+                )
+            )
+        return violations
+
+    def _check_threat_traceability(
+        self, commit_message: str | None = None
+    ) -> list[ContractViolation]:
+        """Cross-check THR IDs in docs/specs/*/threats.md against test citations (IMP-0128).
+
+        WARN on orphan/citation-without-definition (pilot, calibratable); BLOCK on secrets.
+        No threats.md => no-op.
+        """
+        specs_root = self.workspace_root / "docs" / "specs"
+        if not specs_root.is_dir():
+            return []
+        threat_files = sorted(p for p in specs_root.glob("*/threats.md") if p.is_file())
+        if not threat_files:
+            return []
+
+        violations: list[ContractViolation] = []
+        defined: dict[str, str] = {}
+        for threat_file in threat_files:
+            text = threat_file.read_text(encoding="utf-8", errors="ignore")
+            violations.extend(
+                _scan_spec_safety(threat_file, text, contract_id="threat-traceability")
+            )
+            seen_in_file: set[str] = set()
+            for thr_id in _THR_ID_RE.findall(text):
+                rel = threat_file.relative_to(self.workspace_root).as_posix()
+                if thr_id in seen_in_file:
+                    violations.append(
+                        ContractViolation(
+                            contract_id="threat-traceability",
+                            severity=ContractSeverity.WARN,
+                            detail=f"ID de amea?a duplicado {thr_id} em {rel}.",
+                            remediation="Mantenha IDs THR-IMP-XXXX-NN ?nicos por spec.",
+                        )
+                    )
+                else:
+                    seen_in_file.add(thr_id)
+                    defined.setdefault(thr_id, rel)
+
+        tests_root = self.workspace_root / "tests"
+        cited: set[str] = set()
+        if tests_root.is_dir():
+            for test_file in sorted(tests_root.rglob("*.py")):
+                if not test_file.is_file():
+                    continue
+                try:
+                    text = test_file.read_text(encoding="utf-8", errors="ignore")
+                except OSError:
+                    continue
+                cited.update(_THR_ID_RE.findall(text))
+
+        for thr_id, rel in sorted(defined.items()):
+            if thr_id not in cited:
+                violations.append(
+                    ContractViolation(
+                        contract_id="threat-traceability",
+                        severity=ContractSeverity.WARN,
+                        detail=f"Amea?a STRIDE sem teste de abuso citado: {thr_id} ({rel}).",
+                        remediation="Cite o ID THR em um teste de abuso/seguran?a ou remova a amea?a.",
+                    )
+                )
+        for thr_id in sorted(cited - set(defined)):
+            violations.append(
+                ContractViolation(
+                    contract_id="threat-traceability",
+                    severity=ContractSeverity.WARN,
+                    detail=f"Teste cita amea?a inexistente na spec: {thr_id}.",
+                    remediation="Defina o ID em docs/specs/IMP-XXXX/threats.md ou remova a cita??o.",
                 )
             )
         return violations

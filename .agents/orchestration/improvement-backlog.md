@@ -1868,3 +1868,17 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Complexidade**: Baixa (S) ? documenta??o + checker l?xico simples.
 - **Riscos**: checker lexical gerar ru?do (mitigar: lista curada pequena, WARN only, sem bloqueio; expandir s? com evid?ncia); gloss?rio virar documento morto (mitigar: referenciado por ADR/plan_v2 e validado no checker); confundir com "big-bang DDD" (mitigar: escopo expl?cito = gloss?rio + checker, zero refactor de contexto).
 - **Crit?rios de Aceite**: gloss?rio publicado com termos dos 10 dom?nios e fronteiras MCP/CLI; checker WARN com lista curada e testes (falso positivo conhecido = 0 no baseline); nenhuma renomea??o breaking; pre-flight/wiring verdes.
+
+---
+
+### ?? IMP-0130: MDD-lite ? Scaffold deterministico a partir da spec SDD (sem codegen de logica)
+- **Categoria**: `DX` | `QUALITY` | `GOVERNANCE`
+- **Status**: `IMPLEMENTED` (Gate 1 aprovado 2026-12-28; scaffold deterministico entregue: modulo+DTOs+CLI+refiner+allowlist+6 testes verdes; PR pendente)
+- **Data de Descoberta**: 2026-12-27
+- **Problema / Limitacao Atual**: SDD formal esta calibrado (spec-traceability BLOCK, pilotos IMP-0124/0125/0126 verdes, matriz IMP-0127). Porem a passagem spec -> inicio de TDD ainda e manual: o dev/agent precisa criar arquivo de teste, citar REQ IDs, esbocar DTOs/interfaces e lembrar os 6 elos. Isso gasta tempo e permite esquecimento (REQ sem teste stub, elo faltante) justamente no ponto que o SDD ja tornou explicito.
+- **Solucao Proposta**: MDD-lite deterministico (sem LLM/codegen de logica de negocio): comando read-only `spec-scaffold --spec docs/specs/IMP-XXXX` (ou `audit --scaffold`) que le `requirements/design/tasks` e produz um relatorio/artefato de scaffold: (1) lista de REQ IDs e o stub de teste esperado (nome de arquivo + marcadores `REQ-IMP-XXXX-NN`), (2) checklist dos 6 elos derivado do design (DTO/export/CLI/refiner/wiring/reachability) com status presente/ausente, (3) avisos de design sem requisito e requisito sem item de task. Modo `--write` opcional cria APENAS stubs faltantes (nunca sobrescreve; falha se arquivo existe) e somente sob flag explicita. Sem geracao de logica, sem modificar src/ automaticamente.
+- **Beneficios Esperados**: reduz atrito spec->RED; torna o "primeiro passo" deterministico e auditavel; reaproveita spec-traceability/IDs ja existentes; diminui esquecimentos de wiring.
+- **Componentes Afetados**: `src/corporate_engineer/quality/` (ou modulo pequeno novo com 6 elos), `cli/commands/` (subcomando), `tests/`, `docs/specs/` (consumo read-only).
+- **Complexidade**: Baixa-Media (S-M).
+- **Riscos**: virar codegen magico/teatro (mitigar: output deterministico, sem logica de negocio, no-overwrite, modo read-only default); modulo orfao (mitigar: 6 elos completos ou OFFLINE_TOOL declarado - preferir wiring real via CLI+audit); confundir com MDD pesado (mitigar: escopo = scaffold/checklist, nao geracao de implementacao).
+- **Criterios de Aceite**: dado um spec dir real (IMP-0125/0128), o comando reporta REQ IDs + checklist 6 elos com resultado deterministico; `--write` cria stub faltante sem sobrescrever; pre-flight/wiring verdes; nenhum src/ gerado automaticamente.

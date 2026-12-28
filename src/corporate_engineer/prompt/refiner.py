@@ -161,6 +161,9 @@ class ContextAwarePromptRefiner:
                 "quality",
                 "audit",
                 "doctor",
+                "spec-scaffold",
+                "scaffold",
+                "spec scaffold",
                 "msvc",
                 "vcruntime",
                 "remediat",
@@ -182,6 +185,7 @@ class ContextAwarePromptRefiner:
                 "src/corporate_engineer/quality/doctor.py",
                 "src/corporate_engineer/quality/phase_contract.py",
                 "src/corporate_engineer/quality/structural_budget.py",
+                "src/corporate_engineer/quality/spec_scaffold.py",
             ],
         },
         "cli": {

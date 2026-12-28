@@ -16,6 +16,10 @@ from corporate_engineer.quality.phase_contract import (
 )
 from corporate_engineer.quality.reality_auditor import RealityAuditEngine
 from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
+from corporate_engineer.quality.spec_scaffold import (
+    scan_spec_scaffold,
+    write_scaffold_stub,
+)
 from corporate_engineer.quality.storage_cleaner import SafeStorageCleaner
 from corporate_engineer.quality.structural_budget import StructuralBudgetAuditor
 from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
@@ -48,4 +52,6 @@ __all__ = [
     "handle_post_tool_use",
     "install_git_hooks",
     "register_windows_dll_directories",
+    "scan_spec_scaffold",
+    "write_scaffold_stub",
 ]

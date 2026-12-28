@@ -29,7 +29,7 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-> **Onda Ativa**: nenhuma ? programa *DD (IMP-0127/0128/0129) conclu?do e mergeado (PRs #147 #148 #149 #150). Backlog sem itens abertos.
+> **Onda Ativa**: `IMP-0130` (MDD-lite spec-scaffold) IMPLEMENTED na branch `feat/imp-0130-spec-scaffold` (PR pendente). Ratchet threat-traceability BLOCK em PR separado (`chore/threat-traceability-ratchet-imp0128`).
 
 ### Onda Concluída ✅ — Programa de Sprints `IMP-0086`–`IMP-0105` (20 melhorias aprovadas em 2026-12-22):
 - **Sprint 1** (registro & sinal de sessão, [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125)): `IMP-0089` logs no `.gitignore`; `IMP-0093` `state.md` compacto; `IMP-0094` tabela do backlog aposentada; `IMP-0103` drift "merged" no resumo.
@@ -106,6 +106,7 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2026-12-28` | Corp-Pipeline Master Orchestrator (IMP-0130 MDD-lite scaffold) | IMP-0130 aprovado (Gate 1) e implementado: `spec-scaffold` CLI + `quality/spec_scaffold.py` + DTOs + refiner/allowlist; 6 testes verdes, ruff/mypy OK. Smoke em `docs/specs/IMP-0125`. PR pendente. |
 | `2026-12-27` | Corp-Pipeline Master Orchestrator (Turnover IMP-0127-0129 *DD) | Programa *DD conclu?do: IMP-0127 (matriz+calibra??o spec-traceability+contrato DTO, PRs #147/#148), IMP-0128 (threat-traceability STRIDE abuse-case, PR #149, `af262a1`), IMP-0129 (gloss?rio DDD-lite + glossary-drift, PR #150, `0b227cf`) mergeados com CI 5/5 verde; backlog sem itens abertos. |
 | `2026-12-27` | Corp-Pipeline Master Orchestrator (Brainstorm *DD) | Registradas 3 melhorias no backlog como `SAVED_NOT_APPROVED` (`IMP-0127` taxonomia *DD + matriz por tier de risco + consolidação dos pilotos BDD/SDD/contrato; `IMP-0128` Threat/Abuse-Driven derivando STRIDE do Gate 1 em abuse-cases executáveis; `IMP-0129` DDD-lite com glossário de linguagem ubíqua + checker WARN de drift de termos), aprovadas pelo usuário apenas para registro. Nenhum código alterado; implementação exige nova aprovação (Gate 1). |
 | `2026-12-27` | Corp-Pipeline Master Orchestrator (Turnover IMP-0126) | Contrato consumer MCP/hooks mergeado ([PR #144](https://github.com/jonatanciamarro/corporate-engineer/pull/144), squash `8c7a198`); CI 5/5 verde; `IMP-0126` promovido a `VERIFIED`; turnover via [PR-CORP-111](docs/pull_requests/PR-CORP-111.md). Evidência: grill-me_v2 (5 níveis) + plan_v2 + Gates 1/2 CONFIRM, RED fail-closed manifesto ausente 3 failed, GREEN 3 passed (re-verificado localmente pós-merge), ruff/mypy/secrets 0, `audit --wiring --strict` PASS; ADR-070. Trio `*DD` concluído; backlog sem itens abertos. |

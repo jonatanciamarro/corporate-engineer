@@ -1,0 +1,10 @@
+# Flaky quarantine registry (IMP-0135).
+# Each entry tracks a known flaky test with owner and expiry.
+# Expired or ownerless entries are reported by `audit --contracts`.
+#
+# Example:
+# [[quarantine]]
+# test = "tests/test_example.py::test_flaky"
+# reason = "intermittent timeout on CI"
+# owner = "IMP-XXXX"
+# expires = "2026-12-31"

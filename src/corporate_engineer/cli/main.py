@@ -33,6 +33,7 @@ from corporate_engineer.cli.commands.rag import (
     handle_eval,
     handle_index,
 )
+from corporate_engineer.cli.commands.spec_scaffold import handle_spec_scaffold
 from corporate_engineer.cli.commands.sysinit import handle_sysinit
 from corporate_engineer.cli.commands.system_one import (
     handle_benchmark,
@@ -69,6 +70,7 @@ _DISPATCH_MAP = {
     "eval-holdout": handle_eval_holdout,
     "eval-drift": handle_eval_drift,
     "sysinit": handle_sysinit,
+    "spec-scaffold": handle_spec_scaffold,
 }
 
 

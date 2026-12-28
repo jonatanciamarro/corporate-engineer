@@ -325,3 +325,40 @@ class RealityAuditReport(_FrozenDTO):
     cosmetic_capabilities: list[str] = Field(default_factory=list)
     duration_ms: float = 0.0
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
+class SpecScaffoldRequirement(_FrozenDTO):
+    """One requirement extracted from a spec and its scaffold status."""
+
+    req_id: str
+    has_test_citation: bool
+    citing_tests: tuple[str, ...] = ()
+    task_covered: bool = False
+
+
+class SpecScaffoldEloStatus(_FrozenDTO):
+    """Presence status for one of the 6 mandatory wiring elos."""
+
+    elo: str
+    present: bool
+    evidence: str = ""
+
+
+class SpecScaffoldReport(_FrozenDTO):
+    """Deterministic scaffold report generated from an SDD spec (IMP-0130)."""
+
+    spec_dir: str
+    imp_id: str = ""
+    requirements: tuple[SpecScaffoldRequirement, ...] = ()
+    elo_checklist: tuple[SpecScaffoldEloStatus, ...] = ()
+    warnings: tuple[str, ...] = ()
+    suggested_test_stub: str = ""
+    stub_path: str = ""
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def passed(self) -> bool:
+        """True when every requirement is cited and all reported elos are present."""
+        return all(r.has_test_citation for r in self.requirements) and all(
+            e.present for e in self.elo_checklist
+        )

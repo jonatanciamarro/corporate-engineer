@@ -1873,7 +1873,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0130: MDD-lite ? Scaffold deterministico a partir da spec SDD (sem codegen de logica)
 - **Categoria**: `DX` | `QUALITY` | `GOVERNANCE`
-- **Status**: `SAVED_NOT_APPROVED` (brainstorm retomado 2026-12-27 apos calibracao SDD; registro autorizado pelo usuario; implementacao exige Gate 1)
+- **Status**: `IMPLEMENTED` (Gate 1 aprovado 2026-12-28; scaffold deterministico entregue: modulo+DTOs+CLI+refiner+allowlist+6 testes verdes; PR pendente)
 - **Data de Descoberta**: 2026-12-27
 - **Problema / Limitacao Atual**: SDD formal esta calibrado (spec-traceability BLOCK, pilotos IMP-0124/0125/0126 verdes, matriz IMP-0127). Porem a passagem spec -> inicio de TDD ainda e manual: o dev/agent precisa criar arquivo de teste, citar REQ IDs, esbocar DTOs/interfaces e lembrar os 6 elos. Isso gasta tempo e permite esquecimento (REQ sem teste stub, elo faltante) justamente no ponto que o SDD ja tornou explicito.
 - **Solucao Proposta**: MDD-lite deterministico (sem LLM/codegen de logica de negocio): comando read-only `spec-scaffold --spec docs/specs/IMP-XXXX` (ou `audit --scaffold`) que le `requirements/design/tasks` e produz um relatorio/artefato de scaffold: (1) lista de REQ IDs e o stub de teste esperado (nome de arquivo + marcadores `REQ-IMP-XXXX-NN`), (2) checklist dos 6 elos derivado do design (DTO/export/CLI/refiner/wiring/reachability) com status presente/ausente, (3) avisos de design sem requisito e requisito sem item de task. Modo `--write` opcional cria APENAS stubs faltantes (nunca sobrescreve; falha se arquivo existe) e somente sob flag explicita. Sem geracao de logica, sem modificar src/ automaticamente.

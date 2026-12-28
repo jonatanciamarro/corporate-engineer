@@ -235,3 +235,103 @@ def check_glossary_drift(workspace_root: Path) -> list[ContractViolation]:
                         )
                     )
     return violations
+
+
+_ENCODING_TARGET_FILES: tuple[str, ...] = (
+    "state.md",
+    ".agents/orchestration/improvement-backlog.md",
+)
+
+_ENCODING_TARGET_DIRS: tuple[str, ...] = (
+    "docs/standards",
+    "docs/specs",
+    "docs/adr",
+)
+
+_MOJIBAKE_MARKERS: tuple[str, ...] = (
+    "\u00c3\u00a7",  # ??
+    "\u00c3\u00a3",  # ??
+    "\u00c3\u00a1",  # ??
+    "\u00c3\u00a9",  # ??
+    "\u00c3\u00ad",  # ??
+    "\u00c3\u00b3",  # ??
+    "\u00c3\u00ba",  # ??
+    "\u00c3\u201a",  # ??
+    "\u00c2\u00bb",  # ??
+    "\u00c2\u00ab",  # ??
+    "\u00e2\u20ac\u2122",  # ???
+    "\u00e2\u20ac\u0153",  # ???
+    "\u00e2\u20ac\u201d",  # ??? (close quote mojibake)
+    "\u00e2\u20ac\u201c",  # ??? open
+    "\u00e2\u20ac\u2018",  # ???
+    "\u00e2\u20ac\u00a2",  # ???
+    "\u00e2\u20ac\u201d",  # ???
+    "\u00e2\u20ac\u201c",  # ???
+)
+
+
+def _iter_encoding_targets(workspace_root: Path) -> list[Path]:
+    files: list[Path] = []
+    for rel in _ENCODING_TARGET_FILES:
+        path = workspace_root / rel
+        if path.is_file():
+            files.append(path)
+    for rel_dir in _ENCODING_TARGET_DIRS:
+        base = workspace_root / rel_dir
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*")):
+            if path.is_file() and path.suffix.lower() in {".md", ".txt", ".json", ".yaml", ".yml"}:
+                files.append(path)
+    # unique, stable
+    seen: set[Path] = set()
+    out: list[Path] = []
+    for path in files:
+        rp = path.resolve()
+        if rp in seen:
+            continue
+        seen.add(rp)
+        out.append(path)
+    return out
+
+
+def check_encoding_hygiene(workspace_root: Path) -> list[ContractViolation]:
+    """WARN on UTF-8/BOM/mojibake corruption in canonical docs (IMP-0132)."""
+    violations: list[ContractViolation] = []
+    for path in _iter_encoding_targets(workspace_root):
+        try:
+            raw = path.read_bytes()
+        except OSError:
+            continue
+        rel = path.resolve().relative_to(workspace_root.resolve()).as_posix()
+        if raw.startswith(b"\xef\xbb\xbf"):
+            violations.append(
+                ContractViolation(
+                    contract_id="encoding-hygiene",
+                    severity=ContractSeverity.WARN,
+                    detail=f"BOM UTF-8 indevido em arquivo canonico: {rel}.",
+                    remediation="Remova o BOM e salve o arquivo como UTF-8 sem BOM.",
+                )
+            )
+        text = raw.decode("utf-8", errors="replace")
+        if "\ufffd" in text:
+            violations.append(
+                ContractViolation(
+                    contract_id="encoding-hygiene",
+                    severity=ContractSeverity.WARN,
+                    detail=f"Caractere de substituicao (U+FFFD/mojibake) em: {rel}.",
+                    remediation="Regrave o arquivo em UTF-8 limpo; revise o trecho corrompido.",
+                )
+            )
+        found_markers = [m for m in _MOJIBAKE_MARKERS if m in text]
+        if found_markers:
+            sample = ", ".join(found_markers[:4])
+            violations.append(
+                ContractViolation(
+                    contract_id="encoding-hygiene",
+                    severity=ContractSeverity.WARN,
+                    detail=f"Padrao de mojibake detectado em {rel} (marcadores: {sample}).",
+                    remediation="Normalize o arquivo para UTF-8 correto; evite copiar texto com encoding quebrado.",
+                )
+            )
+    return violations

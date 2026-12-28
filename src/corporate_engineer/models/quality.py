@@ -326,6 +326,7 @@ class RealityAuditReport(_FrozenDTO):
     duration_ms: float = 0.0
     timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
+
 class SpecScaffoldRequirement(_FrozenDTO):
     """One requirement extracted from a spec and its scaffold status."""
 
@@ -361,4 +362,3 @@ class SpecScaffoldReport(_FrozenDTO):
         return all(r.has_test_citation for r in self.requirements) and all(
             e.present for e in self.elo_checklist
         )
-

@@ -1845,7 +1845,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0128: Threat/Abuse-Driven ? STRIDE do Gate 1 vira abuso-caso execut?vel
 - **Categoria**: `SECURITY` | `QUALITY` | `GOVERNANCE`
-- **Status**: `VERIFIED` (mergeado [PR #149](https://github.com/jonatanciamarro/corporate-engineer/pull/149), `af262a1`; threat-traceability wired em docs/all; piloto THR-IMP-0128-01/02 com abuse-cases RED?GREEN; baseline 18?19; CI 5/5 verde).
+- **Status**: `VERIFIED` (mergeado [PR #149](https://github.com/jonatanciamarro/corporate-engineer/pull/149), `af262a1`; threat-traceability wired em docs/all; piloto THR-IMP-0128-01/02 com abuse-cases RED?GREEN; baseline 18?19; CI 5/5 verde; turnover PR #151).
 - **Data de Descoberta**: 2026-12-27
 - **Problema / Limita??o Atual**: o `plan_v2` j? exige modelagem STRIDE (Se??o 4) e o pipeline tem Red Team/Transcendence (Fases 1.5?1.7), mas as amea?as ficam como an?lise textual no plano ? n?o viram artefato execut?vel. N?o h? garantia mec?nica de que uma amea?a STRIDE identificada no Gate 1 foi coberta por teste de abuso/seguran?a no Gate 2; a verifica??o depende de revis?o humana.
 - **Solu??o Proposta**: estender o fluxo SDD/BDD para seguran?a: para cada amea?a STRIDE aceita no Gate 1 (MEDIUM/HIGH), gerar um abuse-case rastre?vel (cen?rio Given/When/Then ou teste `tests/security/`/contrato) que falha enquanto a mitiga??o n?o existe (RED) e passa com a mitiga??o (GREEN). Checker read-only (WARN inicial) em `audit --contracts` reportando amea?a STRIDE sem evid?ncia de teste/mitiga??o vinculada (reusa IDs/estrutura do spec-traceability IMP-0125). Fast-path LOW isento.
@@ -1859,7 +1859,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0129: DDD-lite ? Linguagem Ub?qua dos Dom?nios + Checker de Drift de Termos
 - **Categoria**: `ARCHITECTURE` | `QUALITY` | `DX`
-- **Status**: `IN_PROGRESS` (autorizado 2026-12-27; iniciado ap?s IMP-0128 VERIFIED; gloss?rio + checker WARN de drift de termos)
+- **Status**: `VERIFIED` (mergeado [PR #150](https://github.com/jonatanciamarro/corporate-engineer/pull/150), `0b227cf`; gloss?rio ub?quo 10 dom?nios + `glossary-drift` WARN (lista curada, 0 falsos positivos) wired em docs/all; extra??o `traceability_contracts.py` para budget estrutural; 30 passed; CI 5/5 verde; turnover PR #151).
 - **Data de Descoberta**: 2026-12-27
 - **Problema / Limita??o Atual**: os dom?nios de modelo j? foram separados (`models/` em 10 subdom?nios, IMP-0072/ADR-061) e o c?digo usa DTOs tipados, mas n?o existe gloss?rio de linguagem ub?qua expl?cito (termo de neg?cio ? nome can?nico no c?digo/DTO/m?dulo). Isso permite drift sem?ntico silencioso (mesmo conceito com nomes diferentes; nomes parecidos para conceitos diferentes), dificulta onboarding e enfraquece specs/ADRs.
 - **Solu??o Proposta**: DDD-lite (sem reestrutura??o de bounded contexts): (1) criar gloss?rio versionado (`docs/glossary-ubiquitous-language.md`) mapeando termos can?nicos ? m?dulos/DTOs/comandos; (2) checker read-only em `audit --contracts` (WARN) que detecta termos proibidos/sin?nimos conhecidos fora do can?nico em nomes p?blicos de DTO/comando/tool (lista pequena e curada, sem NLP). Sem renomea??es em massa na primeira onda.

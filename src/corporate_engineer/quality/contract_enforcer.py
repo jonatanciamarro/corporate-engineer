@@ -23,6 +23,7 @@ from corporate_engineer.quality.traceability_contracts import (
     check_encoding_hygiene,
     check_flaky_quarantine,
     check_glossary_drift,
+    check_pr_evidence,
     check_spec_traceability,
     check_threat_traceability,
 )
@@ -63,6 +64,7 @@ _SCOPES: dict[str, tuple[str, ...]] = {
         "glossary-drift",
         "encoding-hygiene",
         "flaky-quarantine",
+        "pr-evidence",
     ),
     "all": (
         "branch-discipline",
@@ -76,6 +78,7 @@ _SCOPES: dict[str, tuple[str, ...]] = {
         "threat-traceability",
         "encoding-hygiene",
         "flaky-quarantine",
+        "pr-evidence",
     ),
 }
 
@@ -652,6 +655,10 @@ class ContractEnforcer:
     def _check_flaky_quarantine(self, commit_message: str | None = None) -> list[ContractViolation]:
         """IMP-0135: flaky quarantine policy (owner/expiry)."""
         return check_flaky_quarantine(self.workspace_root)
+
+    def _check_pr_evidence(self, commit_message: str | None = None) -> list[ContractViolation]:
+        """IMP-0133: PR DoD evidence contract (WARN)."""
+        return check_pr_evidence(self.workspace_root)
 
     def _check_agents_reachability(
         self, commit_message: str | None = None

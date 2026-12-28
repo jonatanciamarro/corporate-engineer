@@ -29,6 +29,7 @@ from corporate_engineer.quality.traceability_contracts import (
     check_encoding_hygiene,
     check_flaky_quarantine,
     check_glossary_drift,
+    check_pr_evidence,
     check_spec_traceability,
     check_threat_traceability,
 )
@@ -50,6 +51,7 @@ __all__ = [
     "check_encoding_hygiene",
     "check_flaky_quarantine",
     "check_glossary_drift",
+    "check_pr_evidence",
     "check_spec_traceability",
     "check_threat_traceability",
     "evaluate_tool_security",

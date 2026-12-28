@@ -337,6 +337,56 @@ def check_encoding_hygiene(workspace_root: Path) -> list[ContractViolation]:
     return violations
 
 
+def check_pr_evidence(workspace_root: Path) -> list[ContractViolation]:
+    """WARN when PR docs miss basic delivery evidence (IMP-0133)."""
+    pr_dir = workspace_root / "docs" / "pull_requests"
+    if not pr_dir.is_dir():
+        return []
+    violations: list[ContractViolation] = []
+    for pr_file in sorted(pr_dir.glob("PR-*.md")):
+        try:
+            text = pr_file.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        low = text.lower()
+        if "turnover" in low or "somente document" in low or "somente docs/registro" in low:
+            continue
+        missing: list[str] = []
+        has_risk = any(k in low for k in ("risco", "risk", "tier"))
+        has_tests = any(
+            k in low
+            for k in (
+                "red/green",
+                "red",
+                "green",
+                "pytest",
+                "evidencias de teste",
+                "evid\xeancias de teste",
+                "teste",
+            )
+        )
+        has_gates = any(
+            k in low for k in ("pre-flight", "preflight", "ruff", "mypy", "gate", "secret scan")
+        )
+        if not has_risk:
+            missing.append("classificacao de risco/tier")
+        if not has_tests:
+            missing.append("evidencia de testes (RED/GREEN)")
+        if not has_gates:
+            missing.append("resultado de gates/pre-flight")
+        if missing:
+            rel = pr_file.relative_to(workspace_root).as_posix()
+            violations.append(
+                ContractViolation(
+                    contract_id="pr-evidence",
+                    severity=ContractSeverity.WARN,
+                    detail=f"PR doc sem evidencia completa ({rel}): faltando {', '.join(missing)}.",
+                    remediation="Preencha risco/tier, RED-GREEN e gates no PR doc (ou marque turnover explicitamente).",
+                )
+            )
+    return violations
+
+
 def check_flaky_quarantine(workspace_root: Path) -> list[ContractViolation]:  # noqa: C901, PLR0912
     """WARN on expired/invalid flaky quarantine entries (IMP-0135)."""
     import tomllib

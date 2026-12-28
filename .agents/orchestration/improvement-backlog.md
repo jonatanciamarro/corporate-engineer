@@ -1901,7 +1901,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0133: Gate de evidencia no PR (DoD mecanico)
 - **Categoria**: `GOVERNANCE` | `QUALITY` | `DX`
-- **Status**: `APPROVED` (aprovado pelo usuario em 2026-12-28; implementar apos priorizacao)
+- **Status**: `IMPLEMENTED` (aprovado 2026-12-28; checker pr-evidence WARN + wiring docs/all + testes verdes; PR pendente)
 - **Data de Descoberta**: 2026-12-28
 - **Problema / Limitacao Atual**: o pipeline exige RED/GREEN, tier de risco e gates no PR, mas a verificacao e manual e sujeita a esquecimento.
 - **Solucao Proposta**: contrato `pr-evidence` (WARN inicial) que valida corpo de `docs/pull_requests/PR-*.md` (ou template) quanto a presenca de `Closes #IMP-XXXX` (quando aplicavel), secao RED/GREEN, tier de risco e resultado de gates. Integrar ao `audit --contracts`.

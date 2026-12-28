@@ -17,7 +17,7 @@
 | **Mutation** | força do teste | `MutationTestingEngine`, `mutation-nightly.yml` (`IMP-0099/0110`) | testes realmente detectam defeitos |
 | **Chaos** | resiliência | testes chaos (ex.: launcher hermético `IMP-0085`) | falha controlada não corrompe invariantes |
 
-Ausentes/deferidos: **Threat/Abuse-Driven** (proposto `IMP-0128`, deriva STRIDE); **DDD-lite** (proposto `IMP-0129`); **MDD/codegen** adiado até SDD calibrado (`IMP-0125`).
+Ausentes/deferidos: **MDD/codegen** (brainstorm registrado `IMP-0130`, `SAVED_NOT_APPROVED`; aguarda Gate 1; SDD j? calibrado). Threat/Abuse-Driven (`IMP-0128`) e DDD-lite (`IMP-0129`) j? vivos/VERIFIED.
 
 ## 2. Matriz de adoção por tier de risco
 
@@ -40,6 +40,7 @@ Ausentes/deferidos: **Threat/Abuse-Driven** (proposto `IMP-0128`, deriva STRIDE)
 - `spec-traceability` (`audit --contracts`): **BLOCK** para órfão (REQ sem teste), citação inexistente, ID duplicado e caminho absoluto local; **BLOCK** para segredo em spec. Calibrado em 2026-12-27 (IMP-0127) após pilotos IMP-0124/IMP-0125 verdes e 0 violações no baseline real (critério original: "WARN até 1 ciclo verde"). `docs/specs` ausente = no-op.
 - BDD: piloto IMP-0124 verde; passa a ser default operacional MEDIUM/HIGH (já refletido no `corp-pipeline` skill Fases 1.2/2).
 - Contrato MCP/hooks: manifesto IMP-0126 verde; fronteira interna DTO estendida na onda 2 (IMP-0127): `internal_dtos` no manifesto (`ContractAuditReport`, `ContractViolation`) com teste RED?GREEN.
+- `threat-traceability` (`audit --contracts`): **BLOCK** para ?rf?o (THR sem teste), cita??o inexistente, ID duplicado; **BLOCK** para segredo/caminho absoluto em threats.md (herda `scan_spec_safety`). Calibrado em 2026-12-27 (ratchet p?s-ciclo verde IMP-0128, mesmo crit?rio do spec-traceability). `docs/specs/*/threats.md` ausente = no-op.
 
 ## 4. Como usar (atalho)
 

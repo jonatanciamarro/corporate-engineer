@@ -20,6 +20,7 @@ from corporate_engineer.models import (
     ContractViolation,
 )
 from corporate_engineer.quality.traceability_contracts import (
+    check_flaky_quarantine,
     check_glossary_drift,
     check_spec_traceability,
     check_threat_traceability,
@@ -59,6 +60,7 @@ _SCOPES: dict[str, tuple[str, ...]] = {
         "spec-traceability",
         "threat-traceability",
         "glossary-drift",
+        "flaky-quarantine",
     ),
     "all": (
         "branch-discipline",
@@ -70,6 +72,7 @@ _SCOPES: dict[str, tuple[str, ...]] = {
         "agents-reachability",
         "spec-traceability",
         "threat-traceability",
+        "flaky-quarantine",
     ),
 }
 
@@ -638,6 +641,10 @@ class ContractEnforcer:
     def _check_glossary_drift(self, commit_message: str | None = None) -> list[ContractViolation]:
         """DDD-lite: gloss?rio ub?quo + dom?nios can?nicos + aliases proibidos (IMP-0129)."""
         return check_glossary_drift(self.workspace_root)
+
+    def _check_flaky_quarantine(self, commit_message: str | None = None) -> list[ContractViolation]:
+        """IMP-0135: flaky quarantine policy (owner/expiry)."""
+        return check_flaky_quarantine(self.workspace_root)
 
     def _check_agents_reachability(
         self, commit_message: str | None = None

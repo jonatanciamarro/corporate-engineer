@@ -135,9 +135,9 @@ def check_threat_traceability(workspace_root: Path) -> list[ContractViolation]: 
                 violations.append(
                     ContractViolation(
                         contract_id="threat-traceability",
-                        severity=ContractSeverity.WARN,
+                        severity=ContractSeverity.BLOCK,
                         detail=f"ID de amea?a duplicado {thr_id} em {rel}.",
-                        remediation="Mantenha IDs THR-IMP-XXXX-NN ?nicos por spec.",
+                        remediation="Mantenha IDs THR-IMP-XXXX-NN ?nicos por spec (calibrado ratchet 2026-12-27).",
                     )
                 )
             else:
@@ -159,18 +159,18 @@ def check_threat_traceability(workspace_root: Path) -> list[ContractViolation]: 
             violations.append(
                 ContractViolation(
                     contract_id="threat-traceability",
-                    severity=ContractSeverity.WARN,
+                    severity=ContractSeverity.BLOCK,
                     detail=f"Amea?a STRIDE sem teste de abuso citado: {thr_id} ({rel}).",
-                    remediation="Cite o ID THR em um teste de abuso/seguran?a ou remova a amea?a.",
+                    remediation="Cite o ID THR em um teste de abuso/seguran?a ou remova a amea?a (calibrado ratchet 2026-12-27).",
                 )
             )
     for thr_id in sorted(cited - set(defined)):
         violations.append(
             ContractViolation(
                 contract_id="threat-traceability",
-                severity=ContractSeverity.WARN,
+                severity=ContractSeverity.BLOCK,
                 detail=f"Teste cita amea?a inexistente na spec: {thr_id}.",
-                remediation="Defina o ID em docs/specs/IMP-XXXX/threats.md ou remova a cita??o.",
+                remediation="Defina o ID em docs/specs/IMP-XXXX/threats.md ou remova a cita??o (calibrado ratchet 2026-12-27).",
             )
         )
     return violations

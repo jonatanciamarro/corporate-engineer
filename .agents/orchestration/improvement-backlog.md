@@ -1871,6 +1871,76 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ---
 
+### ?? IMP-0131: Diff-coverage gate (cobertura nas linhas alteradas)
+- **Categoria**: `QUALITY` | `CI`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2026-12-28; implementar apos priorizacao)
+- **Data de Descoberta**: 2026-12-28
+- **Problema / Limitacao Atual**: o piso global de cobertura e 87% (`IMP-0108`), mas codigo novo pode entrar com baixa cobertura desde que a media global nao caia.
+- **Solucao Proposta**: gate em CI/pre-flight que mede cobertura apenas nas linhas alteradas (diff-cover sobre `coverage.xml` ja gerado por `IMP-0104`), com piso configuravel para linhas novas em `src/` (WARN inicial, BLOCK apos calibracao). Fast-path LOW apenas avisa.
+- **Beneficios Esperados**: impede regressao de cobertura em codigo novo sem punir legado.
+- **Componentes Afetados**: `pyproject.toml`/deps dev (avaliar), `.github/workflows/ci.yml`, `quality/` ou script de contrato, testes.
+- **Complexidade**: Baixa-Media (S-M).
+- **Riscos**: ruido em arquivos gerados/formatacao; mitigar escopo apenas `src/` e baseline calibrado.
+- **Criterios de Aceite**: PR com linha nova em `src/` sem teste falha no gate de diff-coverage; alteracao apenas em docs nao falha; evidencia em CI.
+
+---
+
+### ?? IMP-0132: Contrato de higiene UTF-8/encoding para docs canonicos
+- **Categoria**: `QUALITY` | `GOVERNANCE` | `DX`
+- **Status**: `IMPLEMENTED` (aprovado pelo usuario em 2026-12-28; checker encoding-hygiene + wiring + testes verdes; PR pendente)
+- **Data de Descoberta**: 2026-12-28
+- **Problema / Limitacao Atual**: arquivos canonicos (`improvement-backlog.md`, `docs/standards/dd-taxonomy-matrix.md`) ja apresentam mojibake/bytes quebrados observados na pratica, o que corrompe leitura, diffs e rastreabilidade de IDs.
+- **Solucao Proposta**: checker deterministico em `audit --contracts` (WARN inicial, promovivel) que varre arquivos canonicos (`state.md`, `.agents/orchestration/improvement-backlog.md`, `docs/standards/`, `docs/specs/`, `docs/adr/`) e reporta U+FFFD, BOM indevido e padroes comuns de mojibake; sem autofix automatico (apenas relatorio). Opcional script de normalizacao explicito.
+- **Beneficios Esperados**: previne corrupcao silenciosa de governanca/specs; melhora diffs e confiabilidade de checkers textuais.
+- **Componentes Afetados**: `src/corporate_engineer/quality/traceability_contracts.py` ou modulo dedicado, `contract_enforcer.py`, testes, docs canonicos afetados.
+- **Complexidade**: Baixa (S).
+- **Riscos**: falso positivo em texto legitimo; mitigar lista curada de padroes e modo WARN inicial com baseline.
+- **Criterios de Aceite**: arquivo com U+FFFD/BOM/padrao mojibake e reportado; arquivo limpo passa; checker wired em `audit --contracts`/`docs` scope; testes RED->GREEN.
+
+---
+
+### ?? IMP-0133: Gate de evidencia no PR (DoD mecanico)
+- **Categoria**: `GOVERNANCE` | `QUALITY` | `DX`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2026-12-28; implementar apos priorizacao)
+- **Data de Descoberta**: 2026-12-28
+- **Problema / Limitacao Atual**: o pipeline exige RED/GREEN, tier de risco e gates no PR, mas a verificacao e manual e sujeita a esquecimento.
+- **Solucao Proposta**: contrato `pr-evidence` (WARN inicial) que valida corpo de `docs/pull_requests/PR-*.md` (ou template) quanto a presenca de `Closes #IMP-XXXX` (quando aplicavel), secao RED/GREEN, tier de risco e resultado de gates. Integrar ao `audit --contracts`.
+- **Beneficios Esperados**: DoD verificavel e consistente; reduz PR incompleto.
+- **Componentes Afetados**: `contract_enforcer.py`, templates/docs PR, testes.
+- **Complexidade**: Baixa-Media (S-M).
+- **Riscos**: bloquear PRs de chore/turnover; mitigar escopo por tipo e modo WARN inicial.
+- **Criterios de Aceite**: PR doc sem evidencia falha no checker; doc completo passa; sem falsos positivos nos PRs de turnover existentes.
+
+---
+
+### ?? IMP-0134: Pre-push fast opcional por blast radius (mantendo CI strict)
+- **Categoria**: `DX` | `CI` | `RELIABILITY`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2026-12-28; implementar apos priorizacao)
+- **Data de Descoberta**: 2026-12-28
+- **Problema / Limitacao Atual**: pre-push roda strict smoke completo e e lento em maquinas com pouca RAM (ja mitigado por `IMP-0113/0087`), reduzindo fluidez local.
+- **Solucao Proposta**: modo opcional `CORP_PREPUSH_MODE=fast` que roda `test-surgical` (blast radius do diff) + contratos/wiring/secret scan; default permanece strict. CI continua strict completo como gate obrigatorio.
+- **Beneficios Esperados**: feedback local mais rapido sem enfraquecer o gate real.
+- **Componentes Afetados**: `scripts/git-hooks/pre-push`, `cli`/`quality/surgical_runner.py`, docs/runbook.
+- **Complexidade**: Media (M).
+- **Riscos**: falso negativo local; mitigar mantendo CI strict obrigat?rio e default strict.
+- **Criterios de Aceite**: modo fast seleciona testes por diff; modo default inalterado; CI permanece strict; documentado no RUNBOOK.
+
+---
+
+### ?? IMP-0135: Politica de quarentena de testes flaky com prazo
+- **Categoria**: `QUALITY` | `RELIABILITY` | `CI`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2026-12-28; implementar apos priorizacao)
+- **Data de Descoberta**: 2026-12-28
+- **Problema / Limitacao Atual**: `flaky-nightly` (`IMP-0119`) detecta flakiness, mas nao ha politica mecanica de quarentena/rastreio com dono e prazo.
+- **Solucao Proposta**: arquivo versionado `tests/flaky_quarantine.toml` (teste, motivo, issue/IMP, data limite) + contrato WARN que acusa quarentena expirada/sem dono; nightly apenas reporta evidencias.
+- **Beneficios Esperados**: flake vira divida rastreada com prazo, nao ruido normalizado.
+- **Componentes Afetados**: `tests/`, `quality/contract_enforcer.py` (ou checker dedicado), workflow nightly, testes.
+- **Complexidade**: Baixa (S).
+- **Riscos**: quarentena virar esconderijo; mitigar prazo obrigatorio e visibilidade no report.
+- **Criterios de Aceite**: entrada expirada/sem dono e reportada; entrada valida passa; checker wired em docs/contracts scope.
+
+---
+
 ### ?? IMP-0130: MDD-lite ? Scaffold deterministico a partir da spec SDD (sem codegen de logica)
 - **Categoria**: `DX` | `QUALITY` | `GOVERNANCE`
 - **Status**: `IMPLEMENTED` (Gate 1 aprovado 2026-12-28; scaffold deterministico entregue: modulo+DTOs+CLI+refiner+allowlist+6 testes verdes; PR pendente)
@@ -1882,3 +1952,4 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Complexidade**: Baixa-Media (S-M).
 - **Riscos**: virar codegen magico/teatro (mitigar: output deterministico, sem logica de negocio, no-overwrite, modo read-only default); modulo orfao (mitigar: 6 elos completos ou OFFLINE_TOOL declarado - preferir wiring real via CLI+audit); confundir com MDD pesado (mitigar: escopo = scaffold/checklist, nao geracao de implementacao).
 - **Criterios de Aceite**: dado um spec dir real (IMP-0125/0128), o comando reporta REQ IDs + checklist 6 elos com resultado deterministico; `--write` cria stub faltante sem sobrescrever; pre-flight/wiring verdes; nenhum src/ gerado automaticamente.
+

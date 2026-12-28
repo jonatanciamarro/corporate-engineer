@@ -26,6 +26,7 @@ from corporate_engineer.quality.surgical_runner import SurgicalTestRunner
 from corporate_engineer.quality.tool_auto_healer import handle_post_tool_use
 from corporate_engineer.quality.tool_security_guard import evaluate_tool_security
 from corporate_engineer.quality.traceability_contracts import (
+    check_encoding_hygiene,
     check_flaky_quarantine,
     check_glossary_drift,
     check_spec_traceability,
@@ -46,6 +47,7 @@ __all__ = [
     "SafeStorageCleaner",
     "StructuralBudgetAuditor",
     "SurgicalTestRunner",
+    "check_encoding_hygiene",
     "check_flaky_quarantine",
     "check_glossary_drift",
     "check_spec_traceability",

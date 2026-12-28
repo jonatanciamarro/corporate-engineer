@@ -49,3 +49,17 @@ def test_mutation_nightly_workflow_is_scheduled_and_capped() -> None:
     assert "workflow_dispatch:" in text
     assert "--mutation" in text
     assert "--max-mutants" in text
+
+
+def test_ci_diff_coverage_gate_enforces_changed_src_lines() -> None:
+    """IMP-0131: diff-coverage gate blocks uncovered changed src lines."""
+    text = CI_YML.read_text(encoding="utf-8")
+    assert "diff-cover coverage.xml" in text
+    assert "--compare-branch=origin/main" in text
+    assert "--fail-under=80" in text
+    assert "--include \"src/*\"" in text
+    assert "coverage xml" in text
+
+    config = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
+    dev = config.get("project", {}).get("optional-dependencies", {}).get("dev", [])
+    assert any("diff-cover" in dep for dep in dev)

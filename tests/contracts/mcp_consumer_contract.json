@@ -5,7 +5,8 @@
     "hooks_count": 5,
     "mutating_tools_gated": [
       "fix_auto"
-    ]
+    ],
+    "internal_dtos_count": 2
   },
   "tools": {
     "active_learning_report": {
@@ -411,5 +412,36 @@
         "handler": "session_turnover_gate"
       }
     ]
+  },
+  "internal_dtos": {
+    "ContractAuditReport": {
+      "module": "corporate_engineer.models.quality",
+      "required_fields": [
+        "workspace_root",
+        "passed",
+        "violations",
+        "checked_contracts",
+        "duration_ms",
+        "timestamp"
+      ],
+      "consumers": [
+        "mcp.audit_contracts",
+        "cli.audit --contracts"
+      ]
+    },
+    "ContractViolation": {
+      "module": "corporate_engineer.models.quality",
+      "required_fields": [
+        "contract_id",
+        "severity",
+        "detail",
+        "remediation"
+      ],
+      "consumers": [
+        "mcp.audit_contracts",
+        "cli.audit --contracts",
+        "quality.contract_enforcer"
+      ]
+    }
   }
 }

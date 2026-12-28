@@ -113,3 +113,31 @@ def test_hooks_contract_matches_manifest_bidirectionally() -> None:
             return json.dumps(e, sort_keys=True)
 
         assert sorted(actual_entries, key=key) == sorted(expected_entries, key=key), event
+
+
+def test_internal_dto_contract_frontier_matches_manifest() -> None:
+    """IMP-0127 (onda 2): fronteira interna producer/consumer para DTOs cr?ticos.
+
+    Manifesto declara os campos que consumidores (MCP/CLI/hooks) dependem; o teste
+    falha se um campo some/renomear no producer (Pydantic model) ou se o manifesto
+    aponta para DTO inexistente. Bidirecional no sentido "declarado existe e exp?e campo".
+    """
+    import importlib
+
+    manifest = _load_manifest()
+    dtos = manifest.get("internal_dtos")
+    assert isinstance(dtos, dict) and dtos, "manifesto sem secao internal_dtos (fail-closed)"
+
+    for name, spec in dtos.items():
+        module = importlib.import_module(spec["module"])
+        cls = getattr(module, name, None)
+        assert cls is not None, f"DTO declarado ausente: {spec['module']}.{name}"
+        # Pydantic v2 model: model_fields; fallback to __annotations__
+        fields = set(getattr(cls, "model_fields", None) or getattr(cls, "__annotations__", {}))
+        assert fields, f"{name} sem campos introspectaveis"
+        for field in spec.get("required_fields", []):
+            assert field in fields, (
+                f"{name}.{field} ausente (quebra consumidor {spec.get('consumers')})"
+            )
+        consumers = spec.get("consumers", [])
+        assert isinstance(consumers, list) and consumers, f"{name} sem consumidores declarados"

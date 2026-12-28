@@ -29,7 +29,7 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-> **Onda Ativa ??**: `IMP-0127` (taxonomia *DD + matriz por risco + consolida??o de pilotos) ? **APPROVED** pelo usu?rio em 2026-12-27. Onda 1 nesta branch: `docs/standards/dd-taxonomy-matrix.md` (can?nico) + refer?ncias em `corp-pipeline`/`plan_v2`/`grill-me_v2` + calibra??o `spec-traceability` WARN?BLOCK (ratchet, 0 viola??es baseline; TDD 8 passed). Restante IMP-0127: estender contrato a 1 fronteira interna DTO + aplicar BDD em 1 IMP MEDIUM/HIGH real. `IMP-0128`/`IMP-0129` APPROVED em fila.
+> **Onda Ativa ??**: `IMP-0127` onda 2 (fronteira interna DTO) em branch; onda 1 mergeada ([PR #147](https://github.com/jonatanciamarro/corporate-engineer/pull/147), `6fb38c4`). `IMP-0128`/`IMP-0129` APPROVED em fila. Backlog: 3 itens APPROVED (IMP-0127 em implementa??o, 0128/0129 fila).
 
 ### Onda Concluída ✅ — Programa de Sprints `IMP-0086`–`IMP-0105` (20 melhorias aprovadas em 2026-12-22):
 - **Sprint 1** (registro & sinal de sessão, [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125)): `IMP-0089` logs no `.gitignore`; `IMP-0093` `state.md` compacto; `IMP-0094` tabela do backlog aposentada; `IMP-0103` drift "merged" no resumo.

@@ -1873,7 +1873,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0131: Diff-coverage gate (cobertura nas linhas alteradas)
 - **Categoria**: `QUALITY` | `CI`
-- **Status**: `APPROVED` (aprovado pelo usuario em 2026-12-28; implementar apos priorizacao)
+- **Status**: `VERIFIED` (mergeado [PR #152](https://github.com/jonatanciamarro/corporate-engineer/pull/152), `bf31b64`, + follow-up [PR #157](https://github.com/jonatanciamarro/corporate-engineer/pull/157), `abb56bd`; diff-coverage gate ativo no CI; CI 5/5 verde; turnover 2026-12-29).
 - **Data de Descoberta**: 2026-12-28
 - **Problema / Limitacao Atual**: o piso global de cobertura e 87% (`IMP-0108`), mas codigo novo pode entrar com baixa cobertura desde que a media global nao caia.
 - **Solucao Proposta**: gate em CI/pre-flight que mede cobertura apenas nas linhas alteradas (diff-cover sobre `coverage.xml` ja gerado por `IMP-0104`), com piso configuravel para linhas novas em `src/` (WARN inicial, BLOCK apos calibracao). Fast-path LOW apenas avisa.
@@ -1887,7 +1887,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0132: Contrato de higiene UTF-8/encoding para docs canonicos
 - **Categoria**: `QUALITY` | `GOVERNANCE` | `DX`
-- **Status**: `IMPLEMENTED` (aprovado pelo usuario em 2026-12-28; checker encoding-hygiene + wiring + testes verdes; PR pendente)
+- **Status**: `VERIFIED` (mergeado [PR #155](https://github.com/jonatanciamarro/corporate-engineer/pull/155), `0278c6a`; checker encoding-hygiene + wiring em docs/all; CI 5/5 verde; turnover 2026-12-29).
 - **Data de Descoberta**: 2026-12-28
 - **Problema / Limitacao Atual**: arquivos canonicos (`improvement-backlog.md`, `docs/standards/dd-taxonomy-matrix.md`) ja apresentam mojibake/bytes quebrados observados na pratica, o que corrompe leitura, diffs e rastreabilidade de IDs.
 - **Solucao Proposta**: checker deterministico em `audit --contracts` (WARN inicial, promovivel) que varre arquivos canonicos (`state.md`, `.agents/orchestration/improvement-backlog.md`, `docs/standards/`, `docs/specs/`, `docs/adr/`) e reporta U+FFFD, BOM indevido e padroes comuns de mojibake; sem autofix automatico (apenas relatorio). Opcional script de normalizacao explicito.
@@ -1901,7 +1901,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0133: Gate de evidencia no PR (DoD mecanico)
 - **Categoria**: `GOVERNANCE` | `QUALITY` | `DX`
-- **Status**: `IMPLEMENTED` (aprovado 2026-12-28; checker pr-evidence WARN + wiring docs/all + testes verdes; PR pendente)
+- **Status**: `VERIFIED` (mergeado [PR #158](https://github.com/jonatanciamarro/corporate-engineer/pull/158), `beef98f`; checker pr-evidence WARN + wiring docs/all; CI 5/5 verde; turnover 2026-12-29).
 - **Data de Descoberta**: 2026-12-28
 - **Problema / Limitacao Atual**: o pipeline exige RED/GREEN, tier de risco e gates no PR, mas a verificacao e manual e sujeita a esquecimento.
 - **Solucao Proposta**: contrato `pr-evidence` (WARN inicial) que valida corpo de `docs/pull_requests/PR-*.md` (ou template) quanto a presenca de `Closes #IMP-XXXX` (quando aplicavel), secao RED/GREEN, tier de risco e resultado de gates. Integrar ao `audit --contracts`.
@@ -1929,7 +1929,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0135: Politica de quarentena de testes flaky com prazo
 - **Categoria**: `QUALITY` | `RELIABILITY` | `CI`
-- **Status**: `APPROVED` (aprovado pelo usuario em 2026-12-28; implementar apos priorizacao)
+- **Status**: `VERIFIED` (mergeado [PR #156](https://github.com/jonatanciamarro/corporate-engineer/pull/156), `0c86d13`; flaky-quarantine contract + wiring; CI 5/5 verde; turnover 2026-12-29).
 - **Data de Descoberta**: 2026-12-28
 - **Problema / Limitacao Atual**: `flaky-nightly` (`IMP-0119`) detecta flakiness, mas nao ha politica mecanica de quarentena/rastreio com dono e prazo.
 - **Solucao Proposta**: arquivo versionado `tests/flaky_quarantine.toml` (teste, motivo, issue/IMP, data limite) + contrato WARN que acusa quarentena expirada/sem dono; nightly apenas reporta evidencias.
@@ -1943,7 +1943,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0130: MDD-lite ? Scaffold deterministico a partir da spec SDD (sem codegen de logica)
 - **Categoria**: `DX` | `QUALITY` | `GOVERNANCE`
-- **Status**: `IMPLEMENTED` (Gate 1 aprovado 2026-12-28; scaffold deterministico entregue: modulo+DTOs+CLI+refiner+allowlist+6 testes verdes; PR pendente)
+- **Status**: `VERIFIED` (mergeado [PR #154](https://github.com/jonatanciamarro/corporate-engineer/pull/154), `9c9ece1`; spec-scaffold CLI + DTOs + refiner/allowlist; 6 testes verdes; CI 5/5 verde; turnover 2026-12-29).
 - **Data de Descoberta**: 2026-12-27
 - **Problema / Limitacao Atual**: SDD formal esta calibrado (spec-traceability BLOCK, pilotos IMP-0124/0125/0126 verdes, matriz IMP-0127). Porem a passagem spec -> inicio de TDD ainda e manual: o dev/agent precisa criar arquivo de teste, citar REQ IDs, esbocar DTOs/interfaces e lembrar os 6 elos. Isso gasta tempo e permite esquecimento (REQ sem teste stub, elo faltante) justamente no ponto que o SDD ja tornou explicito.
 - **Solucao Proposta**: MDD-lite deterministico (sem LLM/codegen de logica de negocio): comando read-only `spec-scaffold --spec docs/specs/IMP-XXXX` (ou `audit --scaffold`) que le `requirements/design/tasks` e produz um relatorio/artefato de scaffold: (1) lista de REQ IDs e o stub de teste esperado (nome de arquivo + marcadores `REQ-IMP-XXXX-NN`), (2) checklist dos 6 elos derivado do design (DTO/export/CLI/refiner/wiring/reachability) com status presente/ausente, (3) avisos de design sem requisito e requisito sem item de task. Modo `--write` opcional cria APENAS stubs faltantes (nunca sobrescreve; falha se arquivo existe) e somente sob flag explicita. Sem geracao de logica, sem modificar src/ automaticamente.

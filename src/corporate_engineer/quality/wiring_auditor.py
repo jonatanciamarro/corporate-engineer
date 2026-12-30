@@ -424,9 +424,12 @@ DEFAULT_OFFLINE_TOOL_ALLOWLIST: tuple[str, ...] = (
 )
 
 # IMP-0123: CLI-only modules are legitimate only when declared here with a
-# justification. Empty today (the repository has zero CLI-only modules); the
-# allowlist silences the gate but keeps the module visible in the report.
-DEFAULT_CLI_ONLY_ALLOWLIST: tuple[str, ...] = ()
+# justification. The allowlist silences the gate but keeps the module visible in the report.
+DEFAULT_CLI_ONLY_ALLOWLIST: tuple[str, ...] = (
+    # IMP-0136: OpenCode executor is wired through `cli run` (live pipeline path) and graph;
+    # not a hook/MCP surface by design.
+    "corporate_engineer.orchestrator.code_executor",
+)
 
 
 class RuntimeReachabilityAudit:

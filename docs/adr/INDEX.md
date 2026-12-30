@@ -75,3 +75,4 @@
 | ADR-068 | [BDD/ATDD no Corp-Pipeline — Cenários Gherkin como RED Executável (`IMP-0124`)](ADR-068-bdd-atdd-corp-pipeline.md) |
 | ADR-069 | [SDD Formal — Specs Versionáveis por IMP com Rastreabilidade Requisito↔Teste (`IMP-0125`)](ADR-069-sdd-formal-rastreabilidade-requisitos.md) |
 | ADR-070 | [Contract-Driven Externo — Manifesto Consumer/Provider MCP + Hooks (`IMP-0126`)](ADR-070-mcp-hooks-consumer-contract.md) |
+| ADR-071 | [Executor OpenCode injetavel no `cli run` (IMP-0136)](ADR-071-imp0136-opencode-executor-cli-run.md) |

@@ -10,6 +10,12 @@ from corporate_engineer.orchestrator.adversarial import (
     ProbeRunner,
 )
 from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
+from corporate_engineer.orchestrator.code_executor import (
+    CodeExecutorError,
+    OpenCodeExecutor,
+    OpenCodeExecutorConfig,
+    resolve_code_executor,
+)
 from corporate_engineer.orchestrator.delivery_phases import DeliveryPhaseExecutor
 from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
 from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph, ExecutionGraph
@@ -39,11 +45,14 @@ __all__ = [
     "AuditLoopOutcome",
     "AutonomousEngineeringGraph",
     "ChaosMatrixExecutor",
+    "CodeExecutorError",
     "DeliveryPhaseExecutor",
     "ExecutionGraph",
     "FrontierStaffAdvisorEngine",
     "GatePhaseOutcome",
     "KnowledgeProfile",
+    "OpenCodeExecutor",
+    "OpenCodeExecutorConfig",
     "PipelinePhaseExecutor",
     "PlanningPhaseOutcome",
     "ProactiveAnticipator",
@@ -56,6 +65,7 @@ __all__ = [
     # it defines no symbol of its own, so the AST wiring oracle needs the name.
     "adversarial",
     "generate_pre_invocation_hook_output",
+    "resolve_code_executor",
     "resolve_swarm_llm_settings",
     "select_knowledge_profile",
 ]

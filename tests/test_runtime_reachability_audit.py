@@ -78,6 +78,7 @@ def test_reachability_classifies_every_bucket(tmp_path: Path) -> None:
     report = RuntimeReachabilityAudit(
         workspace_root=tmp_path,
         offline_allowlist=("corporate_engineer.offline_mod",),
+        cli_only_allowlist=(),
     ).run()
 
     assert "corporate_engineer.live_hook_mod" in report.live_hook_modules
@@ -109,6 +110,7 @@ def test_stale_allowlist_entry_is_reported(tmp_path: Path) -> None:
     report = RuntimeReachabilityAudit(
         workspace_root=tmp_path,
         offline_allowlist=("corporate_engineer.ghost_mod",),
+        cli_only_allowlist=(),
     ).run()
 
     assert report.stale_allowlist_modules == ["corporate_engineer.ghost_mod"]
@@ -120,7 +122,9 @@ def test_real_repository_has_no_shelf_code() -> None:
     """The shipped repository must keep every domain module live or explicitly offline."""
     report = RuntimeReachabilityAudit(workspace_root=REPO_ROOT).run()
 
-    assert report.cli_only_modules == []
+    from corporate_engineer.quality.wiring_auditor import DEFAULT_CLI_ONLY_ALLOWLIST
+    declared = set(DEFAULT_CLI_ONLY_ALLOWLIST)
+    assert set(report.cli_only_modules).issubset(declared)
     assert report.orphan_modules == []
     assert report.stale_allowlist_modules == []
     assert report.passed is True
@@ -161,6 +165,7 @@ def test_opencode_plugin_is_a_reachability_root(tmp_path: Path) -> None:
     report = RuntimeReachabilityAudit(
         workspace_root=tmp_path,
         offline_allowlist=("corporate_engineer.offline_mod",),
+        cli_only_allowlist=(),
     ).run()
 
     assert "corporate_engineer.plugin_hook_mod" in report.live_hook_modules
@@ -183,6 +188,7 @@ def test_hook_without_any_dispatch_root_remains_orphan(tmp_path: Path) -> None:
     report = RuntimeReachabilityAudit(
         workspace_root=tmp_path,
         offline_allowlist=("corporate_engineer.offline_mod",),
+        cli_only_allowlist=(),
     ).run()
 
     assert "corporate_engineer.undispatched_mod" in report.orphan_modules
@@ -193,5 +199,7 @@ def test_quality_gate_strict_reachability_accepts_wired_repository() -> None:
     result = QualityGateRunner(project_root=REPO_ROOT).run_wiring_audit(strict_reachability=True)
 
     assert result["runtime_reachability"]["passed"] is True
-    assert result["runtime_reachability"]["cli_only_modules"] == []
+    from corporate_engineer.quality.wiring_auditor import DEFAULT_CLI_ONLY_ALLOWLIST
+    declared = set(DEFAULT_CLI_ONLY_ALLOWLIST)
+    assert set(result["runtime_reachability"]["cli_only_modules"]).issubset(declared)
     assert result["passed"] is True

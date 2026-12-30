@@ -2002,7 +2002,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0139: `--strict-audit` default true na CLI e timeout coerente no AUDIT do grafo
 - **Categoria**: `DX` | `QUALITY` | `RELIABILITY`
-- **Status**: `SAVED_NOT_APPROVED` (aprovado pelo usuario em 2026-12-29 apenas para registro; implementacao exige Gate 1)
+- **Status**: `IMPLEMENTED` (Gate 1 CONFIRM 2026-12-30; branch feat/IMP-0139-strict-audit-default; default strict live + --no-strict-audit + timeout 900s no audit)
 - **Prioridade**: P1 (diagnostico arquitetural do pipeline Fase 0 -> Gate 2, 2026-12-29)
 - **Data de Descoberta**: 2026-12-29
 - **Problema / Limitacao Atual**: `run_pipeline` tem `strict_audit=True` por default (`orchestrator/graph.py`), mas o parser CLI `--strict-audit` e `store_true` (default False) e `handle_run` faz `getattr(args, "strict_audit", False)` (`cli/commands/orchestrator.py`), passando False quando a flag nao e digitada. Resultado: `cli run` roda o AUDIT sem suite completa, sem bloquear por wiring e sem bloquear scorecard. Alem disso `_run_audit_checks` chama `run_tests()` sem `timeout`/`marker` (`graph_phases.py`), caindo no default de 120s (`quality/gate.py`), enquanto a suite completa local leva ~326s (a CLI `audit --strict` usa `DEFAULT_FULL_SUITE_TIMEOUT_SECONDS=900`). Ligar strict sem ajustar o timeout causaria timeout falso.

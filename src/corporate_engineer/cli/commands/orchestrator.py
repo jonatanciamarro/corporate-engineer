@@ -60,6 +60,11 @@ def register_run_parser(subparsers: Any) -> argparse.ArgumentParser:
         help="Allow browser OAuth login (gh auth login --web) when no GitHub session exists",
     )
     run_parser.add_argument(
+        "--executor",
+        default=None,
+        help="Code executor for live run (default: opencode; use 'none' to disable). IMP-0136.",
+    )
+    run_parser.add_argument(
         "--format",
         choices=["text", "json", "markdown"],
         default="text",
@@ -310,11 +315,29 @@ def handle_run(args: argparse.Namespace) -> int:
 
         gate_handler = build_interactive_cli_gate_handler()
 
+    code_executor = None
+    if not dry_run:
+        from corporate_engineer.orchestrator.code_executor import (
+            CodeExecutorError,
+            resolve_code_executor,
+        )
+
+        try:
+            code_executor = resolve_code_executor(
+                workspace_root=task.workspace_path,
+                executor_name=getattr(args, "executor", None),
+            )
+        except CodeExecutorError as exc:
+            print(f"❌ Code executor unavailable: {exc}")
+            print(f"➡️  Action: {exc.action_required}")
+            return 1
+
     # Executa o ciclo de vida completo autônomo
     report = graph.run_pipeline(
         dry_run=dry_run,
         auto_deliver=True,
         strict_audit=strict_audit,
+        code_executor=code_executor,
         gate_handler=gate_handler,
         auto_approve_gates=getattr(args, "auto_approve_gates", False),
         create_pr=getattr(args, "create_pr", False),

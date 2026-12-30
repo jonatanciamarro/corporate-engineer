@@ -338,13 +338,13 @@ def test_session_start_unmerged_branch_still_reported_as_drift(tmp_path: Path) -
 
 
 def test_run_pipeline_live_without_executor_blocks_delivery(tmp_path: Path) -> None:
-    """run_pipeline(dry_run=False, code_executor=None) must return SIMULATED_NO_EXECUTOR."""
+    """REQ-IMP-0136-01: live run without code_executor must fail early with clear action."""
     from corporate_engineer.models import TaskInput
     from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph
 
     task = TaskInput(
         ticket_id="CORP-HONEST-01",
-        description="Alterar lógica sem executor conectado",
+        description="Alterar l?gica sem executor conectado",
         workspace_path=str(tmp_path),
         max_iterations=10,
     )
@@ -357,17 +357,18 @@ def test_run_pipeline_live_without_executor_blocks_delivery(tmp_path: Path) -> N
         dry_run=False, strict_audit=False, code_executor=None, auto_approve_gates=True
     )
 
-    assert report.status == "SIMULATED_NO_EXECUTOR"
-    assert report.audit_passed is False
+    assert report.status == "FAILED"
+    assert report.final_phase == "PLANNING"
     assert report.is_simulated is True
-    assert report.final_phase != "DELIVER"
-    assert len(report.warnings) >= 1
+    assert report.iterations == 0
+    assert any("code executor" in w.lower() for w in report.warnings)
+    assert "action_required" in report.details
 
 
 def test_cli_run_without_dry_run_exits_one(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """`corporate-engineer run` without --dry-run (no executor) must return exit code 1."""
+    """REQ-IMP-0136-01: `run` live without executor available must exit 1 with clear action."""
     from corporate_engineer.cli import main
 
     ret = main(
@@ -379,11 +380,13 @@ def test_cli_run_without_dry_run_exits_one(
             "Execução sem dry-run e sem executor",
             "--workspace",
             str(tmp_path),
+            "--executor",
+            "none",
         ]
     )
     captured = capsys.readouterr()
     assert ret == 1
-    assert "SIMULATED_NO_EXECUTOR" in captured.out
+    assert "FAILED" in captured.out or "executor" in captured.out.lower()
 
 
 def test_run_pipeline_dry_run_marks_is_simulated_and_warns(tmp_path: Path) -> None:

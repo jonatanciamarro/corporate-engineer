@@ -667,7 +667,7 @@ class AutonomousEngineeringGraph:
                 fix_report = fixer.fix_file(target_file, dry_run=dry_run)
                 details["ast_fix_report"] = fix_report.model_dump()
 
-        if code_executor is not None:
+        if code_executor is not None and not dry_run:
             executor_result = code_executor(code_target, spec)
             if isinstance(executor_result, list):
                 if not executor_result:
@@ -715,6 +715,32 @@ class AutonomousEngineeringGraph:
             ),
         )
 
+
+    def _build_no_executor_report(
+        self,
+        msg: str,
+        warnings: list[str],
+        details: dict[str, Any],
+        dry_run: bool,
+        t0: float,
+    ) -> RunExecutionReport:
+        return RunExecutionReport(
+            ticket_id=self.task.ticket_id,
+            task_description=self.task.description,
+            status=RunExecutionStatus.FAILED,
+            final_phase="PLANNING",
+            iterations=0,
+            checkpoints_created=[],
+            refined_plan="",
+            test_files=[],
+            code_changes_count=0,
+            audit_passed=False,
+            is_simulated=True,
+            warnings=warnings,
+            duration_seconds=round(time.perf_counter() - t0, 4),
+            dry_run=dry_run,
+            details={**details, "action_required": msg},
+        )
     def run_pipeline(
         self,
         dry_run: bool = False,
@@ -727,62 +753,32 @@ class AutonomousEngineeringGraph:
         allow_web_auth: bool = False,
         auto_approve_gates: bool = False,
     ) -> RunExecutionReport:
-        """Executa o ciclo de vida completo de engenharia corporativa autÃ´noma:
-
-        PLANNING -> RED_TEAM -> TRANSCENDENCE -> REVERIFY -> GATE 1 -> TDD -> IMPLEMENT ->
-        AUDIT -> GATE 2 -> DELIVER com checkpoints, subagente conselheiro e telemetria.
-        """
+        """Executa o ciclo completo (Fases 0->Gate 2 + entrega) com telemetria e checkpoints."""
         t0 = time.perf_counter()
         checkpoints_created: list[str] = []
         no_executor = (not dry_run) and (code_executor is None)
         is_simulated = dry_run or no_executor
         warnings = _initial_run_warnings(dry_run, no_executor)
-        execution_mode = (
-            "custom-code-executor" if code_executor is not None else "deterministic-pipeline"
-        )
-        details: dict[str, Any] = {
-            "execution_mode": execution_mode,
-            "is_simulated": is_simulated,
-        }
-
-        with self.tracer.span(
-            "dag.lifecycle.pipeline",
-            attributes={
-                "ticket_id": self.task.ticket_id,
-                "dry_run": dry_run,
-                "execution_mode": execution_mode,
-                "is_simulated": is_simulated,
-            },
-        ):
+        execution_mode = "custom-code-executor" if code_executor is not None else "deterministic-pipeline"
+        details: dict[str, Any] = {"execution_mode": execution_mode, "is_simulated": is_simulated}
+        if no_executor:
+            msg = ("Live run requires a code executor. Use --executor opencode (default) or "
+                   "configure CORP_CODE_EXECUTOR; for simulation use --dry-run.")
+            warnings.append(msg)
+            return self._build_no_executor_report(msg, warnings, details, dry_run, t0)
+        with self.tracer.span("dag.lifecycle.pipeline", attributes={"ticket_id": self.task.ticket_id, "dry_run": dry_run, "execution_mode": execution_mode, "is_simulated": is_simulated}):
             loop_outcome = self._phase_executor.run_pipeline_loop(
-                dry_run=dry_run,
-                strict_audit=strict_audit,
-                code_executor=code_executor,
-                gate_handler=gate_handler,
-                max_reprompts=max_reprompts,
-                auto_approve_gates=auto_approve_gates,
-                no_executor=no_executor,
-                is_simulated=is_simulated,
-                checkpoints_created=checkpoints_created,
-                warnings=warnings,
-                details=details,
-                t0=t0,
+                dry_run=dry_run, strict_audit=strict_audit, code_executor=code_executor, gate_handler=gate_handler,
+                max_reprompts=max_reprompts, auto_approve_gates=auto_approve_gates, no_executor=no_executor,
+                is_simulated=is_simulated, checkpoints_created=checkpoints_created, warnings=warnings, details=details, t0=t0,
             )
             if loop_outcome.terminal_report is not None:
                 return loop_outcome.terminal_report
             return self._delivery_executor.run_delivery_phase(
-                current_prompt=loop_outcome.current_prompt,
-                details=details,
-                warnings=warnings,
-                dry_run=dry_run,
-                auto_deliver=auto_deliver,
-                create_pr=create_pr,
-                allow_web_auth=allow_web_auth,
-                is_simulated=is_simulated,
-                duration=round(time.perf_counter() - t0, 4),
-                checkpoints_created=checkpoints_created,
+                current_prompt=loop_outcome.current_prompt, details=details, warnings=warnings, dry_run=dry_run,
+                auto_deliver=auto_deliver, create_pr=create_pr, allow_web_auth=allow_web_auth, is_simulated=is_simulated,
+                duration=round(time.perf_counter() - t0, 4), checkpoints_created=checkpoints_created,
             )
-
     def get_trace_report(self) -> TraceReport:
         """Export OpenTelemetry trace report from the internal tracer."""
         return self.tracer.export_trace()

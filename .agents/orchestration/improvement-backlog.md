@@ -1953,3 +1953,93 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 - **Riscos**: virar codegen magico/teatro (mitigar: output deterministico, sem logica de negocio, no-overwrite, modo read-only default); modulo orfao (mitigar: 6 elos completos ou OFFLINE_TOOL declarado - preferir wiring real via CLI+audit); confundir com MDD pesado (mitigar: escopo = scaffold/checklist, nao geracao de implementacao).
 - **Criterios de Aceite**: dado um spec dir real (IMP-0125/0128), o comando reporta REQ IDs + checklist 6 elos com resultado deterministico; `--write` cria stub faltante sem sobrescrever; pre-flight/wiring verdes; nenhum src/ gerado automaticamente.
 
+---
+
+### ?? IMP-0136: Executor real de codigo injetavel no `cli run` (live ponta a ponta ate Gate 2)
+- **Categoria**: `AUTOMATION` | `RELIABILITY` | `CAPABILITY`
+- **Status**: `IMPLEMENTED` (Gate 1 CONFIRM em 2026-12-29; branch `feat/IMP-0136-opencode-executor`; ADR-071 + spec IMP-0136 + executor OpenCode + wiring CLI/graph + testes RED/GREEN)
+- **Prioridade**: P0 (diagnostico arquitetural do pipeline Fase 0 -> Gate 2, 2026-12-29)
+- **Data de Descoberta**: 2026-12-29
+- **Problema / Limitacao Atual**: `handle_run` (`cli/commands/orchestrator.py`) chama `graph.run_pipeline(...)` sem `code_executor`; em `run_pipeline` (`orchestrator/graph.py`) `no_executor = (not dry_run) and (code_executor is None)`; `run_implement_audit_loop` (`orchestrator/graph_phases.py`) encerra em `SIMULATED_NO_EXECUTOR` na fase AUDIT. Na pratica, `cli run` live (sem `--dry-run`) nunca alcanca o Gate 2/DELIVER; so `--dry-run` ou chamada Python com executor (usada em testes) completa o ciclo. O `ASTSelfHealingFixer` da Fase 3 apenas corrige AST de arquivos existentes; nao implementa a mudanca pedida.
+- **Solucao Proposta**: definir no Gate 1 um contrato explicito de `CodeExecutor` para a CLI (ex.: flag `--executor` com adaptadores `opencode`/`command`/`patch`) que recebe o prompt/spec e devolve `list[CodeDiff]`/patch aplicado com validacao de caminho e escopo; manter `ASTSelfHealingFixer` como pos-passo deterministico e `--dry-run` como simulacao honesta. Sem executor configurado, falhar cedo e fail-closed com mensagem acionavel antes das fases caras (preservando o status honesto). O adapter novo deve cumprir os 6 elos (DTOs, `__all__`, CLI, refiner, wiring audit e disparo real).
+- **Beneficios Esperados**: pipeline live de ponta a ponta pela CLI ate Gate 2/DELIVER; elimina execucao desperdicada quando nao ha executor; restaura o contrato "live = execucao real".
+- **Componentes Afetados**: `src/corporate_engineer/orchestrator/graph.py`, `orchestrator/graph_phases.py`, `cli/commands/orchestrator.py`, `models/orchestration.py` (se novo DTO/config), `tests/test_runtime_honesty_and_wiring.py`, docs/workflow.
+- **Complexidade**: Alta (L).
+- **Riscos**: executor executar codigo/LLM sem sandbox ou vazar segredos (mitigar path guard, confirmacao de escopo, secret scan/PreToolUse, timeout e logs sanitizados); acoplamento a um harness unico (mitigar interface plugavel + adaptador command); sobreposicao com o auto-healer PostToolUse (definir fronteira e ordem).
+- **Criterios de Aceite**: teste RED->GREEN prova que `cli run` live sem executor falha cedo com acao clara (sem rodar fases caras) e que `run_pipeline` com executor fake chega ao Gate 2/DELIVER; `cli run --executor ...` aplica alteracao real em workspace de teste e alcanca o Gate 2; `--dry-run` permanece inalterado; testes de seguranca (path traversal/segredo) verdes; pre-flight/wiring/reachability verdes; 6 elos completos.
+
+---
+
+### ?? IMP-0137: Contratos, orcamento estrutural e reachability strict no AUDIT/pre-Gate 2
+- **Categoria**: `QUALITY` | `GOVERNANCE` | `RELIABILITY`
+- **Status**: `SAVED_NOT_APPROVED` (aprovado pelo usuario em 2026-12-29 apenas para registro; implementacao exige Gate 1)
+- **Prioridade**: P0 (diagnostico arquitetural do pipeline Fase 0 -> Gate 2, 2026-12-29)
+- **Data de Descoberta**: 2026-12-29
+- **Problema / Limitacao Atual**: `_run_audit_checks` (`orchestrator/graph_phases.py`) cobre apenas secret scan, wiring audit com `strict_reachability=False` (`quality/gate.py`), suite completa somente se `strict_audit`, scorecard e probes. Ficam fora do AUDIT->Gate 2: `ContractEnforcer` (branch/state/PR/ADR/registry/spec/threat/glossary/encoding/flaky/pr-evidence), `QualityGateRunner.run_structure_audit()` (`StructuralBudgetAuditor` com baseline ratchet) e reachability estrita; esses checks so rodam em `audit --contracts/--structure/--wiring`, hook Stop ou CI. O pipeline pode aprovar no Gate 2 codigo que quebra contrato de governanca/orcamento ou deixa modulo inalcancavel.
+- **Solucao Proposta**: promover no AUDIT/pre-Gate 2 reutilizando `QualityGateRunner`/`ContractEnforcer` sem duplicar logica: (a) wiring com `strict_reachability=True` (sempre ou em strict); (b) `run_structure_audit()` e `ContractEnforcer.audit(scope=...)` em `strict_audit` (ou default com opt-out), escolhendo escopos coerentes com o runtime (`branch-discipline`/`pr-document`/`state-sync` dependem de git/branch e WARNs anexados nao bloqueiam); (c) falha BLOCK entra no loop de reparo (ate 3 tentativas) e bloqueia o Gate 2, com relatorio completo em `details`. O Gate 1 decide default/opt-out e o conjunto de escopos.
+- **Beneficios Esperados**: barreira unica de qualidade antes do Gate 2; fecha a lacuna entre pre-flight/CI e pipeline; evita PR que falha CI localmente; orcamento estrutural e contratos passam a valer no fluxo automatico.
+- **Componentes Afetados**: `orchestrator/graph_phases.py`, `quality/gate.py` (helper se necessario), `quality/contract_enforcer.py` (sem alterar semantica), testes do grafo/quality, docs.
+- **Complexidade**: Media (M).
+- **Riscos**: `state-dirty`/`branch-discipline`/`pr-document` mal calibrados bloquearem execucao legitima em branch de trabalho (mitigar mapear escopos/severidades; WARN nao bloqueia; branch discipline so BLOCK em main); custo do audit `all` em runs frequentes (mitigar default so strict ou escopos enxutos e medir); autobloqueio por `state.md` desatualizado durante o run (mitigar escopo/ordem).
+- **Criterios de Aceite**: testes RED->GREEN provam que violacao BLOCK de contrato (ex.: ADR duplicado/registry drift), `baseline_growth` estrutural ou modulo orfao de reachability faz o AUDIT falhar e impede o Gate 2; workspace limpo passa; WARNs aparecem em `details` sem bloquear; `--dry-run`/fast-path seguem deterministicos; pre-flight/wiring verdes.
+
+---
+
+### ?? IMP-0138: Phase-contract audit no run real (captura de eventos e bloqueio antes do Gate 2)
+- **Categoria**: `QUALITY` | `GOVERNANCE` | `OBSERVABILITY`
+- **Status**: `SAVED_NOT_APPROVED` (aprovado pelo usuario em 2026-12-29 apenas para registro; implementacao exige Gate 1)
+- **Prioridade**: P0 (diagnostico arquitetural do pipeline Fase 0 -> Gate 2, 2026-12-29)
+- **Data de Descoberta**: 2026-12-29
+- **Problema / Limitacao Atual**: `PhaseEventRecorder` (`quality/phase_contract.py`) so grava em `ContextVar` quando `capture()` esta ativo; `run_pipeline` nao abre `capture()`, entao os `record()` de Fase 0, Gate 1, Gate 2 e `GATE_2/audit` viram no-op em producao. `PhaseContractAuditor.audit()` somente e chamado em `run_full_probe`/`run_gate_probe` (`audit --phases`/MCP `phase_contract`), que simulam os passos em vez de auditar a execucao real; uma VIOLATION de ordem/ausencia (ex.: Gate 2 sem audit) nao bloqueia o pipeline real.
+- **Solucao Proposta**: envolver `run_pipeline` (e/ou `run_pipeline_loop`) em `with PhaseEventRecorder().capture() as events:` e executar `PhaseContractAuditor(...).audit(events)` antes do Gate 2; expor `details["phase_contract"]` e bloquear/negar o Gate 2 em `VIOLATION` (mapeando para status terminal existente ou novo a decidir no Gate 1). Opcionalmente registrar tambem eventos de 1.5-1.7/2/3/4 se as regras forem estendidas. Manter os probes atuais para diagnostico.
+- **Beneficios Esperados**: invariantes de ordem viram runtime check real; auditoria deixa de depender de probe sintetico; evidencia da execucao real fica no relatorio do run.
+- **Componentes Afetados**: `orchestrator/graph.py`, `orchestrator/graph_phases.py`, `quality/phase_contract.py`, `models/quality.py` (se status novo), testes.
+- **Complexidade**: Baixa-Media (S-M).
+- **Riscos**: bloquear runs que legitimamente param antes do Gate 2 (mitigar auditar apenas quando o Gate 2 for alcancado; eventos parciais nao violam as regras atuais); falsa confianca se `capture` nao cobrir threads/async (mitigar propagar contexto); alteracao de contrato publico exige atualizar manifesto MCP/consumer se `PhaseContractReport` mudar (mitigar preservar shape).
+- **Criterios de Aceite**: RED prova que o run real sem captura perde eventos (0 eventos) e que apos a mudanca `details["phase_contract"]` contem eventos e PASS; cenario sintetico de violacao (ex.: Gate 2 advisory antes de audit) bloqueia o Gate 2/retorna VIOLATION; fluxo normal dry-run/live com executor continua PASS; pre-flight/wiring verdes.
+
+---
+
+### ?? IMP-0139: `--strict-audit` default true na CLI e timeout coerente no AUDIT do grafo
+- **Categoria**: `DX` | `QUALITY` | `RELIABILITY`
+- **Status**: `SAVED_NOT_APPROVED` (aprovado pelo usuario em 2026-12-29 apenas para registro; implementacao exige Gate 1)
+- **Prioridade**: P1 (diagnostico arquitetural do pipeline Fase 0 -> Gate 2, 2026-12-29)
+- **Data de Descoberta**: 2026-12-29
+- **Problema / Limitacao Atual**: `run_pipeline` tem `strict_audit=True` por default (`orchestrator/graph.py`), mas o parser CLI `--strict-audit` e `store_true` (default False) e `handle_run` faz `getattr(args, "strict_audit", False)` (`cli/commands/orchestrator.py`), passando False quando a flag nao e digitada. Resultado: `cli run` roda o AUDIT sem suite completa, sem bloquear por wiring e sem bloquear scorecard. Alem disso `_run_audit_checks` chama `run_tests()` sem `timeout`/`marker` (`graph_phases.py`), caindo no default de 120s (`quality/gate.py`), enquanto a suite completa local leva ~326s (a CLI `audit --strict` usa `DEFAULT_FULL_SUITE_TIMEOUT_SECONDS=900`). Ligar strict sem ajustar o timeout causaria timeout falso.
+- **Solucao Proposta**: alinhar CLI e API: default `strict_audit=True` na CLI com opt-out explicito `--no-strict-audit` (ou `--fast-audit`), preservando `--strict-audit` por compatibilidade; no AUDIT do grafo usar `resolve_test_timeout(default_timeout=DEFAULT_FULL_SUITE_TIMEOUT_SECONDS)` e opcionalmente `marker`/tier configuravel (ex.: `--test-marker` repassado do CLI) e workers via env existente. Documentar o trade-off custo x rigor e manter fast-path no dry-run.
+- **Beneficios Esperados**: CLI com o mesmo rigor default da API/CI; evita auditoria vazia por esquecimento de flag; timeout coerente com a suite real e menos falha falsa.
+- **Componentes Afetados**: `cli/commands/orchestrator.py`, `orchestrator/graph.py`/`orchestrator/graph_phases.py`, `quality/gate.py` (reuso de constantes/helper), testes CLI/grafo, docs/workflow.
+- **Complexidade**: Baixa (S).
+- **Riscos**: runs locais ficam muito mais lentos por default (mitigar `--no-strict-audit`, marker smoke configuravel, dry-run fast e documentacao); testes existentes que assumem default False precisam ajuste explicito (mitigar atualizar com intencao); timeout de 900s pode mascarar travamento (mitigar log de elapsed e `CORP_TEST_TIMEOUT`).
+- **Criterios de Aceite**: `cli run` sem flags executa AUDIT strict (testes + wiring strict + scorecard bloqueante); `--no-strict-audit` restaura o comportamento fast; `--strict-audit` continua aceito por compatibilidade; `_run_audit_checks` usa timeout de suite completa/`CORP_TEST_TIMEOUT` e marker configuravel; testes RED->GREEN cobrem default e opt-out; pre-flight verdes.
+
+---
+
+### ?? IMP-0140: BDD/ATDD executavel na Fase 2 (TDD) do grafo para MEDIUM/HIGH
+- **Categoria**: `QUALITY` | `ORCHESTRATOR` | `GOVERNANCE`
+- **Status**: `SAVED_NOT_APPROVED` (aprovado pelo usuario em 2026-12-29 apenas para registro; implementacao exige Gate 1)
+- **Prioridade**: P1 (diagnostico arquitetural do pipeline Fase 0 -> Gate 2, 2026-12-29)
+- **Data de Descoberta**: 2026-12-29
+- **Problema / Limitacao Atual**: ADR-068/IMP-0124 define BDD/ATDD (`pytest-bdd`, `.feature` em `tests/features/`, steps em `tests/step_defs/`) como obrigatorio por padrao para MEDIUM/HIGH na matriz DD (`docs/standards/dd-taxonomy-matrix.md`), mas `run_tdd_phase` (`orchestrator/graph_phases.py`) so descobre arquivos alterados/testes afetados ou escolhe `spec.tdd_test_scenarios[0]`/`tests/test_<ticket>.py` e chama `graph.step_tdd`; nao gera/valida `.feature` nem executa `pytest-bdd`. O `spec_scaffold` (IMP-0130) ficou apenas na CLI e nao e consumido pelo grafo. O pipeline pode ir a GREEN sem nenhum cenario Gherkin executavel em tarefas MEDIUM/HIGH.
+- **Solucao Proposta**: integrar na Fase 2 (TDD) um passo deterministico para MEDIUM/HIGH: usar `spec_scaffold` em modo read-only para listar REQ IDs/stubs esperados e localizar `.feature`/`step_defs` impactados; incluir `.feature` afetados no alvo do RED/GREEN (via `pytest-bdd`); se a matriz exigir BDD e nao houver cenario/step para os criterios da spec, falhar ou avisar explicitamente antes do IMPLEMENT (gerar stub minimo somente se Gate 1 autorizar `--write`). Manter LOW no fast-path. O Gate 1 decide a fronteira (bloqueante vs aviso) e o mapeamento para specs sem `.feature`.
+- **Beneficios Esperados**: criterios de aceite viram testes executaveis no pipeline real; fecha a lacuna entre matriz DD/skills e execucao; reaproveita `spec_scaffold` existente.
+- **Componentes Afetados**: `orchestrator/graph_phases.py`, `quality/surgical_runner.py` (se descoberta), `quality/spec_scaffold.py` (reuso/ajuste), `cli`/refiner (se novos campos/repasses), testes BDD, docs.
+- **Complexidade**: Media (M).
+- **Riscos**: BDD obrigatorio travar tasks sem criterios Gherkin (mitigar gate por risk_level e fallback explicito); steps `.feature` acoplados a paths/repo (mitigar descoberta por mudanca/impacto e contratos deterministicos); duplicar testes pytest e BDD (mitigar um cenario por criterio de aceite); `spec_scaffold` alterar `src` indevidamente (manter read-only por default).
+- **Criterios de Aceite**: teste RED->GREEN prova que `run_tdd_phase` para MEDIUM/HIGH com `.feature`/spec inclui o cenario BDD no alvo e que ausencia de BDD exigido gera bloqueio/aviso conforme a decisao do Gate 1; LOW segue sem BDD; `spec_scaffold` reutilizado sem codegen de logica; pre-flight/wiring verdes.
+
+---
+
+### ?? IMP-0141: Eliminar execucao duplicada do loop dialetico em MEDIUM/HIGH
+- **Categoria**: `EFFICIENCY` | `ORCHESTRATOR` | `RELIABILITY`
+- **Status**: `SAVED_NOT_APPROVED` (aprovado pelo usuario em 2026-12-29 apenas para registro; implementacao exige Gate 1)
+- **Prioridade**: P1 (diagnostico arquitetural do pipeline Fase 0 -> Gate 2, 2026-12-29)
+- **Data de Descoberta**: 2026-12-29
+- **Problema / Limitacao Atual**: em MEDIUM/HIGH o loop adversarial roda duas vezes no mesmo run: `ProactiveAnticipator.anticipate_with_spec` (chamado por `run_planning_dialectic_phase`) executa `_run_dialectical_stress_test` -> `run_dialectical_loop` na Fase 0 (`orchestrator/anticipator.py`) e, em seguida, `run_planning_dialectic_phase` executa `AdversarialLoopCoordinator.run_dialectical_loop` de novo (`orchestrator/graph_phases.py`) sobre o mesmo plano/risco. Os vereditos podem divergir (um alimenta o resumo do hook/antecipacao e outro alimenta 1.5-1.7/Gate 1), custando tempo/probes/LLM duplicados.
+- **Solucao Proposta**: fonte unica de verdade para o veredito adversarial por run: (a) reutilizar o `DialecticalLoopResult` da Fase 0 nas Fases 1.5-1.7 (via `PlanningPhaseOutcome`/contexto do plano) ou (b) no caminho do pipeline, fazer a Fase 0 apenas montar refiner/contexto/risco e delegar o loop adversarial unico para a Fase 1.5, mantendo o hook `proactive_advisor` funcional (resumo leve/derivado). Garantir que `step_red_team`/`step_transcend`/`step_reverify` e checkpoints continuem recebendo o mesmo resultado.
+- **Beneficios Esperados**: metade do custo/latencia adversarial em MEDIUM/HIGH; um veredito consistente entre Fase 0, Gates, hooks e `details`; menos chamadas LLM/probes; reduz risco de contradicao.
+- **Componentes Afetados**: `orchestrator/anticipator.py`, `orchestrator/graph_phases.py`, `orchestrator/hooks_runner.py`, testes de antecipator/grafo/hooks.
+- **Complexidade**: Media (M).
+- **Riscos**: quebrar contrato do hook PreInvocation ou de `anticipate_with_spec` (mitigar testes de hooks e compatibilidade de assinatura); perder resumo adversarial no hook se remover da Fase 0 (mitigar manter resumo derivado do resultado unico); ordem de `phase_history`/checkpoints mudar (mitigar preservar transicoes FSM e testar).
+- **Criterios de Aceite**: teste com spy/contador prova que run MEDIUM/HIGH executa `run_dialectical_loop` uma unica vez e que o mesmo veredito aparece em `details`, nos steps 1.5-1.7 e no Gate 1; LOW continua sem loop; hook `proactive_advisor` segue retornando resumo valido; pre-flight/wiring verdes.
+

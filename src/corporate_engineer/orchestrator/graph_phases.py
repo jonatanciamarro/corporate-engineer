@@ -432,30 +432,77 @@ class PipelinePhaseExecutor:
 
     # -- Phases 3/4: implement + audit retry loop ---------------------------
 
+    def _simulated_no_executor_outcome(
+        self,
+        graph: Any,
+        current_prompt: str,
+        is_simulated: bool,
+        dry_run: bool,
+        warnings: list[str],
+        details: dict[str, Any],
+        checkpoints_created: list[str],
+        t0: float,
+    ) -> AuditLoopOutcome:
+        return AuditLoopOutcome(
+            terminal_report=RunExecutionReport(
+                ticket_id=graph.task.ticket_id,
+                task_description=current_prompt,
+                status=RunExecutionStatus.SIMULATED_NO_EXECUTOR,
+                final_phase="AUDIT",
+                iterations=graph.state.iteration_count,
+                checkpoints_created=checkpoints_created,
+                refined_plan=graph.state.plan,
+                test_files=graph.state.test_files,
+                code_changes_count=len(graph.state.code_changes),
+                audit_passed=False,
+                is_simulated=is_simulated,
+                warnings=warnings,
+                duration_seconds=round(time.perf_counter() - t0, 4),
+                dry_run=dry_run,
+                details=details,
+            )
+        )
 
-
-    def _simulated_no_executor_outcome(self, graph: Any, current_prompt: str, is_simulated: bool, dry_run: bool, warnings: list[str], details: dict[str, Any], checkpoints_created: list[str], t0: float) -> AuditLoopOutcome:
-        return AuditLoopOutcome(terminal_report=RunExecutionReport(
-            ticket_id=graph.task.ticket_id, task_description=current_prompt, status=RunExecutionStatus.SIMULATED_NO_EXECUTOR,
-            final_phase="AUDIT", iterations=graph.state.iteration_count, checkpoints_created=checkpoints_created,
-            refined_plan=graph.state.plan, test_files=graph.state.test_files, code_changes_count=len(graph.state.code_changes),
-            audit_passed=False, is_simulated=is_simulated, warnings=warnings,
-            duration_seconds=round(time.perf_counter() - t0, 4), dry_run=dry_run, details=details,
-        ))
-    def _executor_failure_outcome(self, *, graph: Any, current_prompt: str, is_simulated: bool, dry_run: bool, warnings: list[str], details: dict[str, Any], checkpoints_created: list[str], t0: float, exc: Exception) -> AuditLoopOutcome:
-        action = getattr(exc, "action_required", "Revise o executor/configuracao e tente novamente.")
+    def _executor_failure_outcome(
+        self,
+        *,
+        graph: Any,
+        current_prompt: str,
+        is_simulated: bool,
+        dry_run: bool,
+        warnings: list[str],
+        details: dict[str, Any],
+        checkpoints_created: list[str],
+        t0: float,
+        exc: Exception,
+    ) -> AuditLoopOutcome:
+        action = getattr(
+            exc, "action_required", "Revise o executor/configuracao e tente novamente."
+        )
         msg = f"Code executor failed: {exc}"
         warnings.append(msg)
         details["code_executor_error"] = {"error": str(exc), "action_required": str(action)}
         graph.state = graph.state.model_copy(update={"phase": "IMPLEMENT", "error": msg})
         checkpoints_created.append(graph.save_checkpoint().name)
-        return AuditLoopOutcome(terminal_report=RunExecutionReport(
-            ticket_id=graph.task.ticket_id, task_description=current_prompt, status=RunExecutionStatus.FAILED,
-            final_phase="IMPLEMENT", iterations=graph.state.iteration_count, checkpoints_created=checkpoints_created,
-            refined_plan=graph.state.plan, test_files=graph.state.test_files, code_changes_count=len(graph.state.code_changes),
-            audit_passed=False, is_simulated=is_simulated, warnings=warnings,
-            duration_seconds=round(time.perf_counter() - t0, 4), dry_run=dry_run, details=details,
-        ))
+        return AuditLoopOutcome(
+            terminal_report=RunExecutionReport(
+                ticket_id=graph.task.ticket_id,
+                task_description=current_prompt,
+                status=RunExecutionStatus.FAILED,
+                final_phase="IMPLEMENT",
+                iterations=graph.state.iteration_count,
+                checkpoints_created=checkpoints_created,
+                refined_plan=graph.state.plan,
+                test_files=graph.state.test_files,
+                code_changes_count=len(graph.state.code_changes),
+                audit_passed=False,
+                is_simulated=is_simulated,
+                warnings=warnings,
+                duration_seconds=round(time.perf_counter() - t0, 4),
+                dry_run=dry_run,
+                details=details,
+            )
+        )
 
     def run_implement_audit_loop(
         self,
@@ -485,14 +532,23 @@ class PipelinePhaseExecutor:
             audit_attempts += 1
             try:
                 graph._run_implement_phase(
-                    code_target=code_target, spec=spec, dry_run=dry_run or no_executor,
-                    code_executor=code_executor, details=details,
+                    code_target=code_target,
+                    spec=spec,
+                    dry_run=dry_run or no_executor,
+                    code_executor=code_executor,
+                    details=details,
                 )
             except (RuntimeError, OSError, ValueError, TimeoutError) as exc:
                 return self._executor_failure_outcome(
-                    graph=graph, current_prompt=current_prompt, is_simulated=is_simulated,
-                    dry_run=dry_run, warnings=warnings, details=details,
-                    checkpoints_created=checkpoints_created, t0=t0, exc=exc,
+                    graph=graph,
+                    current_prompt=current_prompt,
+                    is_simulated=is_simulated,
+                    dry_run=dry_run,
+                    warnings=warnings,
+                    details=details,
+                    checkpoints_created=checkpoints_created,
+                    t0=t0,
+                    exc=exc,
                 )
 
             probes_ok = self._run_hardening_probes(dialectical_result, is_simulated, details)
@@ -512,7 +568,16 @@ class PipelinePhaseExecutor:
             checkpoints_created.append(graph.save_checkpoint().name)
 
             if no_executor:
-                return self._simulated_no_executor_outcome(graph, current_prompt, is_simulated, dry_run, warnings, details, checkpoints_created, t0)
+                return self._simulated_no_executor_outcome(
+                    graph,
+                    current_prompt,
+                    is_simulated,
+                    dry_run,
+                    warnings,
+                    details,
+                    checkpoints_created,
+                    t0,
+                )
 
             next_phase, terminal_status = graph._resolve_audit_outcome(audit_passed, audit_attempts)
             if terminal_status is not None:

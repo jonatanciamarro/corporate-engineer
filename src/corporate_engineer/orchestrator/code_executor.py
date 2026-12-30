@@ -212,7 +212,11 @@ class OpenCodeExecutor:
                 command = (raw,)
             else:
                 parsed = tuple(shlex.split(raw, posix=(os.name != "nt")))
-                command = (raw,) if (parsed and not shutil.which(parsed[0]) and Path(raw).exists()) else parsed
+                command = (
+                    (raw,)
+                    if (parsed and not shutil.which(parsed[0]) and Path(raw).exists())
+                    else parsed
+                )
         else:
             # Default on (Gate 1 decision): try opencode CLI. Configurable via env.
             command = ("opencode", "run")
@@ -297,6 +301,7 @@ def resolve_code_executor(
         executor = OpenCodeExecutor.from_env(workspace_root)
         cmd0 = executor.config.command[0] if executor.config.command else ""
         import shutil
+
         if cmd0 and shutil.which(cmd0) is None and not Path(cmd0).exists():
             raise CodeExecutorError(
                 f"Executor OpenCode indisponivel: comando '{cmd0}' nao encontrado no PATH.",

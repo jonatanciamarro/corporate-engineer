@@ -644,41 +644,41 @@ class PipelinePhaseExecutor:
         details["hardening_probes"] = [probe.model_dump() for probe in probes]
         return probes_ok
 
-    def _run_audit_checks(
-        self,
-        *,
-        probes_ok: bool,
-        strict_audit: bool,
-        details: dict[str, Any],
-        warnings: list[str],
-    ) -> tuple[bool, bool, bool]:
+    def _run_audit_checks(self, *, probes_ok: bool, strict_audit: bool, details: dict[str, Any], warnings: list[str]) -> tuple[bool, bool, bool]:
         """Run the Phase 4 static/runtime audits; returns (audit_passed, secret_ok, wiring_ok)."""
         from corporate_engineer.eval.scorecard import SemanticCodeEvaluator
-
+        from corporate_engineer.quality.contract_enforcer import ContractEnforcer
         graph = self.graph
         secret_scan = graph.quality_runner.run_secret_scan()
         details["secret_scan"] = secret_scan
-        secret_ok = bool(secret_scan.get("passed", False))
-        audit_passed = secret_ok
-        wiring_audit = graph.quality_runner.run_wiring_audit()
+        secret_ok = audit_passed = bool(secret_scan.get("passed", False))
+        try:
+            wiring_audit = graph.quality_runner.run_wiring_audit(strict_reachability=strict_audit)
+        except TypeError:
+            wiring_audit = graph.quality_runner.run_wiring_audit()
         details["wiring_audit"] = wiring_audit
         wiring_ok = bool(wiring_audit.get("passed", False))
         if strict_audit and not wiring_ok:
             audit_passed = False
+        if strict_audit and audit_passed:
+            details["structure_audit"] = structure = graph.quality_runner.run_structure_audit()
+            audit_passed = bool(structure.get("passed", False))
+            safe = {"adr-integrity","registry-truth","agents-reachability","spec-traceability","threat-traceability","glossary-drift","encoding-hygiene","flaky-quarantine"}
+            viols = [v for v in ContractEnforcer(workspace_root=graph.workspace_path).audit(scope="all").violations if v.contract_id in safe]
+            blocking = [v.model_dump() for v in viols if v.severity == "BLOCK"]
+            details["contract_audit"] = {"scope":"docs-safe","passed":not blocking,"blocking":blocking,"warnings":[v.model_dump() for v in viols if v.severity != "BLOCK"]}
+            audit_passed = audit_passed and not blocking
         test_run_details: dict[str, Any] = {}
         if strict_audit and audit_passed:
-            test_res = graph.quality_runner.run_tests(timeout=resolve_test_timeout(default_timeout=DEFAULT_FULL_SUITE_TIMEOUT_SECONDS))
-            test_run_details = test_res
-            audit_passed = bool(test_res.get("passed", False))
+            test_run_details = graph.quality_runner.run_tests(timeout=resolve_test_timeout(default_timeout=DEFAULT_FULL_SUITE_TIMEOUT_SECONDS))
+            audit_passed = bool(test_run_details.get("passed", False))
         details["test_run"] = test_run_details
-        evaluator = SemanticCodeEvaluator(workspace_root=graph.workspace_path)
-        eval_report = evaluator.evaluate()
+        eval_report = SemanticCodeEvaluator(workspace_root=graph.workspace_path).evaluate()
         details["semantic_evaluation"] = eval_report.model_dump()
-        if strict_audit and not eval_report.passed_gate:
-            audit_passed = False
         if not probes_ok:
             audit_passed = False
             warnings.append("Executable hardening probes are not GREEN; AUDIT failed (IMP-0066).")
+        audit_passed = audit_passed and not (strict_audit and not eval_report.passed_gate)
         return audit_passed, secret_ok, wiring_ok
     # -- Orchestration loop ------------------------------------------------
 

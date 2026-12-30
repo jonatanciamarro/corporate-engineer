@@ -1957,7 +1957,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0136: Executor real de codigo injetavel no `cli run` (live ponta a ponta ate Gate 2)
 - **Categoria**: `AUTOMATION` | `RELIABILITY` | `CAPABILITY`
-- **Status**: `IMPLEMENTED` (Gate 1 CONFIRM em 2026-12-29; branch `feat/IMP-0136-opencode-executor`; ADR-071 + spec IMP-0136 + executor OpenCode + wiring CLI/graph + testes RED/GREEN)
+- **Status**: `VERIFIED` (mergeado [PR #161](https://github.com/jonatanciamarro/corporate-engineer/pull/161), `a4fed14`; Gate 1 CONFIRM; ADR-071 + spec IMP-0136 + executor OpenCode + wiring CLI/graph; CI/pre-push smoke verde)
 - **Prioridade**: P0 (diagnostico arquitetural do pipeline Fase 0 -> Gate 2, 2026-12-29)
 - **Data de Descoberta**: 2026-12-29
 - **Problema / Limitacao Atual**: `handle_run` (`cli/commands/orchestrator.py`) chama `graph.run_pipeline(...)` sem `code_executor`; em `run_pipeline` (`orchestrator/graph.py`) `no_executor = (not dry_run) and (code_executor is None)`; `run_implement_audit_loop` (`orchestrator/graph_phases.py`) encerra em `SIMULATED_NO_EXECUTOR` na fase AUDIT. Na pratica, `cli run` live (sem `--dry-run`) nunca alcanca o Gate 2/DELIVER; so `--dry-run` ou chamada Python com executor (usada em testes) completa o ciclo. O `ASTSelfHealingFixer` da Fase 3 apenas corrige AST de arquivos existentes; nao implementa a mudanca pedida.

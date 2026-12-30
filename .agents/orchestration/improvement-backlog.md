@@ -1972,7 +1972,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0137: Contratos, orcamento estrutural e reachability strict no AUDIT/pre-Gate 2
 - **Categoria**: `QUALITY` | `GOVERNANCE` | `RELIABILITY`
-- **Status**: `SAVED_NOT_APPROVED` (aprovado pelo usuario em 2026-12-29 apenas para registro; implementacao exige Gate 1)
+- **Status**: `IMPLEMENTED` (Gate 1 CONFIRM 2026-12-30; branch feat/IMP-0137-strict-audit-contracts; strict audit bloqueia contracts docs-safe + structure + reachability)
 - **Prioridade**: P0 (diagnostico arquitetural do pipeline Fase 0 -> Gate 2, 2026-12-29)
 - **Data de Descoberta**: 2026-12-29
 - **Problema / Limitacao Atual**: `_run_audit_checks` (`orchestrator/graph_phases.py`) cobre apenas secret scan, wiring audit com `strict_reachability=False` (`quality/gate.py`), suite completa somente se `strict_audit`, scorecard e probes. Ficam fora do AUDIT->Gate 2: `ContractEnforcer` (branch/state/PR/ADR/registry/spec/threat/glossary/encoding/flaky/pr-evidence), `QualityGateRunner.run_structure_audit()` (`StructuralBudgetAuditor` com baseline ratchet) e reachability estrita; esses checks so rodam em `audit --contracts/--structure/--wiring`, hook Stop ou CI. O pipeline pode aprovar no Gate 2 codigo que quebra contrato de governanca/orcamento ou deixa modulo inalcancavel.

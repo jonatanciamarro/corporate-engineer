@@ -11,7 +11,7 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `feat/IMP-0139-strict-audit-default` | ?? IMP-0139 em implementa??o (Gate 1 CONFIRM). Ordem soberana: IMP-0139 -> IMP-0137 -> IMP-0138 -> IMP-0141 -> IMP-0140. |
+| **Branch Ativa** | `feat/IMP-0137-strict-audit-contracts` (stacked on IMP-0139) | ?? IMP-0137 em implementa??o (Gate 1 CONFIRM). Ordem soberana: IMP-0139 -> IMP-0137 -> IMP-0138 -> IMP-0141 -> IMP-0140. |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ativo e verificado em 2026-12-29 (`doctor` HEALTHY); histórico de recuperações consolidado na Seção 5 |
 | **Armazenamento Total** | 🟢 **70.4 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.14.1`) |
 | **Testes (Pytest + Hypothesis)** | 🟢 **959 passed, 1 skipped (suíte completa, 2026-12-26)** | Histórico consolidado na Seção 5 (último: suíte completa **959 passed** em 2026-12-26, 490.41s, inclui piloto BDD do `IMP-0124`; smoke anterior **726 passed** em 2026-12-23) |
@@ -29,7 +29,7 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-> **Onda Ativa**: IMP-0139 (P1/S, Gate 1 CONFIRM) ? strict-audit default ON na CLI + timeout 900s no audit do grafo. Ordem soberana: IMP-0139 -> IMP-0137 -> IMP-0138 -> IMP-0141 -> IMP-0140.
+> **Onda Ativa**: IMP-0137 (P0/M, Gate 1 CONFIRM) ? strict audit do grafo bloqueia structure + docs-safe contracts + wiring strict_reachability. Stacked sobre IMP-0139 (PR #164). Ordem: IMP-0139 -> IMP-0137 -> IMP-0138 -> IMP-0141 -> IMP-0140.
 
 ### Onda Concluída ✅ — Programa de Sprints `IMP-0086`–`IMP-0105` (20 melhorias aprovadas em 2026-12-22):
 - **Sprint 1** (registro & sinal de sessão, [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125)): `IMP-0089` logs no `.gitignore`; `IMP-0093` `state.md` compacto; `IMP-0094` tabela do backlog aposentada; `IMP-0103` drift "merged" no resumo.

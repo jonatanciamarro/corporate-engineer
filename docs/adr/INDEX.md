@@ -77,3 +77,4 @@
 | ADR-070 | [Contract-Driven Externo — Manifesto Consumer/Provider MCP + Hooks (`IMP-0126`)](ADR-070-mcp-hooks-consumer-contract.md) |
 | ADR-071 | [Executor OpenCode injetavel no `cli run` (IMP-0136)](ADR-071-imp0136-opencode-executor-cli-run.md) |
 | ADR-072 | [Strict audit default na CLI e timeout coerente no grafo (IMP-0139)](ADR-072-imp0139-strict-audit-default-timeout.md) |
+| ADR-073 | [Strict audit no grafo bloqueia contratos/estrutura/reachability (IMP-0137)](ADR-073-imp0137-strict-audit-contracts-structure-reachability.md) |

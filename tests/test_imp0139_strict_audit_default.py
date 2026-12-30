@@ -55,7 +55,15 @@ def test_req_imp0139_graph_audit_uses_full_suite_timeout(tmp_path, monkeypatch):
     )
     captured = {}
     monkeypatch.setattr(graph.quality_runner, "run_secret_scan", lambda: {"passed": True, "findings": []})
-    monkeypatch.setattr(graph.quality_runner, "run_wiring_audit", lambda: {"passed": True, "report": {}, "unwired_modules": [], "missing_test_modules": [], "runtime_reachability": {"passed": True}, "strict_reachability": False})
+    monkeypatch.setattr(graph.quality_runner, "run_wiring_audit", lambda strict_reachability=False: {"passed": True, "report": {}, "unwired_modules": [], "missing_test_modules": [], "runtime_reachability": {"passed": True}, "strict_reachability": strict_reachability})
+    monkeypatch.setattr(graph.quality_runner, "run_structure_audit", lambda: {"passed": True, "violations": []})
+    class _E:
+        def __init__(self, workspace_root=None):
+            pass
+        def audit(self, scope="all", commit_message=None):
+            from corporate_engineer.quality.contract_enforcer import ContractAuditReport
+            return ContractAuditReport(workspace_root=".", passed=True, violations=[], checked_contracts=[scope], duration_ms=0)
+    monkeypatch.setattr("corporate_engineer.quality.contract_enforcer.ContractEnforcer", _E)
     def fake_run_tests(**kwargs):
         captured.update(kwargs)
         return {"passed": True, "exit_code": 0, "stdout": "ok", "stderr": "", "command": "pytest"}

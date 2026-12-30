@@ -25,6 +25,7 @@ from corporate_engineer.models import (
     RunExecutionReport,
     RunExecutionStatus,
 )
+from corporate_engineer.quality.gate import DEFAULT_FULL_SUITE_TIMEOUT_SECONDS, resolve_test_timeout
 from corporate_engineer.quality.phase_contract import (
     ENGINE_AUDIT,
     GATE_2,
@@ -659,26 +660,24 @@ class PipelinePhaseExecutor:
         details["secret_scan"] = secret_scan
         secret_ok = bool(secret_scan.get("passed", False))
         audit_passed = secret_ok
-
         wiring_audit = graph.quality_runner.run_wiring_audit()
         details["wiring_audit"] = wiring_audit
         wiring_ok = bool(wiring_audit.get("passed", False))
         if strict_audit and not wiring_ok:
             audit_passed = False
-
         test_run_details: dict[str, Any] = {}
         if strict_audit and audit_passed:
-            test_res = graph.quality_runner.run_tests()
+            test_res = graph.quality_runner.run_tests(
+                timeout=resolve_test_timeout(default_timeout=DEFAULT_FULL_SUITE_TIMEOUT_SECONDS)
+            )
             test_run_details = test_res
             audit_passed = bool(test_res.get("passed", False))
         details["test_run"] = test_run_details
-
         evaluator = SemanticCodeEvaluator(workspace_root=graph.workspace_path)
         eval_report = evaluator.evaluate()
         details["semantic_evaluation"] = eval_report.model_dump()
         if strict_audit and not eval_report.passed_gate:
             audit_passed = False
-
         if not probes_ok:
             audit_passed = False
             warnings.append("Executable hardening probes are not GREEN; AUDIT failed (IMP-0066).")

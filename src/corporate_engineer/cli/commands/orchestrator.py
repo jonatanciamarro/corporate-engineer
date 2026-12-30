@@ -36,8 +36,9 @@ def register_run_parser(subparsers: Any) -> argparse.ArgumentParser:
     )
     run_parser.add_argument(
         "--strict-audit",
-        action="store_true",
-        help="Run strict test suite verification in audit gate",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Run strict test suite verification in audit gate (default: on for live, off for --dry-run)",
     )
     run_parser.add_argument(
         "--interactive-gates",
@@ -304,7 +305,8 @@ def handle_run(args: argparse.Namespace) -> int:
     )
     graph = AutonomousEngineeringGraph(task=task)
     dry_run = getattr(args, "dry_run", False)
-    strict_audit = getattr(args, "strict_audit", False)
+    strict_audit_arg = getattr(args, "strict_audit", None)
+    strict_audit = (not dry_run) if strict_audit_arg is None else bool(strict_audit_arg)
     interactive_gates = getattr(args, "interactive_gates", False)
     fmt = getattr(args, "format", "text")
     output_path = getattr(args, "output", None)

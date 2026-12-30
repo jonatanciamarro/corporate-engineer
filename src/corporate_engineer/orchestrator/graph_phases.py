@@ -667,7 +667,9 @@ class PipelinePhaseExecutor:
             audit_passed = False
         test_run_details: dict[str, Any] = {}
         if strict_audit and audit_passed:
-            test_res = graph.quality_runner.run_tests(timeout=resolve_test_timeout(default_timeout=DEFAULT_FULL_SUITE_TIMEOUT_SECONDS))
+            test_res = graph.quality_runner.run_tests(
+                timeout=resolve_test_timeout(default_timeout=DEFAULT_FULL_SUITE_TIMEOUT_SECONDS)
+            )
             test_run_details = test_res
             audit_passed = bool(test_res.get("passed", False))
         details["test_run"] = test_run_details
@@ -680,6 +682,7 @@ class PipelinePhaseExecutor:
             audit_passed = False
             warnings.append("Executable hardening probes are not GREEN; AUDIT failed (IMP-0066).")
         return audit_passed, secret_ok, wiring_ok
+
     # -- Orchestration loop ------------------------------------------------
 
     def run_pipeline_loop(

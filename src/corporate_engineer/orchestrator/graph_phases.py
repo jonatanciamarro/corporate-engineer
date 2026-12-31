@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, Any
 
 from corporate_engineer.models import (
     CodeDiff,
@@ -25,6 +25,13 @@ from corporate_engineer.models import (
     RunExecutionReport,
     RunExecutionStatus,
 )
+from corporate_engineer.orchestrator.phase_outcomes import (
+    AuditLoopOutcome,
+    GatePhaseOutcome,
+    LoopOutcome,
+    PlanningPhaseOutcome,
+    advance_gate_reprompt,
+)
 from corporate_engineer.quality.gate import DEFAULT_FULL_SUITE_TIMEOUT_SECONDS, resolve_test_timeout
 from corporate_engineer.quality.phase_contract import (
     ENGINE_AUDIT,
@@ -34,50 +41,6 @@ from corporate_engineer.quality.phase_contract import (
 
 if TYPE_CHECKING:
     from corporate_engineer.orchestrator.graph import AutonomousEngineeringGraph
-
-
-class GatePhaseOutcome(NamedTuple):
-    """Control-flow result of a human gate phase (IMP-0070).
-
-    ``terminal_report`` ends the pipeline; ``reprompt_prompt`` asks the caller
-    to continue the main loop with a (possibly empty) replacement prompt.
-    """
-
-    terminal_report: RunExecutionReport | None = None
-    reprompt_prompt: str | None = None
-
-
-class PlanningPhaseOutcome(NamedTuple):
-    """Result of the planning + adversarial dialectic phase (IMP-0070)."""
-
-    anticipation_plan: Any
-    spec: RevisedPromptSpec
-    dialectical_result: DialecticalLoopResult
-    terminal_report: RunExecutionReport | None = None
-
-
-class AuditLoopOutcome(NamedTuple):
-    """Result of the implement/audit retry loop (IMP-0070)."""
-
-    terminal_report: RunExecutionReport | None = None
-    audit_passed: bool = False
-    secret_ok: bool = False
-    wiring_ok: bool = False
-
-
-class LoopOutcome(NamedTuple):
-    """Result of the phase orchestration loop (IMP-0070)."""
-
-    current_prompt: str
-    terminal_report: RunExecutionReport | None = None
-
-
-def advance_gate_reprompt(
-    new_prompt: str, reprompt_count: int, current_prompt: str
-) -> tuple[int, str]:
-    """Apply one Gate reprompt: bump the shared counter and swap the prompt when given."""
-    stripped = new_prompt.strip()
-    return reprompt_count + 1, stripped or current_prompt
 
 
 class PipelinePhaseExecutor:
@@ -644,10 +607,13 @@ class PipelinePhaseExecutor:
         details["hardening_probes"] = [probe.model_dump() for probe in probes]
         return probes_ok
 
-    def _run_audit_checks(self, *, probes_ok: bool, strict_audit: bool, details: dict[str, Any], warnings: list[str]) -> tuple[bool, bool, bool]:
+    def _run_audit_checks(
+        self, *, probes_ok: bool, strict_audit: bool, details: dict[str, Any], warnings: list[str]
+    ) -> tuple[bool, bool, bool]:
         """Run the Phase 4 static/runtime audits; returns (audit_passed, secret_ok, wiring_ok)."""
         from corporate_engineer.eval.scorecard import SemanticCodeEvaluator
         from corporate_engineer.quality.contract_enforcer import ContractEnforcer
+
         graph = self.graph
         secret_scan = graph.quality_runner.run_secret_scan()
         details["secret_scan"] = secret_scan
@@ -663,14 +629,36 @@ class PipelinePhaseExecutor:
         if strict_audit and audit_passed:
             details["structure_audit"] = structure = graph.quality_runner.run_structure_audit()
             audit_passed = bool(structure.get("passed", False))
-            safe = {"adr-integrity","registry-truth","agents-reachability","spec-traceability","threat-traceability","glossary-drift","encoding-hygiene","flaky-quarantine"}
-            viols = [v for v in ContractEnforcer(workspace_root=graph.workspace_path).audit(scope="all").violations if v.contract_id in safe]
+            safe = {
+                "adr-integrity",
+                "registry-truth",
+                "agents-reachability",
+                "spec-traceability",
+                "threat-traceability",
+                "glossary-drift",
+                "encoding-hygiene",
+                "flaky-quarantine",
+            }
+            viols = [
+                v
+                for v in ContractEnforcer(workspace_root=graph.workspace_path)
+                .audit(scope="all")
+                .violations
+                if v.contract_id in safe
+            ]
             blocking = [v.model_dump() for v in viols if v.severity == "BLOCK"]
-            details["contract_audit"] = {"scope":"docs-safe","passed":not blocking,"blocking":blocking,"warnings":[v.model_dump() for v in viols if v.severity != "BLOCK"]}
+            details["contract_audit"] = {
+                "scope": "docs-safe",
+                "passed": not blocking,
+                "blocking": blocking,
+                "warnings": [v.model_dump() for v in viols if v.severity != "BLOCK"],
+            }
             audit_passed = audit_passed and not blocking
         test_run_details: dict[str, Any] = {}
         if strict_audit and audit_passed:
-            test_run_details = graph.quality_runner.run_tests(timeout=resolve_test_timeout(default_timeout=DEFAULT_FULL_SUITE_TIMEOUT_SECONDS))
+            test_run_details = graph.quality_runner.run_tests(
+                timeout=resolve_test_timeout(default_timeout=DEFAULT_FULL_SUITE_TIMEOUT_SECONDS)
+            )
             audit_passed = bool(test_run_details.get("passed", False))
         details["test_run"] = test_run_details
         eval_report = SemanticCodeEvaluator(workspace_root=graph.workspace_path).evaluate()
@@ -680,6 +668,7 @@ class PipelinePhaseExecutor:
             warnings.append("Executable hardening probes are not GREEN; AUDIT failed (IMP-0066).")
         audit_passed = audit_passed and not (strict_audit and not eval_report.passed_gate)
         return audit_passed, secret_ok, wiring_ok
+
     # -- Orchestration loop ------------------------------------------------
 
     def run_pipeline_loop(

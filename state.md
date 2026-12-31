@@ -11,7 +11,7 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `feat/IMP-0137-strict-audit-contracts` (stacked on IMP-0139) | ?? IMP-0137 em implementa??o (Gate 1 CONFIRM). Ordem soberana: IMP-0139 -> IMP-0137 -> IMP-0138 -> IMP-0141 -> IMP-0140. |
+| **Branch Ativa** | `fix/ci-green-autonomous-runner-budget` | 🟡 Fix de CI herdado de `main`: slow tier (teste legado de `code_executor` × dry-run), orçamento estrutural pós-`ruff format` (outcomes em `phase_outcomes.py`). PR-CORP-120. |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ativo e verificado em 2026-12-29 (`doctor` HEALTHY); histórico de recuperações consolidado na Seção 5 |
 | **Armazenamento Total** | 🟢 **70.4 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.14.1`) |
 | **Testes (Pytest + Hypothesis)** | 🟢 **959 passed, 1 skipped (suíte completa, 2026-12-26)** | Histórico consolidado na Seção 5 (último: suíte completa **959 passed** em 2026-12-26, 490.41s, inclui piloto BDD do `IMP-0124`; smoke anterior **726 passed** em 2026-12-23) |
@@ -106,6 +106,7 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2026-12-31` | Corp-Pipeline Master Orchestrator (CI fix) | Destrava slow tier/self-heal herdados: teste legado de `code_executor` em `dry_run` alinhado a REQ-IMP-0136-03 (`dry_run=False` no caminho live); outcomes movidos para `orchestrator/phase_outcomes.py` (graph_phases <800 LOC pós-format). PR-CORP-120. |
 | `2026-12-29` | Corp-Pipeline Master Orchestrator (IMP-0136 Gate 1+RED/GREEN) | Gate 1 CONFIRM; ADR-071/plan/spec REQ-01..06; `code_executor.py` (OpenCode default, fail-closed path/segredo/timeout/binário ausente); CLI `--executor` + graph fail-closed precoce; 7+18 testes verdes; ruff/mypy/wiring PASS. |
 | `2026-12-29` | Corp-Pipeline Master Orchestrator (Propostas P0/P1 pipeline Fase 0 → Gate 2) | Diagnóstico do pipeline automático concluído; registradas 6 propostas no backlog como `SAVED_NOT_APPROVED` — `IMP-0136` executor real injetável no `cli run` (P0), `IMP-0137` contratos + orçamento estrutural + reachability strict no AUDIT/pre-Gate 2 (P0), `IMP-0138` phase-contract audit no run real (P0), `IMP-0139` `--strict-audit` default true + timeout coerente (P1), `IMP-0140` BDD/ATDD na Fase 2 (P1), `IMP-0141` loop dialético único em MEDIUM/HIGH (P1). Aprovadas pelo usuário apenas para registro; implementação exige Gate 1. Nenhum código alterado; `IMP-0134` segue único `APPROVED`. PR em `docs/pull_requests/PR-CORP-114.md`. |
 | `2026-12-29` | Corp-Pipeline Master Orchestrator (Turnover PR #159 + reconciliação do backlog) | [PR #159](https://github.com/jonatanciamarro/corporate-engineer/pull/159) mergeado (`7d064b3`); backlog reconciliado promovendo `IMP-0130`/`IMP-0131`/`IMP-0132`/`IMP-0133`/`IMP-0135` a `VERIFIED` (mergeados em #152–#158); `state.md` §1 `main` sincronizada, §2 sem onda ativa; único `APPROVED` restante: `IMP-0134`. Turnover em `docs/turnover-backlog-reconcile-2026-12-29` (PR-CORP-113). |

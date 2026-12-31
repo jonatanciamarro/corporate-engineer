@@ -239,16 +239,9 @@ class ProactiveAnticipator:
 
         blast_radius = spec.affected_modules if spec.affected_modules else target_impl_files
 
-        adversarial_verdict: AdversarialVerdict | None = None
-        dialectical_summary = ""
-        if risk_level in ("MEDIUM", "HIGH"):
-            dialectical_res = self._run_dialectical_stress_test(
-                prompt=prompt,
-                metaprompt=spec.metaprompt,
-                risk_level=risk_level,
-            )
-            adversarial_verdict = dialectical_res.verdict
-            dialectical_summary = self._format_dialectical_summary(dialectical_res)
+        adversarial_verdict, dialectical_result, dialectical_summary = self._phase0_dialectical(
+            prompt, spec.metaprompt, risk_level
+        )
 
         # 1c. o-que-voce-faria: parecer Staff+ ancorado no contexto já injetado.
         # Em LOW/bypass o Gate 1 é pulado, então o parecer não teria consumidor.
@@ -289,6 +282,7 @@ class ProactiveAnticipator:
             blast_radius_estimate=blast_radius,
             structured_metaprompt=spec.metaprompt,
             adversarial_verdict=adversarial_verdict,
+            dialectical_result=dialectical_result,
             dialectical_summary=dialectical_summary,
             staff_brief=staff_brief,
             staff_brief_summary=staff_brief_summary,
@@ -297,6 +291,15 @@ class ProactiveAnticipator:
             fallback_warnings=format_fallback_warnings(captured_fallbacks),
             doctor_summary=doctor_summary,
         )
+
+    def _phase0_dialectical(
+        self, prompt: str, metaprompt: str, risk_level: str
+    ) -> tuple[AdversarialVerdict | None, DialecticalLoopResult | None, str]:
+        """Run the Phase 0 dialectical loop once for MEDIUM/HIGH (IMP-0141)."""
+        if risk_level not in ("MEDIUM", "HIGH"):
+            return None, None, ""
+        result = self._run_dialectical_stress_test(prompt, metaprompt, risk_level)
+        return result.verdict, result, self._format_dialectical_summary(result)
 
     def _run_dialectical_stress_test(
         self,

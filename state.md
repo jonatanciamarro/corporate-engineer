@@ -11,7 +11,7 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `feat/IMP-0138-phase-contract-runtime` | 🟡 IMP-0138 (phase-contract audit no run real; PR #166; base `main` `c8227d5`). Stack: IMP-0138 → IMP-0141 (#167) → IMP-0140 (#168, draft). |
+| **Branch Ativa** | `feat/IMP-0141-dedupe-dialectical` | 🟡 IMP-0141 (dedupe dialectical; PR #167) rebased sobre IMP-0138 (`cdcbd8f`). Stack: IMP-0138 (#166) → IMP-0141 (#167) → IMP-0140 (#168, draft). |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ativo e verificado em 2026-12-31 (`doctor` HEALTHY); histórico de recuperações consolidado na Seção 5 |
 | **Armazenamento Total** | 🟢 **70.4 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.14.1`) |
 | **Testes (Pytest + Hypothesis)** | 🟢 **959 passed, 1 skipped (suíte completa, 2026-12-26)** | Histórico consolidado na Seção 5 (último: suíte completa **959 passed** em 2026-12-26, 490.41s, inclui piloto BDD do `IMP-0124`; smoke anterior **726 passed** em 2026-12-23) |
@@ -29,7 +29,7 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-> **Onda Ativa**: IMP-0138 (PR #166) phase-contract audit no run real (captura de eventos + bloqueio antes do Gate 2), rebased sobre `main` `c8227d5`; empilhados IMP-0141 (#167) e IMP-0140 (#168, draft).
+> **Onda Ativa**: IMP-0138 (#166) + IMP-0141 (#167) reempilhados sobre `main` `c8227d5` (sem commits squash-mergeados). Pendente: IMP-0140 (#168).
 
 > 📚 Conteúdo anterior arquivado em [docs/history/state_archive_v2.md](docs/history/state_archive_v2.md) (`IMP-0114`).
 

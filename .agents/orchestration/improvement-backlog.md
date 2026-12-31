@@ -1,719 +1,719 @@
-# Backlog Contínuo de Melhorias (`improvement-backlog.md`)
+# Backlog Cont├¡nuo de Melhorias (`improvement-backlog.md`)
 
-> **Repositório Persistente de Oportunidades de Evolução do Framework**  
-> *Governança estrita: Descoberta → Recomendação → Salvamento com Aprovação do Usuário → Implementação.*
+> **Reposit├│rio Persistente de Oportunidades de Evolu├º├úo do Framework**  
+> *Governan├ºa estrita: Descoberta ÔåÆ Recomenda├º├úo ÔåÆ Salvamento com Aprova├º├úo do Usu├írio ÔåÆ Implementa├º├úo.*
 
 ---
 
-## 1. Protocolo de Governança do Backlog
+## 1. Protocolo de Governan├ºa do Backlog
 
-Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Master Orchestrator**, garantindo que nenhuma oportunidade valiosa seja perdida ou implementada sem aprovação prévia.
+Este cat├ílogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Master Orchestrator**, garantindo que nenhuma oportunidade valiosa seja perdida ou implementada sem aprova├º├úo pr├®via.
 
 ### Estados do Ciclo de Vida:
-- `PROPOSED`: Descoberta inicial pela inteligência do orquestrador; aguardando apreciação do usuário.
-- `SAVED_NOT_APPROVED`: Usuário aprovou o salvamento para backlog, mas ainda não autorizou a implementação.
-- `APPROVED`: Usuário autorizou formalmente o início do desenvolvimento.
+- `PROPOSED`: Descoberta inicial pela intelig├¬ncia do orquestrador; aguardando aprecia├º├úo do usu├írio.
+- `SAVED_NOT_APPROVED`: Usu├írio aprovou o salvamento para backlog, mas ainda n├úo autorizou a implementa├º├úo.
+- `APPROVED`: Usu├írio autorizou formalmente o in├¡cio do desenvolvimento.
 - `IN_PROGRESS`: Em desenvolvimento ativo seguindo o Corp-Pipeline (Fase 1 a 5).
-- `IMPLEMENTED`: Código implementado e pre-flight aprovado com testes verdes.
-- `VERIFIED`: Validado formalmente em produção ou mergeado no branch principal.
+- `IMPLEMENTED`: C├│digo implementado e pre-flight aprovado com testes verdes.
+- `VERIFIED`: Validado formalmente em produ├º├úo ou mergeado no branch principal.
 - `REJECTED`: Analisado e descartado com justificativa documentada.
 - `DEFERRED`: Postergado para milestones futuras.
-- `SUPERSEDED`: Substituído por uma proposta ou arquitetura mais moderna.
+- `SUPERSEDED`: Substitu├¡do por uma proposta ou arquitetura mais moderna.
 
 ---
 
 ## 2. Tabela de Registro Geral de Melhorias
 
-> Índice aposentado em 2026-12-22 (`IMP-0094`): a tabela parou no `IMP-0054` e duplicava
-> os status das seções detalhadas (Seção 3), gerando drift de registro. Fonte única de
-> verdade: as seções `### 🔹 IMP-XXXX` abaixo, na ordem do ID.
+> ├ìndice aposentado em 2026-12-22 (`IMP-0094`): a tabela parou no `IMP-0054` e duplicava
+> os status das se├º├Áes detalhadas (Se├º├úo 3), gerando drift de registro. Fonte ├║nica de
+> verdade: as se├º├Áes `### ­ƒö╣ IMP-XXXX` abaixo, na ordem do ID.
 
 ---
 
-## 3. Especificação Detalhada das Propostas
+## 3. Especifica├º├úo Detalhada das Propostas
 
 ---
 
-### 🔹 IMP-0001: Detecção Automática do `.venv` no `stack_detector.py`
+### ­ƒö╣ IMP-0001: Detec├º├úo Autom├ítica do `.venv` no `stack_detector.py`
 - **Categoria**: `AUTOMATION` | `RELIABILITY`
 - **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-19
-- **Problema / Limitação Atual**: No Windows, se o desenvolvedor executa `pytest` ou `python` pelo terminal padrão sem o `.venv` ativado no path, o Python global pode não conter as dependências instaladas (`hypothesis`, `pytest-cov`, `pydantic`), causando falhas falsas. O `stack_detector.py` atualmente emite comandos genéricos como `pytest` ao invés de apontar para `.venv\Scripts\pytest` quando o `.venv` existe localmente.
-- **Solução Proposta**: Atualizar `stack_detector.py` para inspecionar se a pasta `.venv` existe no root. Em caso afirmativo no Windows, sugerir `.venv\Scripts\<tool>` ou `.venv/bin/<tool>` em sistemas Unix/macOS.
-- **Benefícios Esperados**: Execução determinística dos testes e ferramentas de qualidade sem necessidade de ativação manual do virtualenv.
+- **Problema / Limita├º├úo Atual**: No Windows, se o desenvolvedor executa `pytest` ou `python` pelo terminal padr├úo sem o `.venv` ativado no path, o Python global pode n├úo conter as depend├¬ncias instaladas (`hypothesis`, `pytest-cov`, `pydantic`), causando falhas falsas. O `stack_detector.py` atualmente emite comandos gen├®ricos como `pytest` ao inv├®s de apontar para `.venv\Scripts\pytest` quando o `.venv` existe localmente.
+- **Solu├º├úo Proposta**: Atualizar `stack_detector.py` para inspecionar se a pasta `.venv` existe no root. Em caso afirmativo no Windows, sugerir `.venv\Scripts\<tool>` ou `.venv/bin/<tool>` em sistemas Unix/macOS.
+- **Benef├¡cios Esperados**: Execu├º├úo determin├¡stica dos testes e ferramentas de qualidade sem necessidade de ativa├º├úo manual do virtualenv.
 - **Componentes Afetados**: `.agents/skills/corp-pipeline/scripts/stack_detector.py`.
-- **Complexidade**: Baixa (10-15 linhas de código).
-- **Riscos**: Mínimos.
-- **Critérios de Aceite**: `stack_detector.py` retorna caminhos do virtualenv quando detectado; testes unitários cobrem o comportamento.
+- **Complexidade**: Baixa (10-15 linhas de c├│digo).
+- **Riscos**: M├¡nimos.
+- **Crit├®rios de Aceite**: `stack_detector.py` retorna caminhos do virtualenv quando detectado; testes unit├írios cobrem o comportamento.
 
 ---
 
-### 🔹 IMP-0002: Circuit Breaker e Reconexão com Backoff no `RemoteMCPSSEClient`
+### ­ƒö╣ IMP-0002: Circuit Breaker e Reconex├úo com Backoff no `RemoteMCPSSEClient`
 - **Categoria**: `RELIABILITY` | `CAPABILITY`
 - **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-19
-- **Problema / Limitação Atual**: O cliente SSE para MCP (`RemoteMCPSSEClient`) trata desconexões imediatas, mas não possui um padrão de circuit breaker integrado com retentativas automáticas e backoff exponencial quando o endpoint remoto fica intermitente.
-- **Solução Proposta**: Implementar padrão Circuit Breaker com três estados (`CLOSED`, `OPEN`, `HALF_OPEN`) e política configurável de reconexão no cliente SSE.
-- **Benefícios Esperados**: Resiliência contra flutuações de rede corporativa e proteção contra sobrecarga em endpoints MCP degradados.
+- **Problema / Limita├º├úo Atual**: O cliente SSE para MCP (`RemoteMCPSSEClient`) trata desconex├Áes imediatas, mas n├úo possui um padr├úo de circuit breaker integrado com retentativas autom├íticas e backoff exponencial quando o endpoint remoto fica intermitente.
+- **Solu├º├úo Proposta**: Implementar padr├úo Circuit Breaker com tr├¬s estados (`CLOSED`, `OPEN`, `HALF_OPEN`) e pol├¡tica configur├ível de reconex├úo no cliente SSE.
+- **Benef├¡cios Esperados**: Resili├¬ncia contra flutua├º├Áes de rede corporativa e prote├º├úo contra sobrecarga em endpoints MCP degradados.
 - **Componentes Afetados**: `src/corporate_engineer/mcp/client.py`, `tests/test_mcp_client.py`.
-- **Complexidade**: Média (estimado: 60-80 linhas com PBT).
-- **Riscos**: Complexidade de concorrência em streaming.
-- **Critérios de Aceite**: Suíte de testes com simulação de timeout, transição de estados do circuit breaker e 100% dos testes verdes.
+- **Complexidade**: M├®dia (estimado: 60-80 linhas com PBT).
+- **Riscos**: Complexidade de concorr├¬ncia em streaming.
+- **Crit├®rios de Aceite**: Su├¡te de testes com simula├º├úo de timeout, transi├º├úo de estados do circuit breaker e 100% dos testes verdes.
 
 ---
 
-### 🔹 IMP-0003: Script de Hook `SessionStart` com Injeção de Contexto Corp-Pipeline
+### ­ƒö╣ IMP-0003: Script de Hook `SessionStart` com Inje├º├úo de Contexto Corp-Pipeline
 - **Categoria**: `AUTOMATION` | `ARCHITECTURE`
 - **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-19
-- **Problema / Limitação Atual**: Antigravity suporta `SessionStart` em `hooks.json`, mas atualmente não havia nenhum hook configurado para alertar a sessão sobre o estado do projeto e o orquestrador Corp-Pipeline ativo.
-- **Solução Proposta**: Implementar `.agents/hooks.json` apontando para um script Python em `.agents/orchestration/hooks/session_start.py` que lê o `state.md`, valida a saúde inicial e injeta a mensagem inicial no formato oficial protojson de Antigravity.
-- **Benefícios Esperados**: Inicialização consistente e imediata em qualquer nova conversa sem intervenção do usuário.
+- **Problema / Limita├º├úo Atual**: Antigravity suporta `SessionStart` em `hooks.json`, mas atualmente n├úo havia nenhum hook configurado para alertar a sess├úo sobre o estado do projeto e o orquestrador Corp-Pipeline ativo.
+- **Solu├º├úo Proposta**: Implementar `.agents/hooks.json` apontando para um script Python em `.agents/orchestration/hooks/session_start.py` que l├¬ o `state.md`, valida a sa├║de inicial e injeta a mensagem inicial no formato oficial protojson de Antigravity.
+- **Benef├¡cios Esperados**: Inicializa├º├úo consistente e imediata em qualquer nova conversa sem interven├º├úo do usu├írio.
 - **Componentes Afetados**: `.agents/hooks.json`, `.agents/orchestration/hooks/session_start.py`.
 - **Complexidade**: Baixa.
-- **Riscos**: Saída inválida se o script emitir texto solto. Deve emitir exclusivamente JSON válido no stdout.
-- **Critérios de Aceite**: Execução do script com payload de entrada mockado produz JSON estritamente em conformidade com a especificação de hooks do Antigravity.
+- **Riscos**: Sa├¡da inv├ílida se o script emitir texto solto. Deve emitir exclusivamente JSON v├ílido no stdout.
+- **Crit├®rios de Aceite**: Execu├º├úo do script com payload de entrada mockado produz JSON estritamente em conformidade com a especifica├º├úo de hooks do Antigravity.
 
 ---
 
-### 🔹 IMP-0004: Cache de Indexação AST Baseado em Hash SHA-256 de Conteúdo
+### ­ƒö╣ IMP-0004: Cache de Indexa├º├úo AST Baseado em Hash SHA-256 de Conte├║do
 - **Categoria**: `EFFICIENCY` | `PERFORMANCE`
 - **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-19
-- **Problema / Limitação Atual**: O indexador AST (`ASTCodebaseIndexer`) re-analisa todos os arquivos `.py` a cada execução de `corporate-engineer index`, mesmo quando os arquivos não foram modificados.
-- **Solução Proposta**: Integrar o padrão `content-hash-cache-pattern`, armazenando os nós AST indexados indexados por SHA-256 do arquivo fonte em arquivo `.cache/ast_index.json`.
-- **Benefícios Esperados**: Redução de até 90% no tempo de reindexação em repositórios grandes.
+- **Problema / Limita├º├úo Atual**: O indexador AST (`ASTCodebaseIndexer`) re-analisa todos os arquivos `.py` a cada execu├º├úo de `corporate-engineer index`, mesmo quando os arquivos n├úo foram modificados.
+- **Solu├º├úo Proposta**: Integrar o padr├úo `content-hash-cache-pattern`, armazenando os n├│s AST indexados indexados por SHA-256 do arquivo fonte em arquivo `.cache/ast_index.json`.
+- **Benef├¡cios Esperados**: Redu├º├úo de at├® 90% no tempo de reindexa├º├úo em reposit├│rios grandes.
 - **Componentes Afetados**: `src/corporate_engineer/rag/ast_indexer.py`.
-- **Complexidade**: Média.
-- **Riscos**: Invalidação incorreta de cache em mudanças de sintaxe.
-- **Critérios de Aceite**: Testes com Hypothesis garantem que o resultado com e sem cache é semanticamente idêntico.
+- **Complexidade**: M├®dia.
+- **Riscos**: Invalida├º├úo incorreta de cache em mudan├ºas de sintaxe.
+- **Crit├®rios de Aceite**: Testes com Hypothesis garantem que o resultado com e sem cache ├® semanticamente id├¬ntico.
 
 ---
 
-### 🔹 IMP-0005: Exportação de Diagramas Mermaid Dinâmicos a partir da CLI `dag`
+### ­ƒö╣ IMP-0005: Exporta├º├úo de Diagramas Mermaid Din├ómicos a partir da CLI `dag`
 - **Categoria**: `CAPABILITY`
 - **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-19
-- **Problema / Limitação Atual**: O comando `corporate-engineer dag` gera tabelas de texto ou JSON dos nós e transições, mas não gera diagramas visuais legíveis para documentação ou PRs.
-- **Solução Proposta**: Adicionar flag `--mermaid` ao comando `dag` que produz uma string `flowchart TD` dos estados da FSM e dependências de tarefas.
-- **Benefícios Esperados**: Visualização instantânea da topologia do grafo de engenharia e fácil inclusão em ADRs e relatórios.
+- **Problema / Limita├º├úo Atual**: O comando `corporate-engineer dag` gera tabelas de texto ou JSON dos n├│s e transi├º├Áes, mas n├úo gera diagramas visuais leg├¡veis para documenta├º├úo ou PRs.
+- **Solu├º├úo Proposta**: Adicionar flag `--mermaid` ao comando `dag` que produz uma string `flowchart TD` dos estados da FSM e depend├¬ncias de tarefas.
+- **Benef├¡cios Esperados**: Visualiza├º├úo instant├ónea da topologia do grafo de engenharia e f├ícil inclus├úo em ADRs e relat├│rios.
 - **Componentes Afetados**: `src/corporate_engineer/cli.py`, `src/corporate_engineer/orchestrator/graph.py`.
 - **Complexidade**: Baixa.
-- **Riscos**: Mínimos.
-- **Critérios de Aceite**: Flag `--mermaid` gera código Mermaid válido testado via pytest.
+- **Riscos**: M├¡nimos.
+- **Crit├®rios de Aceite**: Flag `--mermaid` gera c├│digo Mermaid v├ílido testado via pytest.
 
 ---
 
-### 🔹 IMP-0006: Motor Nativo de Mutation Testing via AST para Validação de Testes AI
+### ­ƒö╣ IMP-0006: Motor Nativo de Mutation Testing via AST para Valida├º├úo de Testes AI
 - **Categoria**: `QUALITY` | `RELIABILITY`
 - **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-20
-- **Problema / Limitação Atual**: O pipeline avalia cobertura de código em linhas (`pytest-cov`), mas não valida a assertividade real dos testes contra bugs lógicos. Testes gerados por IA correm o risco de passarem com 100% de cobertura mesmo quando há regressões de lógica sutis.
-- **Solução Proposta**: Implementar motor nativo de Mutation Testing via manipulação de AST (`src/corporate_engineer/quality/mutation.py`), integrando mutadores de operadores relacionais, booleanos e retornos. Adicionar flag `--mutation` ao subcomando `corporate-engineer audit` para calcular e reportar o Mutation Score (% de mutantes mortos pela suíte de testes).
-- **Benefícios Esperados**: Certificação objetiva de que a suíte de testes do repositório é robusta e resistente contra falhas lógicas e testes superficiais.
+- **Problema / Limita├º├úo Atual**: O pipeline avalia cobertura de c├│digo em linhas (`pytest-cov`), mas n├úo valida a assertividade real dos testes contra bugs l├│gicos. Testes gerados por IA correm o risco de passarem com 100% de cobertura mesmo quando h├í regress├Áes de l├│gica sutis.
+- **Solu├º├úo Proposta**: Implementar motor nativo de Mutation Testing via manipula├º├úo de AST (`src/corporate_engineer/quality/mutation.py`), integrando mutadores de operadores relacionais, booleanos e retornos. Adicionar flag `--mutation` ao subcomando `corporate-engineer audit` para calcular e reportar o Mutation Score (% de mutantes mortos pela su├¡te de testes).
+- **Benef├¡cios Esperados**: Certifica├º├úo objetiva de que a su├¡te de testes do reposit├│rio ├® robusta e resistente contra falhas l├│gicas e testes superficiais.
 - **Componentes Afetados**: `src/corporate_engineer/quality/mutation.py`, `src/corporate_engineer/cli.py`, `tests/test_mutation.py`.
-- **Complexidade**: Média (M).
-- **Riscos**: Tempo excessivo de execução se mutantes não forem testados de forma seletiva e isolada.
-- **Critérios de Aceite**: Motor gera mutantes sintáticos válidos, calcula taxa de mutantes mortos e sobrevive a auditoria pre-flight com 100% dos testes verdes.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: Tempo excessivo de execu├º├úo se mutantes n├úo forem testados de forma seletiva e isolada.
+- **Crit├®rios de Aceite**: Motor gera mutantes sint├íticos v├ílidos, calcula taxa de mutantes mortos e sobrevive a auditoria pre-flight com 100% dos testes verdes.
 
 ---
 
-### 🔹 IMP-0007: Evaluation-Driven Development (EDD) & Scorecard Semântico
+### ­ƒö╣ IMP-0007: Evaluation-Driven Development (EDD) & Scorecard Sem├óntico
 - **Categoria**: `GOVERNANCE` | `QUALITY`
 - **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-20
-- **Problema / Limitação Atual**: Não há comando ou módulo CLI para emitir um scorecard holístico da saúde do código (imutabilidade, tipagem Pydantic, complexidade ciclomática, ausência de code smells corporativos).
-- **Solução Proposta**: Criar o comando `corporate-engineer eval` e módulo `src/corporate_engineer/eval/` que executa avaliações semânticas estáticas e emite uma pontuação de 0 a 100 com scorecard em 5 eixos.
-- **Benefícios Esperados**: Observabilidade imediata da saúde da base de código contra degradação por agentes autônomos.
+- **Problema / Limita├º├úo Atual**: N├úo h├í comando ou m├│dulo CLI para emitir um scorecard hol├¡stico da sa├║de do c├│digo (imutabilidade, tipagem Pydantic, complexidade ciclom├ítica, aus├¬ncia de code smells corporativos).
+- **Solu├º├úo Proposta**: Criar o comando `corporate-engineer eval` e m├│dulo `src/corporate_engineer/eval/` que executa avalia├º├Áes sem├ónticas est├íticas e emite uma pontua├º├úo de 0 a 100 com scorecard em 5 eixos.
+- **Benef├¡cios Esperados**: Observabilidade imediata da sa├║de da base de c├│digo contra degrada├º├úo por agentes aut├┤nomos.
 - **Componentes Afetados**: `src/corporate_engineer/eval/`, `src/corporate_engineer/cli.py`.
-- **Complexidade**: Média (M).
-- **Riscos**: Falsos positivos em regras heurísticas de estilo se os limites não forem calibrados.
-- **Critérios de Aceite**: Comando `eval` gera scorecard JSON/tabular detalhando conformidade com os 5 eixos.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: Falsos positivos em regras heur├¡sticas de estilo se os limites n├úo forem calibrados.
+- **Crit├®rios de Aceite**: Comando `eval` gera scorecard JSON/tabular detalhando conformidade com os 5 eixos.
 
 ---
 
-### 🔹 IMP-0008: Code GraphRAG & Análise de Blast Radius / Impacto de Mudanças
+### ­ƒö╣ IMP-0008: Code GraphRAG & An├ílise de Blast Radius / Impacto de Mudan├ºas
 - **Categoria**: `EFFICIENCY` | `CAPABILITY`
 - **Status**: `VERIFIED`
 - **Data de Descoberta**: 2026-11-20
-- **Problema / Limitação Atual**: O indexador AST atual mapeia classes e métodos por arquivo, mas não calcula o grafo de impacto ("se a função X mudar, quais arquivos e testes são diretamente afetados?").
-- **Solução Proposta**: Adicionar motor de cálculo de **Blast Radius / Impact Analysis** ao indexador AST e flag `index --impact-of <arquivo/função>`.
-- **Benefícios Esperados**: Permite que o pipeline execute cirurgicamente apenas os testes afetados por uma mudança, acelerando o ciclo TDD.
+- **Problema / Limita├º├úo Atual**: O indexador AST atual mapeia classes e m├®todos por arquivo, mas n├úo calcula o grafo de impacto ("se a fun├º├úo X mudar, quais arquivos e testes s├úo diretamente afetados?").
+- **Solu├º├úo Proposta**: Adicionar motor de c├ílculo de **Blast Radius / Impact Analysis** ao indexador AST e flag `index --impact-of <arquivo/fun├º├úo>`.
+- **Benef├¡cios Esperados**: Permite que o pipeline execute cirurgicamente apenas os testes afetados por uma mudan├ºa, acelerando o ciclo TDD.
 - **Componentes Afetados**: `src/corporate_engineer/rag/ast_indexer.py`, `src/corporate_engineer/cli.py`.
-- **Complexidade**: Média (M).
-- **Riscos**: Chamadas dinâmicas (ex.: `getattr`) podem não ser detectadas via AST estático.
-- **Critérios de Aceite**: Identificação precisa de símbolos dependentes com testes demonstrando acurácia no grafo.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: Chamadas din├ómicas (ex.: `getattr`) podem n├úo ser detectadas via AST est├ítico.
+- **Crit├®rios de Aceite**: Identifica├º├úo precisa de s├¡mbolos dependentes com testes demonstrando acur├ícia no grafo.
 
 ---
 
-### 🔹 IMP-0009: OpenTelemetry Agent Tracing & Span Telemetry (OTel LLMOps)
+### ­ƒö╣ IMP-0009: OpenTelemetry Agent Tracing & Span Telemetry (OTel LLMOps)
 - **Categoria**: `OBSERVABILITY` | `RELIABILITY`
 - **Status**: `VERIFIED` (Ref: `PR-CORP-007.md`, `ADR-007`)
 - **Data de Descoberta**: 2026-11-20
-- **Problema / Limitação Atual**: A execução de DAGs, nós de agentes e ferramentas MCP não gera traces de telemetria estruturados compatíveis com OpenTelemetry, dificultando a análise de gargalos de latência, contagem de tokens consumidos e diagnóstico de bugs distribuídos.
-- **Solução Proposta**: Implementar módulo `src/corporate_engineer/telemetry/` com `AgentTracer` gerando spans padronizados (`trace_id`, `span_id`, latência, contagem de tokens, prompt/completion payload, status de erro) e exportadores locais para JSON e coletores OTel.
-- **Benefícios Esperados**: Observabilidade de nível sênior em produção para mitigar o "observability gap" em sistemas multi-agentes.
+- **Problema / Limita├º├úo Atual**: A execu├º├úo de DAGs, n├│s de agentes e ferramentas MCP n├úo gera traces de telemetria estruturados compat├¡veis com OpenTelemetry, dificultando a an├ílise de gargalos de lat├¬ncia, contagem de tokens consumidos e diagn├│stico de bugs distribu├¡dos.
+- **Solu├º├úo Proposta**: Implementar m├│dulo `src/corporate_engineer/telemetry/` com `AgentTracer` gerando spans padronizados (`trace_id`, `span_id`, lat├¬ncia, contagem de tokens, prompt/completion payload, status de erro) e exportadores locais para JSON e coletores OTel.
+- **Benef├¡cios Esperados**: Observabilidade de n├¡vel s├¬nior em produ├º├úo para mitigar o "observability gap" em sistemas multi-agentes.
 - **Componentes Afetados**: `src/corporate_engineer/telemetry/`, `src/corporate_engineer/orchestrator/graph.py`, `src/corporate_engineer/mcp/client.py`.
-- **Complexidade**: Média (M).
-- **Riscos**: Overhead de serialização se não for mantido assíncrono.
-- **Critérios de Aceite**: Spans gerados para cada nó do grafo com validação de formato e testes unitários.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: Overhead de serializa├º├úo se n├úo for mantido ass├¡ncrono.
+- **Crit├®rios de Aceite**: Spans gerados para cada n├│ do grafo com valida├º├úo de formato e testes unit├írios.
 
 ---
 
-### 🔹 IMP-0010: Surgical TDD Runner Integrado ao Git Diff & Blast Radius
+### ­ƒö╣ IMP-0010: Surgical TDD Runner Integrado ao Git Diff & Blast Radius
 - **Categoria**: `EFFICIENCY` | `QUALITY`
 - **Status**: `VERIFIED` (Ref: `PR-CORP-008.md`, `ADR-008`)
 - **Data de Descoberta**: 2026-11-20
-- **Problema / Limitação Atual**: O desenvolvedor ou agente precisa rodar `corporate-engineer blast-radius` manualmente e em seguida copiar o comando de teste para validar mudanças no código.
-- **Solução Proposta**: Criar o subcomando `corporate-engineer test-surgical` que inspeciona o `git diff` contra a branch base (ex.: `main`), calcula automaticamente o blast radius dos símbolos/arquivos alterados e executa cirurgicamente apenas os testes afetados.
-- **Benefícios Esperados**: Redução de até 80% no tempo de ciclo do loop TDD em repositórios grandes.
+- **Problema / Limita├º├úo Atual**: O desenvolvedor ou agente precisa rodar `corporate-engineer blast-radius` manualmente e em seguida copiar o comando de teste para validar mudan├ºas no c├│digo.
+- **Solu├º├úo Proposta**: Criar o subcomando `corporate-engineer test-surgical` que inspeciona o `git diff` contra a branch base (ex.: `main`), calcula automaticamente o blast radius dos s├¡mbolos/arquivos alterados e executa cirurgicamente apenas os testes afetados.
+- **Benef├¡cios Esperados**: Redu├º├úo de at├® 80% no tempo de ciclo do loop TDD em reposit├│rios grandes.
 - **Componentes Afetados**: `src/corporate_engineer/cli.py`, `src/corporate_engineer/rag/impact.py`.
-- **Complexidade**: Baixa-Média (S-M).
-- **Riscos**: Mudanças puramente dinâmicas podem exigir fallback para execução completa da suíte.
-- **Critérios de Aceite**: `test-surgical` detecta alterações locais não commitadas ou no diff da branch e executa os testes afetados retornando código 0 ou 1.
+- **Complexidade**: Baixa-M├®dia (S-M).
+- **Riscos**: Mudan├ºas puramente din├ómicas podem exigir fallback para execu├º├úo completa da su├¡te.
+- **Crit├®rios de Aceite**: `test-surgical` detecta altera├º├Áes locais n├úo commitadas ou no diff da branch e executa os testes afetados retornando c├│digo 0 ou 1.
 
 ---
 
-### 🔹 IMP-0011: MCP Enterprise Hub & Tool Multiplexer (.mcp.json pools)
+### ­ƒö╣ IMP-0011: MCP Enterprise Hub & Tool Multiplexer (.mcp.json pools)
 - **Categoria**: `INTEGRATION` | `CAPABILITY`
 - **Status**: `VERIFIED` (Ref: `PR-CORP-011.md`, `ADR-011`)
 - **Data de Descoberta**: 2026-11-20
-- **Problema / Limitação Atual**: O cliente MCP atual (`LocalMCPToolAdapter` e `RemoteMCPSSEClient`) gerencia um servidor isolado por vez via CLI ou parâmetros pontuais. Não há suporte para carregar arquivos de configuração como `.mcp.json` e orquestrar múltiplos servidores corporativos simultaneamente (ex.: GitHub, Jira, Postgres, Sentry).
-- **Solução Proposta**: Criar `MCPEnterpriseHub` que lê arquivos `.mcp.json`, instancia pools de conexões stdio/SSE com circuit breakers individuais e oferece um namespace unificado de ferramentas (`github.create_pr`, `postgres.query`, `jira.get_issue`).
-- **Benefícios Esperados**: Transforma o framework em uma plataforma unificada de consumo MCP enterprise.
+- **Problema / Limita├º├úo Atual**: O cliente MCP atual (`LocalMCPToolAdapter` e `RemoteMCPSSEClient`) gerencia um servidor isolado por vez via CLI ou par├ómetros pontuais. N├úo h├í suporte para carregar arquivos de configura├º├úo como `.mcp.json` e orquestrar m├║ltiplos servidores corporativos simultaneamente (ex.: GitHub, Jira, Postgres, Sentry).
+- **Solu├º├úo Proposta**: Criar `MCPEnterpriseHub` que l├¬ arquivos `.mcp.json`, instancia pools de conex├Áes stdio/SSE com circuit breakers individuais e oferece um namespace unificado de ferramentas (`github.create_pr`, `postgres.query`, `jira.get_issue`).
+- **Benef├¡cios Esperados**: Transforma o framework em uma plataforma unificada de consumo MCP enterprise.
 - **Componentes Afetados**: `src/corporate_engineer/mcp/hub.py`, `src/corporate_engineer/cli.py`.
-- **Complexidade**: Média (M).
-- **Riscos**: Gerenciamento de ciclo de vida de múltiplos subprocessos em sistemas Windows.
-- **Critérios de Aceite**: Carregamento de configuração multi-servidor com resolução de ferramentas e isolamento de falhas.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: Gerenciamento de ciclo de vida de m├║ltiplos subprocessos em sistemas Windows.
+- **Crit├®rios de Aceite**: Carregamento de configura├º├úo multi-servidor com resolu├º├úo de ferramentas e isolamento de falhas.
 
 ---
 
-### 🔹 IMP-0012: AST Auto-Refactor & Self-Healing Fixer (Auto-Remediação)
+### ­ƒö╣ IMP-0012: AST Auto-Refactor & Self-Healing Fixer (Auto-Remedia├º├úo)
 - **Categoria**: `AUTOMATION` | `QUALITY`
 - **Status**: `VERIFIED` (Ref: `PR-CORP-012.md`, `ADR-012`)
 - **Data de Descoberta**: 2026-11-20
-- **Problema / Limitação Atual**: Quando os subcomandos `eval` (scorecard semântico) ou `audit` detectam violações estruturais (ex.: métodos `__init__` sem `-> None`, ausência de tipos em retornos evidentes, variáveis globais indevidas), a correção necessita de intervenção manual.
-- **Solução Proposta**: Adicionar o comando `corporate-engineer fix --auto` que utiliza `ast.NodeTransformer` para aplicar correções seguras e cirúrgicas sem introduzir regressões.
-- **Benefícios Esperados**: Aumento autônomo na pontuação do scorecard semântico sem atrito manual.
+- **Problema / Limita├º├úo Atual**: Quando os subcomandos `eval` (scorecard sem├óntico) ou `audit` detectam viola├º├Áes estruturais (ex.: m├®todos `__init__` sem `-> None`, aus├¬ncia de tipos em retornos evidentes, vari├íveis globais indevidas), a corre├º├úo necessita de interven├º├úo manual.
+- **Solu├º├úo Proposta**: Adicionar o comando `corporate-engineer fix --auto` que utiliza `ast.NodeTransformer` para aplicar corre├º├Áes seguras e cir├║rgicas sem introduzir regress├Áes.
+- **Benef├¡cios Esperados**: Aumento aut├┤nomo na pontua├º├úo do scorecard sem├óntico sem atrito manual.
 - **Componentes Afetados**: `src/corporate_engineer/eval/fixer.py`, `src/corporate_engineer/cli.py`.
-- **Complexidade**: Média-Alta (M-L).
-- **Riscos**: Risco de alterar semântica do código se transformações não forem estritamente conservadoras.
-- **Critérios de Aceite**: Transformações aplicadas são validadas por re-execução da suíte de testes existente.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Riscos**: Risco de alterar sem├óntica do c├│digo se transforma├º├Áes n├úo forem estritamente conservadoras.
+- **Crit├®rios de Aceite**: Transforma├º├Áes aplicadas s├úo validadas por re-execu├º├úo da su├¡te de testes existente.
 
 ---
 
-### 🔹 IMP-0013: Open-Source System-One Decision Engine (Outlines / Local SLM)
+### ­ƒö╣ IMP-0013: Open-Source System-One Decision Engine (Outlines / Local SLM)
 - **Categoria**: `EFFICIENCY` | `ARCHITECTURE` | `PRIVACY`
 - **Status**: `VERIFIED` (Ref: `PR-CORP-009.md`, `ADR-009`)
 - **Data de Descoberta**: 2026-11-20
-- **Problema / Limitação Atual**: Decisões categóricas de alta frequência (como roteamento de subagentes na DAG, triagem de risco de mudanças para o Surgical Runner e validação semântica de regras como imutabilidade) atualmente ou dependem de casamento heurístico simples ou exigiriam invocar LLMs generativos pesados (System Two). Isso gera latência indesejada, alto custo de tokens, risco de parsing de JSON e dependência de APIs proprietárias fechadas (como Jev/TypeSafe AI).
-- **Solução Proposta**: Implementar um motor corporativo desacoplado de decisões rápidas (System One) baseado em tecnologias open-source:
-  1. *Constrained Logits Decoding*: via biblioteca `outlines` com SLMs locais leves (ex.: `Qwen/Qwen2.5-0.5B-Instruct` ou `SmolLM2-360M`) para saídas Pydantic v2 estritas com 0% de erro de schema.
-  2. *Calibração Probabilística por NLI*: via modelos compactos de inferência de linguagem natural (ex.: `ModernBERT` ou `DeBERTa-v3` via ONNX Runtime) para probabilidades contínuas (equivalente a `noul`/Yes-No).
-  3. *Arquitetura Modular com Graceful Fallback*: fallback automático para `HeuristicDecisionEngine` se dependências pesadas ou pesos locais não estiverem instalados.
-- **Benefícios Esperados**: Despacho de subagentes e decisões em sub-50ms no localhost, conformidade total de privacidade e dados corporativos (zero envio externo), 100% de precisão de schema e ausência de custos de API.
+- **Problema / Limita├º├úo Atual**: Decis├Áes categ├│ricas de alta frequ├¬ncia (como roteamento de subagentes na DAG, triagem de risco de mudan├ºas para o Surgical Runner e valida├º├úo sem├óntica de regras como imutabilidade) atualmente ou dependem de casamento heur├¡stico simples ou exigiriam invocar LLMs generativos pesados (System Two). Isso gera lat├¬ncia indesejada, alto custo de tokens, risco de parsing de JSON e depend├¬ncia de APIs propriet├írias fechadas (como Jev/TypeSafe AI).
+- **Solu├º├úo Proposta**: Implementar um motor corporativo desacoplado de decis├Áes r├ípidas (System One) baseado em tecnologias open-source:
+  1. *Constrained Logits Decoding*: via biblioteca `outlines` com SLMs locais leves (ex.: `Qwen/Qwen2.5-0.5B-Instruct` ou `SmolLM2-360M`) para sa├¡das Pydantic v2 estritas com 0% de erro de schema.
+  2. *Calibra├º├úo Probabil├¡stica por NLI*: via modelos compactos de infer├¬ncia de linguagem natural (ex.: `ModernBERT` ou `DeBERTa-v3` via ONNX Runtime) para probabilidades cont├¡nuas (equivalente a `noul`/Yes-No).
+  3. *Arquitetura Modular com Graceful Fallback*: fallback autom├ítico para `HeuristicDecisionEngine` se depend├¬ncias pesadas ou pesos locais n├úo estiverem instalados.
+- **Benef├¡cios Esperados**: Despacho de subagentes e decis├Áes em sub-50ms no localhost, conformidade total de privacidade e dados corporativos (zero envio externo), 100% de precis├úo de schema e aus├¬ncia de custos de API.
 - **Componentes Afetados**: `src/corporate_engineer/system_one/`, `src/corporate_engineer/orchestrator/`, `src/corporate_engineer/quality/`, `src/corporate_engineer/models.py`, `src/corporate_engineer/cli.py`.
-- **Complexidade**: Média (M).
-- **Riscos**: Tamanho de dependências e tempo de download inicial de modelos locais. Mitigação: empacotamento opcional (`.[system-one]`), lazy-loading e fallback heurístico nativo.
-- **Critérios de Aceite**: Contratos Pydantic v2 para `DecisionChoice`, `DecisionScore` e `DecisionNoul`; interface abstrata `SystemOneEngine` com implementação concreta e fallback estático; suíte de testes com 100% de isolamento e zero chamadas de rede externas.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: Tamanho de depend├¬ncias e tempo de download inicial de modelos locais. Mitiga├º├úo: empacotamento opcional (`.[system-one]`), lazy-loading e fallback heur├¡stico nativo.
+- **Crit├®rios de Aceite**: Contratos Pydantic v2 para `DecisionChoice`, `DecisionScore` e `DecisionNoul`; interface abstrata `SystemOneEngine` com implementa├º├úo concreta e fallback est├ítico; su├¡te de testes com 100% de isolamento e zero chamadas de rede externas.
 
 ---
 
-### 🔹 IMP-0014: Free System-One SLM Fine-Tuning Pipeline & Universal Framework Injection
+### ­ƒö╣ IMP-0014: Free System-One SLM Fine-Tuning Pipeline & Universal Framework Injection
 - **Categoria**: `EFFICIENCY` | `ARCHITECTURE` | `AI-ENGINEERING`
 - **Status**: `VERIFIED` (Ref: `PR-CORP-010.md`, `ADR-010`)
 - **Data de Descoberta**: 2026-11-20
-- **Problema / Limitação Atual**: O motor `SystemOne` introduzido em `IMP-0013` provou o valor de decisões reflexivas ultrarrápidas, mas opera apenas em um subconjunto de pontos de decisão (roteamento de agente e risco geral de diff). Além disso, não existia um pipeline padronizado, reprodutível e 100% gratuito para sintetizar datasets de domínio do framework e treinar/otimizar SLMs compactos (0.5B / 360M) via LoRA/PEFT e exportar para ONNX Int8.
-- **Solução Proposta**:
-  1. *Gerador de Dataset Sintético Corporativo (`system_one/dataset.py`)*: Extrai e sintetiza amostras tipadas Pydantic v2 cobrindo roteamento de subagentes, avaliação de risco de diffs, seleção de commit types e descarte de nós da DAG, exportando para formato compatível com Hugging Face / SFTTrainer.
-  2. *Pipeline de Fine-Tuning & Exportação Gratuita (`system_one/trainer.py` e recipe Colab/local)*: Harness de treinamento baseado em LoRA/PEFT projetado para execução a custo zero no Google Colab T4 / Kaggle / CPU local com exportação para ONNX Runtime Int8.
-  3. *Injeção Universal do System One*: Plugar o motor System One em:
-     - `orchestrator/graph.py`: Pular nós dinamicamente (`should_skip_node`) e triagem de falhas (`triage_node_failure`).
-     - `quality/surgical_runner.py`: Avaliação de expansão do escopo de testes para integração (`evaluate_scope_expansion`).
-     - `git_utils.py`: Classificação automática de tipo de commit convencional a partir do diff (`classify_commit_type`).
-     - `rag/impact.py`: Filtro e poda de contexto para redução de tokens do Sistema 2 (`prune_context`).
-  4. *CLI Corporativa*: Extensão do subcomando `corporate-engineer decide` e novo subcomando `corporate-engineer dataset`.
-- **Benefícios Esperados**: Redução de mais de 70% no consumo de tokens do Sistema 2, decisões determinísticas em sub-5ms em todo o ciclo de engenharia e autonomia cognitiva local a custo financeiro zero.
+- **Problema / Limita├º├úo Atual**: O motor `SystemOne` introduzido em `IMP-0013` provou o valor de decis├Áes reflexivas ultrarr├ípidas, mas opera apenas em um subconjunto de pontos de decis├úo (roteamento de agente e risco geral de diff). Al├®m disso, n├úo existia um pipeline padronizado, reprodut├¡vel e 100% gratuito para sintetizar datasets de dom├¡nio do framework e treinar/otimizar SLMs compactos (0.5B / 360M) via LoRA/PEFT e exportar para ONNX Int8.
+- **Solu├º├úo Proposta**:
+  1. *Gerador de Dataset Sint├®tico Corporativo (`system_one/dataset.py`)*: Extrai e sintetiza amostras tipadas Pydantic v2 cobrindo roteamento de subagentes, avalia├º├úo de risco de diffs, sele├º├úo de commit types e descarte de n├│s da DAG, exportando para formato compat├¡vel com Hugging Face / SFTTrainer.
+  2. *Pipeline de Fine-Tuning & Exporta├º├úo Gratuita (`system_one/trainer.py` e recipe Colab/local)*: Harness de treinamento baseado em LoRA/PEFT projetado para execu├º├úo a custo zero no Google Colab T4 / Kaggle / CPU local com exporta├º├úo para ONNX Runtime Int8.
+  3. *Inje├º├úo Universal do System One*: Plugar o motor System One em:
+     - `orchestrator/graph.py`: Pular n├│s dinamicamente (`should_skip_node`) e triagem de falhas (`triage_node_failure`).
+     - `quality/surgical_runner.py`: Avalia├º├úo de expans├úo do escopo de testes para integra├º├úo (`evaluate_scope_expansion`).
+     - `git_utils.py`: Classifica├º├úo autom├ítica de tipo de commit convencional a partir do diff (`classify_commit_type`).
+     - `rag/impact.py`: Filtro e poda de contexto para redu├º├úo de tokens do Sistema 2 (`prune_context`).
+  4. *CLI Corporativa*: Extens├úo do subcomando `corporate-engineer decide` e novo subcomando `corporate-engineer dataset`.
+- **Benef├¡cios Esperados**: Redu├º├úo de mais de 70% no consumo de tokens do Sistema 2, decis├Áes determin├¡sticas em sub-5ms em todo o ciclo de engenharia e autonomia cognitiva local a custo financeiro zero.
 - **Componentes Afetados**: `src/corporate_engineer/system_one/`, `src/corporate_engineer/orchestrator/`, `src/corporate_engineer/quality/`, `src/corporate_engineer/rag/`, `src/corporate_engineer/git_utils.py`, `src/corporate_engineer/models.py`, `src/corporate_engineer/cli.py`.
-- **Complexidade**: Média (M).
-- **Riscos**: Dependências opcionais pesadas no ambiente corporativo padrão. Mitigação: arquitetura pura desacoplada, fallback heurístico nativo e receitas standalone para Colab.
-- **Critérios de Aceite**: Modelos Pydantic v2 tipados (`TrainingSample`, `DatasetReport`), gerador de dataset funcional com exportação JSONL, métodos de integração nos módulos do framework, receita de fine-tuning gratuita e 100% dos testes passando com 0 erros de linter e tipagem.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: Depend├¬ncias opcionais pesadas no ambiente corporativo padr├úo. Mitiga├º├úo: arquitetura pura desacoplada, fallback heur├¡stico nativo e receitas standalone para Colab.
+- **Crit├®rios de Aceite**: Modelos Pydantic v2 tipados (`TrainingSample`, `DatasetReport`), gerador de dataset funcional com exporta├º├úo JSONL, m├®todos de integra├º├úo nos m├│dulos do framework, receita de fine-tuning gratuita e 100% dos testes passando com 0 erros de linter e tipagem.
 
 ---
 
-### 🔹 IMP-0015: Autonomous Benchmark & Eval Harness (Heuristic vs Outlines vs ONNX)
+### ­ƒö╣ IMP-0015: Autonomous Benchmark & Eval Harness (Heuristic vs Outlines vs ONNX)
 - **Categoria**: `QUALITY` | `EFFICIENCY` | `OBSERVABILITY`
 - **Status**: `VERIFIED` (Ref: `PR-CORP-015.md`, `ADR-015`)
 - **Data de Descoberta**: 2026-11-22
-- **Problema / Limitação Atual**: Com três motores de decisão disponíveis no framework (`HeuristicDecisionEngine`, `OutlinesDecisionEngine` e `ONNXNLIDecisionEngine`), não existe um comando ou módulo padronizado de benchmark que compare quantitativamente e empiricamente a acurácia, latência (P50/P95/P99), throughput (RPS) e consumo de recursos entre eles no dataset de domínio.
-- **Solução Proposta**:
-  1. *Modelos DTO Pydantic v2 (`models.py`)*: `EngineLatencyStats`, `EngineBenchmarkResult`, `BenchmarkReport` com validação estrita.
-  2. *Motor de Benchmark (`system_one/benchmark.py`)*: `SystemOneBenchmark` que executa baterias de testes em lote e isolados com temporização de alta precisão (`time.perf_counter`), cálculo estatístico de percentis e avaliação de acurácia contra outputs esperados.
+- **Problema / Limita├º├úo Atual**: Com tr├¬s motores de decis├úo dispon├¡veis no framework (`HeuristicDecisionEngine`, `OutlinesDecisionEngine` e `ONNXNLIDecisionEngine`), n├úo existe um comando ou m├│dulo padronizado de benchmark que compare quantitativamente e empiricamente a acur├ícia, lat├¬ncia (P50/P95/P99), throughput (RPS) e consumo de recursos entre eles no dataset de dom├¡nio.
+- **Solu├º├úo Proposta**:
+  1. *Modelos DTO Pydantic v2 (`models.py`)*: `EngineLatencyStats`, `EngineBenchmarkResult`, `BenchmarkReport` com valida├º├úo estrita.
+  2. *Motor de Benchmark (`system_one/benchmark.py`)*: `SystemOneBenchmark` que executa baterias de testes em lote e isolados com temporiza├º├úo de alta precis├úo (`time.perf_counter`), c├ílculo estat├¡stico de percentis e avalia├º├úo de acur├ícia contra outputs esperados.
   3. *CLI Corporativa (`cli.py`)*: Subcomando `corporate-engineer benchmark` suportando `--dataset`, `--engines`, `--iterations`, `--max-samples`, `--format [text|json|markdown]` e `--output`.
-  4. *Recomendações Automáticas*: Geração de scorecard comparativo destacando o motor vencedor em latência e acurácia.
-- **Benefícios Esperados**: Evidências científicas e reprodutíveis para guiar decisões de roteamento e dimensionamento de infraestrutura em produção.
+  4. *Recomenda├º├Áes Autom├íticas*: Gera├º├úo de scorecard comparativo destacando o motor vencedor em lat├¬ncia e acur├ícia.
+- **Benef├¡cios Esperados**: Evid├¬ncias cient├¡ficas e reprodut├¡veis para guiar decis├Áes de roteamento e dimensionamento de infraestrutura em produ├º├úo.
 - **Componentes Afetados**: `src/corporate_engineer/models.py`, `src/corporate_engineer/system_one/benchmark.py`, `src/corporate_engineer/cli.py`, `tests/test_system_one_benchmark.py`.
-- **Complexidade**: Média (M).
-- **Riscos**: Variação de latência em ambientes sem GPU ou com carga concorrente de CPU. Mitigação: fases de aquecimento (*warmup*) e múltiplas iterações com percentis P50/P95.
-- **Critérios de Aceite**: Módulo de benchmark funcional, subcomando CLI registrado, relatórios text/json/markdown válidos, 100% dos testes unitários passando e aprovação no Pre-Flight.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: Varia├º├úo de lat├¬ncia em ambientes sem GPU ou com carga concorrente de CPU. Mitiga├º├úo: fases de aquecimento (*warmup*) e m├║ltiplas itera├º├Áes com percentis P50/P95.
+- **Crit├®rios de Aceite**: M├│dulo de benchmark funcional, subcomando CLI registrado, relat├│rios text/json/markdown v├ílidos, 100% dos testes unit├írios passando e aprova├º├úo no Pre-Flight.
 
 ---
 
-### 🔹 IMP-0016: Multi-Agent Swarm Coordinator via MCP Hub
+### ­ƒö╣ IMP-0016: Multi-Agent Swarm Coordinator via MCP Hub
 - **Categoria**: `ORCHESTRATION` | `INTEGRATION` | `CAPABILITY`
 - **Status**: `VERIFIED` (Ref: `PR-CORP-016.md`, `ADR-016`)
 - **Data de Descoberta**: 2026-11-22
-- **Problema / Limitação Atual**: O framework dispõe de um catálogo canônico de 8 subagentes (`architect`, `tdd-guide`, `code-reviewer`, `python-reviewer`, `security-reviewer`, etc.) e do `MCPEnterpriseHub` (IMP-0011) com circuit breakers e poda semântica. No entanto, a execução multi-agente ainda ocorre de modo sequencial ou em tarefas isoladas na DAG. Não há um **Swarm Coordinator** nativo que despache sub-tarefas especializadas em paralelo (Fan-Out/Fan-In), injete dinamicamente apenas o subset de ferramentas MCP apropriado para cada subagente com circuit breaker individual, e agregue pareceres para formação de consenso (ex.: revisão tripartite entre arquitetura, segurança e código).
-- **Solução Proposta**:
+- **Problema / Limita├º├úo Atual**: O framework disp├Áe de um cat├ílogo can├┤nico de 8 subagentes (`architect`, `tdd-guide`, `code-reviewer`, `python-reviewer`, `security-reviewer`, etc.) e do `MCPEnterpriseHub` (IMP-0011) com circuit breakers e poda sem├óntica. No entanto, a execu├º├úo multi-agente ainda ocorre de modo sequencial ou em tarefas isoladas na DAG. N├úo h├í um **Swarm Coordinator** nativo que despache sub-tarefas especializadas em paralelo (Fan-Out/Fan-In), injete dinamicamente apenas o subset de ferramentas MCP apropriado para cada subagente com circuit breaker individual, e agregue pareceres para forma├º├úo de consenso (ex.: revis├úo tripartite entre arquitetura, seguran├ºa e c├│digo).
+- **Solu├º├úo Proposta**:
   1. *Modelos DTO Pydantic v2 (`models.py`)*: `SwarmMember`, `SwarmTaskResult`, `SwarmGoalReport`.
   2. *Motor Swarm Coordinator (`orchestrator/swarm.py`)*:
      - `SwarmCoordinator` integrado ao `MCPEnterpriseHub` e ao `SystemOneRouter`.
-     - Despacho paralelo concorrente (ThreadPool/Async) com barreira de sincronização (*join*) e agregação de consenso.
+     - Despacho paralelo concorrente (ThreadPool/Async) com barreira de sincroniza├º├úo (*join*) e agrega├º├úo de consenso.
      - Poda seletiva de ferramentas MCP por papel do subagente (`prune_tools_for_prompt`).
      - Isolamento de falhas por Circuit Breaker individual por ferramenta/servidor.
-  3. *CLI Corporativa (`cli.py`)*: Subcomando `corporate-engineer swarm` com modos `run` (Fan-Out/Fan-In para metas distribuídas) e `consensus` (revisão multi-agente concorrente com votação).
-- **Benefícios Esperados**: Execução distribuída de alta velocidade para tarefas complexas de engenharia, redução de gargalos sequenciais e governança coletiva multi-perspectiva com ferramentas seguras.
+  3. *CLI Corporativa (`cli.py`)*: Subcomando `corporate-engineer swarm` com modos `run` (Fan-Out/Fan-In para metas distribu├¡das) e `consensus` (revis├úo multi-agente concorrente com vota├º├úo).
+- **Benef├¡cios Esperados**: Execu├º├úo distribu├¡da de alta velocidade para tarefas complexas de engenharia, redu├º├úo de gargalos sequenciais e governan├ºa coletiva multi-perspectiva com ferramentas seguras.
 - **Componentes Afetados**: `src/corporate_engineer/models.py`, `src/corporate_engineer/orchestrator/swarm.py`, `src/corporate_engineer/cli.py`, `tests/test_swarm_coordinator.py`.
-- **Complexidade**: Média-Alta (M-L).
-- **Riscos**: Concorrência de subprocessos stdio de ferramentas MCP no Windows. Mitigação: isolamento por membro do swarm e fallback seguro com circuit breaker.
-- **Critérios de Aceite**: `SwarmCoordinator` despacha tarefas concorrentes, injeta ferramentas MCP com circuit breaker, agrega consenso e atinge 100% de testes passando e aprovação no Pre-Flight.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Riscos**: Concorr├¬ncia de subprocessos stdio de ferramentas MCP no Windows. Mitiga├º├úo: isolamento por membro do swarm e fallback seguro com circuit breaker.
+- **Crit├®rios de Aceite**: `SwarmCoordinator` despacha tarefas concorrentes, injeta ferramentas MCP com circuit breaker, agrega consenso e atinge 100% de testes passando e aprova├º├úo no Pre-Flight.
 
 ---
 
-### 🔹 IMP-0018: Context-Aware Metaprompt Engine & Prompt Refiner
+### ­ƒö╣ IMP-0018: Context-Aware Metaprompt Engine & Prompt Refiner
 - **Categoria**: `INTELLIGENCE` | `ORCHESTRATION` | `QUALITY`
 - **Status**: `VERIFIED` (Ref: `ADR-018`, `PR-CORP-018.md`)
 - **Data de Descoberta**: 2026-11-22
-- **Problema / Limitação Atual**: O pipeline do framework depende da qualidade e clareza do prompt inicial do usuário. Prompts informais ou sucintos (ex.: "adicione timeout no mcp") levam a desvios de escopo, ambiguidades nos testes TDD e sobrecarga na fase de perguntas investigativas do `/grill-me_v2`. Não havia uma camada formal de pré-processamento para transformar o input humano em um metaprompt técnico ancorado no contexto real do repositório (AST, domínios e contratos).
-- **Solução Proposta**:
-  1. *Modelos DTO Pydantic v2 (`models.py`)*: `RevisedPromptSpec` com requisitos funcionais, não-funcionais corporativos, módulos afetados, restrições out-of-scope, cenários TDD e score de confiança.
+- **Problema / Limita├º├úo Atual**: O pipeline do framework depende da qualidade e clareza do prompt inicial do usu├írio. Prompts informais ou sucintos (ex.: "adicione timeout no mcp") levam a desvios de escopo, ambiguidades nos testes TDD e sobrecarga na fase de perguntas investigativas do `/grill-me_v2`. N├úo havia uma camada formal de pr├®-processamento para transformar o input humano em um metaprompt t├®cnico ancorado no contexto real do reposit├│rio (AST, dom├¡nios e contratos).
+- **Solu├º├úo Proposta**:
+  1. *Modelos DTO Pydantic v2 (`models.py`)*: `RevisedPromptSpec` com requisitos funcionais, n├úo-funcionais corporativos, m├│dulos afetados, restri├º├Áes out-of-scope, cen├írios TDD e score de confian├ºa.
   2. *Motor Context-Aware Refiner (`prompt/refiner.py`)*:
-     - Detecção léxica de domínios corporativos (`mcp`, `orchestrator`, `quality`, `rag`, `system_one`, `cli`).
-     - Fast-Path Bypass determinístico para comandos operacionais (`pytest`, `git status`, `/preflight`).
-     - Síntese de metaprompt técnico em Markdown para alimentar o orquestrador e subagentes.
+     - Detec├º├úo l├®xica de dom├¡nios corporativos (`mcp`, `orchestrator`, `quality`, `rag`, `system_one`, `cli`).
+     - Fast-Path Bypass determin├¡stico para comandos operacionais (`pytest`, `git status`, `/preflight`).
+     - S├¡ntese de metaprompt t├®cnico em Markdown para alimentar o orquestrador e subagentes.
   3. *CLI Corporativa (`cli.py`)*: Subcomando `corporate-engineer prompt refine <prompt>` com flags `--bypass-gate`, `--format [text|json|markdown]`, `--workspace` e `--output`.
-- **Benefícios Esperados**: Redução de ambiguidades na entrada do pipeline, delimitação precisa de escopo, geração antecipada de casos de teste TDD e transparência via preview de refinamento.
+- **Benef├¡cios Esperados**: Redu├º├úo de ambiguidades na entrada do pipeline, delimita├º├úo precisa de escopo, gera├º├úo antecipada de casos de teste TDD e transpar├¬ncia via preview de refinamento.
 - **Componentes Afetados**: `src/corporate_engineer/models.py`, `src/corporate_engineer/prompt/`, `src/corporate_engineer/cli.py`, `tests/test_metaprompt_engine.py`.
-- **Complexidade**: Média (M).
-- **Riscos**: Reescritas desnecessárias em comandos simples. Mitigação: Fast-Path Bypass automático para comandos operacionais e queries curtas.
-- **Critérios de Aceite**: `ContextAwarePromptRefiner` funcional com suporte a bypass e enriquecimento, subcomando CLI registrado, 100% dos testes unitários passando e aprovação no Pre-Flight.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: Reescritas desnecess├írias em comandos simples. Mitiga├º├úo: Fast-Path Bypass autom├ítico para comandos operacionais e queries curtas.
+- **Crit├®rios de Aceite**: `ContextAwarePromptRefiner` funcional com suporte a bypass e enriquecimento, subcomando CLI registrado, 100% dos testes unit├írios passando e aprova├º├úo no Pre-Flight.
 
 ---
 
-### 🔹 IMP-0017: GitHub Actions Workflow de Auto-Remediação em PRs (`self-heal.yml`)
+### ­ƒö╣ IMP-0017: GitHub Actions Workflow de Auto-Remedia├º├úo em PRs (`self-heal.yml`)
 - **Categoria**: `AUTOMATION` | `QUALITY` | `CI/CD`
 - **Status**: `VERIFIED` (Ref: `ADR-017`, `PR-CORP-017.md`)
 - **Data de Descoberta**: 2026-11-22
-- **Problema / Limitação Atual**: O framework dispõe do motor `ASTSelfHealingFixer` (`src/corporate_engineer/eval/fixer.py`) e do subcomando `corporate-engineer fix --auto`, capazes de corrigir automaticamente violações estruturais comuns (`__init__ -> None`, mutabilidade em defaults, limpeza de declarações `pass` redundantes). Contudo, essa capacidade só é executada se o desenvolvedor rodar o comando localmente. Em Pull Requests abertos no GitHub, essas falhas podem quebrar o CI ou degradar a qualidade do código caso passem desapercebidas.
-- **Solução Proposta**:
+- **Problema / Limita├º├úo Atual**: O framework disp├Áe do motor `ASTSelfHealingFixer` (`src/corporate_engineer/eval/fixer.py`) e do subcomando `corporate-engineer fix --auto`, capazes de corrigir automaticamente viola├º├Áes estruturais comuns (`__init__ -> None`, mutabilidade em defaults, limpeza de declara├º├Áes `pass` redundantes). Contudo, essa capacidade s├│ ├® executada se o desenvolvedor rodar o comando localmente. Em Pull Requests abertos no GitHub, essas falhas podem quebrar o CI ou degradar a qualidade do c├│digo caso passem desapercebidas.
+- **Solu├º├úo Proposta**:
   1. *Workflow de CI (`.github/workflows/self-heal.yml`)*: Acionado em eventos `pull_request` (`opened`, `synchronize`, `reopened`).
-  2. *Etapas de Execução*:
-     - Checkout do repositório no branch do PR (`ref: ${{ github.head_ref }}`).
-     - Setup do ambiente Python e instalação de dependências mínimas.
-     - Execução de `corporate-engineer fix --auto --path src/`.
-     - Verificação de diffs locais via `git status --porcelain`.
-     - Se houver alterações aplicadas, commit e push automáticos no branch do PR (`chore(self-heal): apply automated AST fixes`).
-     - Execução da auditoria de qualidade `corporate-engineer audit --strict` com verificação estrita.
-  3. *Script / Módulo Auxiliar & Testes*: Testes automatizados em `tests/test_self_heal_workflow.py` validando sintaxe YAML do workflow, conformidade de segurança e integração com a suíte de testes.
-- **Benefícios Esperados**: Manutenção contínua e autônoma da qualidade da base de código sem exigir esforço manual de revisão em detalhes sintáticos triviais.
+  2. *Etapas de Execu├º├úo*:
+     - Checkout do reposit├│rio no branch do PR (`ref: ${{ github.head_ref }}`).
+     - Setup do ambiente Python e instala├º├úo de depend├¬ncias m├¡nimas.
+     - Execu├º├úo de `corporate-engineer fix --auto --path src/`.
+     - Verifica├º├úo de diffs locais via `git status --porcelain`.
+     - Se houver altera├º├Áes aplicadas, commit e push autom├íticos no branch do PR (`chore(self-heal): apply automated AST fixes`).
+     - Execu├º├úo da auditoria de qualidade `corporate-engineer audit --strict` com verifica├º├úo estrita.
+  3. *Script / M├│dulo Auxiliar & Testes*: Testes automatizados em `tests/test_self_heal_workflow.py` validando sintaxe YAML do workflow, conformidade de seguran├ºa e integra├º├úo com a su├¡te de testes.
+- **Benef├¡cios Esperados**: Manuten├º├úo cont├¡nua e aut├┤noma da qualidade da base de c├│digo sem exigir esfor├ºo manual de revis├úo em detalhes sint├íticos triviais.
 - **Componentes Afetados**: `.github/workflows/self-heal.yml`, `tests/test_self_heal_workflow.py`.
-- **Complexidade**: Baixa-Média (S-M).
-- **Riscos**: Loops de trigger caso o commit do bot dispare o workflow novamente. Mitigação: usar `[skip ci]` ou token padrão `GITHUB_TOKEN` que por padrão não re-dispara workflows.
-- **Critérios de Aceite**: Workflow `.github/workflows/self-heal.yml` sintaticamente válido, testado via suite automatizada, com mitigação de loops e aprovação no Pre-Flight.
+- **Complexidade**: Baixa-M├®dia (S-M).
+- **Riscos**: Loops de trigger caso o commit do bot dispare o workflow novamente. Mitiga├º├úo: usar `[skip ci]` ou token padr├úo `GITHUB_TOKEN` que por padr├úo n├úo re-dispara workflows.
+- **Crit├®rios de Aceite**: Workflow `.github/workflows/self-heal.yml` sintaticamente v├ílido, testado via suite automatizada, com mitiga├º├úo de loops e aprova├º├úo no Pre-Flight.
 
 ---
 
-### 🔹 IMP-0019: Autonomous End-to-End Engineering Runner & Dogfooding Pipeline (`cli run`)
+### ­ƒö╣ IMP-0019: Autonomous End-to-End Engineering Runner & Dogfooding Pipeline (`cli run`)
 - **Categoria**: `ORCHESTRATION` | `CAPABILITY` | `QUALITY`
 - **Status**: `VERIFIED` (Ref: `ADR-019`, `PR-CORP-019.md`)
 - **Data de Descoberta**: 2026-11-22
-- **Problema / Limitação Atual**: O framework dispõe da máquina de estados finitos (`AutonomousEngineeringGraph`), motor de refinamento contextual (`ContextAwarePromptRefiner`), auto-remediação de AST (`ASTSelfHealingFixer`), portão de qualidade (`QualityGateRunner`) e telemetria OpenTelemetry. Contudo, o subcomando `corporate-engineer run` apenas inicializava o grafo e imprimia o estado inicial, sem conduzir a execução autônoma completa das 5 fases de engenharia (`PLANNING` -> `TDD` -> `IMPLEMENT` -> `AUDIT` -> `DELIVER`), sem salvar checkpoints em cada transição e sem gerar relatório consolidado de entrega (`RunExecutionReport`).
-- **Solução Proposta**:
-  1. *Modelos DTO Pydantic v2 (`models.py`)*: `RunExecutionReport` com status, fase final, iterações, checkpoints gerados, plano refinado, arquivos de teste, contagem de alterações, status de auditoria, duração e suporte a `--dry-run`.
-  2. *Motor de Execução de Ciclo de Vida Completo (`orchestrator/graph.py`)*:
-     - Método `run_pipeline(dry_run=False, auto_deliver=True, strict_audit=True) -> RunExecutionReport`.
-     - Fase `PLANNING`: refinamento contextual com ancoragem semântica via `ContextAwarePromptRefiner`, avanço de fase e checkpoint.
-     - Fase `TDD`: identificação/execução cirúrgica de cenários de teste, avanço de fase e checkpoint.
-     - Fase `IMPLEMENT`: execução de auto-remediação de AST ou registro de diffs, avanço de fase e checkpoint.
-     - Fase `AUDIT`: execução de secret scan e verificação estrita via `QualityGateRunner`. Se aprovado, transição para `DELIVER`; se reprovado, transição e triagem de falhas.
-     - Fase `DELIVER`: fechamento com spans de rastreamento OpenTelemetry e exportação do relatório.
+- **Problema / Limita├º├úo Atual**: O framework disp├Áe da m├íquina de estados finitos (`AutonomousEngineeringGraph`), motor de refinamento contextual (`ContextAwarePromptRefiner`), auto-remedia├º├úo de AST (`ASTSelfHealingFixer`), port├úo de qualidade (`QualityGateRunner`) e telemetria OpenTelemetry. Contudo, o subcomando `corporate-engineer run` apenas inicializava o grafo e imprimia o estado inicial, sem conduzir a execu├º├úo aut├┤noma completa das 5 fases de engenharia (`PLANNING` -> `TDD` -> `IMPLEMENT` -> `AUDIT` -> `DELIVER`), sem salvar checkpoints em cada transi├º├úo e sem gerar relat├│rio consolidado de entrega (`RunExecutionReport`).
+- **Solu├º├úo Proposta**:
+  1. *Modelos DTO Pydantic v2 (`models.py`)*: `RunExecutionReport` com status, fase final, itera├º├Áes, checkpoints gerados, plano refinado, arquivos de teste, contagem de altera├º├Áes, status de auditoria, dura├º├úo e suporte a `--dry-run`.
+  2. *Motor de Execu├º├úo de Ciclo de Vida Completo (`orchestrator/graph.py`)*:
+     - M├®todo `run_pipeline(dry_run=False, auto_deliver=True, strict_audit=True) -> RunExecutionReport`.
+     - Fase `PLANNING`: refinamento contextual com ancoragem sem├óntica via `ContextAwarePromptRefiner`, avan├ºo de fase e checkpoint.
+     - Fase `TDD`: identifica├º├úo/execu├º├úo cir├║rgica de cen├írios de teste, avan├ºo de fase e checkpoint.
+     - Fase `IMPLEMENT`: execu├º├úo de auto-remedia├º├úo de AST ou registro de diffs, avan├ºo de fase e checkpoint.
+     - Fase `AUDIT`: execu├º├úo de secret scan e verifica├º├úo estrita via `QualityGateRunner`. Se aprovado, transi├º├úo para `DELIVER`; se reprovado, transi├º├úo e triagem de falhas.
+     - Fase `DELIVER`: fechamento com spans de rastreamento OpenTelemetry e exporta├º├úo do relat├│rio.
   3. *CLI Corporativa (`cli.py`)*: Subcomando `corporate-engineer run` atualizado com suporte a `--dry-run`, `--strict-audit`, `--format [text|json|markdown]` e `--output`.
-- **Benefícios Esperados**: Capacidade real de dogfooding end-to-end do framework em repositórios corporativos, rastreabilidade determinística por checkpoints e relatórios executivos estruturados.
+- **Benef├¡cios Esperados**: Capacidade real de dogfooding end-to-end do framework em reposit├│rios corporativos, rastreabilidade determin├¡stica por checkpoints e relat├│rios executivos estruturados.
 - **Componentes Afetados**: `src/corporate_engineer/models.py`, `src/corporate_engineer/orchestrator/graph.py`, `src/corporate_engineer/cli.py`, `tests/test_autonomous_runner.py`.
-- **Complexidade**: Média (M).
-- **Riscos**: Execução indevida de alterações no código em modo dogfooding. Mitigação: flag `--dry-run` para simulação segura e idempotente sem mutações de arquivos de código.
-- **Critérios de Aceite**: Suíte de testes automatizados com cobertura do ciclo completo, suporte a `--dry-run`, geração de checkpoints válidos, aprovação no Pre-Flight e relatório de execução emitido com sucesso.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: Execu├º├úo indevida de altera├º├Áes no c├│digo em modo dogfooding. Mitiga├º├úo: flag `--dry-run` para simula├º├úo segura e idempotente sem muta├º├Áes de arquivos de c├│digo.
+- **Crit├®rios de Aceite**: Su├¡te de testes automatizados com cobertura do ciclo completo, suporte a `--dry-run`, gera├º├úo de checkpoints v├ílidos, aprova├º├úo no Pre-Flight e relat├│rio de execu├º├úo emitido com sucesso.
 
 ---
 
-### 🔹 IMP-0020: Blindagem de Concorrência & Thread-Safety no Swarm e Tracer (RLock & ContextVars)
+### ­ƒö╣ IMP-0020: Blindagem de Concorr├¬ncia & Thread-Safety no Swarm e Tracer (RLock & ContextVars)
 - **Categoria**: `RELIABILITY` | `OBSERVABILITY` | `ORCHESTRATION`
 - **Status**: `VERIFIED` (Ref: `ADR-021`, `PR-CORP-020.md`)
 - **Data de Descoberta**: 2026-11-22
-- **Problema / Limitação Atual**:
-  1. No `SwarmCoordinator` (`src/corporate_engineer/orchestrator/swarm.py:93-119`), o status dos membros (`member.status = "WORKING" / "COMPLETED"`) é mutado concorrentemente em threads do `ThreadPoolExecutor` sem controle de concorrência ou sincronização, gerando potenciais *race conditions*.
-  2. No `AgentTracer` (`src/corporate_engineer/telemetry/tracer.py:42-43`), a pilha de spans ativos `_active_stack` e a lista `spans` não são thread-safe. Quando múltiplos nós paralelos no DAG ou tarefas concorrentes compartilham o mesmo tracer, a manipulação de spans pode colidir. Além disso, em `export_trace` (L131-L141), se um span possuir tanto `tokens` quanto `gen_ai.usage.total_tokens`, os tokens são somados em duplicidade.
-  3. No `CircuitBreaker` (`src/corporate_engineer/mcp/circuit_breaker.py:48-55`), as transições de estado (`OPEN`, `HALF_OPEN`) não possuem locks de thread.
-- **Solução Proposta**:
-  1. *Swarm Imutável*: Tratar `SwarmMember` como DTO Pydantic imutável (`member.model_copy(update={"status": ...})`) e proteger acessos ao hub com `threading.Lock`.
-  2. *Tracer Context-Aware*: Proteger manipuladores de spans com `threading.RLock()` ou `contextvars.ContextVar` para pilhas isoladas por contexto/thread. Corrigir cálculo de métricas em `export_trace` com ordem de precedência explícita (`gen_ai.usage.total_tokens` prioritário com break).
+- **Problema / Limita├º├úo Atual**:
+  1. No `SwarmCoordinator` (`src/corporate_engineer/orchestrator/swarm.py:93-119`), o status dos membros (`member.status = "WORKING" / "COMPLETED"`) ├® mutado concorrentemente em threads do `ThreadPoolExecutor` sem controle de concorr├¬ncia ou sincroniza├º├úo, gerando potenciais *race conditions*.
+  2. No `AgentTracer` (`src/corporate_engineer/telemetry/tracer.py:42-43`), a pilha de spans ativos `_active_stack` e a lista `spans` n├úo s├úo thread-safe. Quando m├║ltiplos n├│s paralelos no DAG ou tarefas concorrentes compartilham o mesmo tracer, a manipula├º├úo de spans pode colidir. Al├®m disso, em `export_trace` (L131-L141), se um span possuir tanto `tokens` quanto `gen_ai.usage.total_tokens`, os tokens s├úo somados em duplicidade.
+  3. No `CircuitBreaker` (`src/corporate_engineer/mcp/circuit_breaker.py:48-55`), as transi├º├Áes de estado (`OPEN`, `HALF_OPEN`) n├úo possuem locks de thread.
+- **Solu├º├úo Proposta**:
+  1. *Swarm Imut├ível*: Tratar `SwarmMember` como DTO Pydantic imut├ível (`member.model_copy(update={"status": ...})`) e proteger acessos ao hub com `threading.Lock`.
+  2. *Tracer Context-Aware*: Proteger manipuladores de spans com `threading.RLock()` ou `contextvars.ContextVar` para pilhas isoladas por contexto/thread. Corrigir c├ílculo de m├®tricas em `export_trace` com ordem de preced├¬ncia expl├¡cita (`gen_ai.usage.total_tokens` priorit├írio com break).
   3. *Circuit Breaker*: Adicionar `threading.RLock()` para proteger `record_success`, `record_failure`, `can_execute` e `state`.
-- **Benefícios Esperados**: Execução concorrente 100% thread-safe sem corrupção de estado interno, isolamento real entre threads no Swarm/DAG e métricas precisas de consumo de tokens OTel.
+- **Benef├¡cios Esperados**: Execu├º├úo concorrente 100% thread-safe sem corrup├º├úo de estado interno, isolamento real entre threads no Swarm/DAG e m├®tricas precisas de consumo de tokens OTel.
 - **Componentes Afetados**: `src/corporate_engineer/orchestrator/swarm.py`, `src/corporate_engineer/telemetry/tracer.py`, `src/corporate_engineer/mcp/circuit_breaker.py`, `tests/test_swarm_coordinator.py`, `tests/test_tracer.py`.
-- **Complexidade**: Média (M).
-- **Riscos**: Mínimos, desde que os locks sejam reentrantes (`RLock`) evitando deadlocks.
-- **Critérios de Aceite**: Testes com concorrência paralela sob carga passando sem race conditions e verificação estrita de contagem única de tokens no tracer.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: M├¡nimos, desde que os locks sejam reentrantes (`RLock`) evitando deadlocks.
+- **Crit├®rios de Aceite**: Testes com concorr├¬ncia paralela sob carga passando sem race conditions e verifica├º├úo estrita de contagem ├║nica de tokens no tracer.
 
 ---
 
-### 🔹 IMP-0021: Isolamento Atômico do Motor de Testes de Mutação (Safe Sandbox & Atomic Reversion)
+### ­ƒö╣ IMP-0021: Isolamento At├┤mico do Motor de Testes de Muta├º├úo (Safe Sandbox & Atomic Reversion)
 - **Categoria**: `QUALITY` | `RELIABILITY`
 - **Status**: `VERIFIED` (Ref: `ADR-022`, `PR-CORP-021.md`)
 - **Data de Descoberta**: 2026-11-22
-- **Problema / Limitação Atual**: O motor `MutationTestingEngine` (`src/corporate_engineer/quality/mutation.py:198-257`) sobrescreve diretamente os arquivos de código-fonte no disco (`target_path.write_text(mutated_code)`). Caso o processo seja interrompido abruptamente (SIGINT/Ctrl+C, timeout, queda de energia ou crash do pytest), o código de produção permanece mutado/corrompido no disco sem reversão automática.
-- **Solução Proposta**:
-  1. Implementar mecanismo de sandbox atômico via `tempfile.TemporaryDirectory` ou context manager com garantia de backup (`.bak`) e reversão atômica em bloco `try/finally`.
-  2. Registrar e capturar sinais de SO (`signal.SIGINT`, `signal.SIGTERM`) durante a execução de mutações para garantir reversão imediata antes do encerramento do processo.
-  3. No `_SingleNodeMutator`, evitar dessincronização de contagem de nós em geradores/comprehensions e capturar erros de sintaxe com logging explícito em vez de engolir exceções.
-- **Benefícios Esperados**: Blindagem contra corrupção acidental do repositório durante testes de mutação e maior confiabilidade no cálculo do Mutation Score.
+- **Problema / Limita├º├úo Atual**: O motor `MutationTestingEngine` (`src/corporate_engineer/quality/mutation.py:198-257`) sobrescreve diretamente os arquivos de c├│digo-fonte no disco (`target_path.write_text(mutated_code)`). Caso o processo seja interrompido abruptamente (SIGINT/Ctrl+C, timeout, queda de energia ou crash do pytest), o c├│digo de produ├º├úo permanece mutado/corrompido no disco sem revers├úo autom├ítica.
+- **Solu├º├úo Proposta**:
+  1. Implementar mecanismo de sandbox at├┤mico via `tempfile.TemporaryDirectory` ou context manager com garantia de backup (`.bak`) e revers├úo at├┤mica em bloco `try/finally`.
+  2. Registrar e capturar sinais de SO (`signal.SIGINT`, `signal.SIGTERM`) durante a execu├º├úo de muta├º├Áes para garantir revers├úo imediata antes do encerramento do processo.
+  3. No `_SingleNodeMutator`, evitar dessincroniza├º├úo de contagem de n├│s em geradores/comprehensions e capturar erros de sintaxe com logging expl├¡cito em vez de engolir exce├º├Áes.
+- **Benef├¡cios Esperados**: Blindagem contra corrup├º├úo acidental do reposit├│rio durante testes de muta├º├úo e maior confiabilidade no c├ílculo do Mutation Score.
 - **Componentes Afetados**: `src/corporate_engineer/quality/mutation.py`, `tests/test_mutation_testing.py`.
-- **Complexidade**: Média (M).
-- **Riscos**: Overhead de I/O em disco ao criar cópias temporárias. Mitigação: usar cópia atômica em memória ou backup localizado pontual.
-- **Critérios de Aceite**: Simulação de interrupção abrupta comprova reversão 100% confiável do código original.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: Overhead de I/O em disco ao criar c├│pias tempor├írias. Mitiga├º├úo: usar c├│pia at├┤mica em mem├│ria ou backup localizado pontual.
+- **Crit├®rios de Aceite**: Simula├º├úo de interrup├º├úo abrupta comprova revers├úo 100% confi├ível do c├│digo original.
 
 ---
 
-### 🔹 IMP-0022: Tratamento Robusto de Timeouts Git e Eliminação de Erros Silenciosos no Pre-Flight
+### ­ƒö╣ IMP-0022: Tratamento Robusto de Timeouts Git e Elimina├º├úo de Erros Silenciosos no Pre-Flight
 - **Categoria**: `RELIABILITY` | `QUALITY`
 - **Status**: `VERIFIED` (Ref: `ADR-024`, `PR-CORP-022.md`)
 - **Data de Descoberta**: 2026-11-22
-- **Problema / Limitação Atual**:
-  1. Em `src/corporate_engineer/git_utils.py:107, 122, 157`, comandos como `git ls-remote` e `git push` usam timeouts agressivos de 2s-3s e capturam genericamente `(OSError, subprocess.SubprocessError): return False`. Em caso de latência de rede, VPN ou autenticação pendente, a falha é mascarada como "branch não existe" ou "push falhou sem motivo".
-  2. Em `src/corporate_engineer/quality/surgical_runner.py:48, 71`, comandos `git status` e `git diff` falham silenciosamente com `pass` em caso de erro, gerando lista vazia de arquivos e abortando testes cirúrgicos sem aviso.
-  3. Em `src/corporate_engineer/quality/gate.py:65-73`, `subprocess.run(actual_cmd, shell=True)` usa interpolação de string e timeout hardcoded de 120s.
-- **Solução Proposta**:
+- **Problema / Limita├º├úo Atual**:
+  1. Em `src/corporate_engineer/git_utils.py:107, 122, 157`, comandos como `git ls-remote` e `git push` usam timeouts agressivos de 2s-3s e capturam genericamente `(OSError, subprocess.SubprocessError): return False`. Em caso de lat├¬ncia de rede, VPN ou autentica├º├úo pendente, a falha ├® mascarada como "branch n├úo existe" ou "push falhou sem motivo".
+  2. Em `src/corporate_engineer/quality/surgical_runner.py:48, 71`, comandos `git status` e `git diff` falham silenciosamente com `pass` em caso de erro, gerando lista vazia de arquivos e abortando testes cir├║rgicos sem aviso.
+  3. Em `src/corporate_engineer/quality/gate.py:65-73`, `subprocess.run(actual_cmd, shell=True)` usa interpola├º├úo de string e timeout hardcoded de 120s.
+- **Solu├º├úo Proposta**:
   1. Capturar explicitamente `subprocess.TimeoutExpired` em `git_utils.py`, emitindo logs com `logger.warning` / `logger.error` e mensagens de erro estruturadas.
-  2. Permitir configuração de timeout ajustável para operações remotas (ex: 15s padrão).
+  2. Permitir configura├º├úo de timeout ajust├ível para opera├º├Áes remotas (ex: 15s padr├úo).
   3. No `surgical_runner.py`, emitir aviso ou erro claro quando `git status`/`diff` falhar (ex: `.git/index.lock` presente).
-  4. No `gate.py`, migrar para `shell=False` com lista de argumentos e timeout configurável.
-- **Benefícios Esperados**: Diagnósticos transparentes de conectividade Git, eliminação de falsos negativos no pipeline e redução de risco de segurança por shell injection.
+  4. No `gate.py`, migrar para `shell=False` com lista de argumentos e timeout configur├ível.
+- **Benef├¡cios Esperados**: Diagn├│sticos transparentes de conectividade Git, elimina├º├úo de falsos negativos no pipeline e redu├º├úo de risco de seguran├ºa por shell injection.
 - **Componentes Afetados**: `src/corporate_engineer/git_utils.py`, `src/corporate_engineer/quality/surgical_runner.py`, `src/corporate_engineer/quality/gate.py`.
-- **Complexidade**: Baixa-Média (S-M).
-- **Riscos**: Mínimos.
-- **Critérios de Aceite**: Falhas de timeout no git geram logs descritivos; `gate.py` executa via `shell=False`.
+- **Complexidade**: Baixa-M├®dia (S-M).
+- **Riscos**: M├¡nimos.
+- **Crit├®rios de Aceite**: Falhas de timeout no git geram logs descritivos; `gate.py` executa via `shell=False`.
 
 ---
 
-### 🔹 IMP-0023: Modularização da CLI Corporativa (Decomposição do Monólito de 1661 Linhas)
+### ­ƒö╣ IMP-0023: Modulariza├º├úo da CLI Corporativa (Decomposi├º├úo do Mon├│lito de 1661 Linhas)
 - **Categoria**: `MAINTAINABILITY` | `ARCHITECTURE`
 - **Status**: `VERIFIED` (Ref: `ADR-026`, `PR-CORP-023.md`)
 - **Data de Descoberta**: 2026-11-22
-- **Problema / Limitação Atual**: O arquivo `src/corporate_engineer/cli.py` atingiu 1661 linhas, concentrando o parsing de argumentos, formatação de saída e execução lógica de mais de 15 subcomandos (`audit`, `index`, `dag`, `mcp`, `eval`, `blast-radius`, `telemetry`, `test-surgical`, `decide`, `dataset`, `fix`, `clean`, `benchmark`, `swarm`, `prompt`, `run`). Isso viola as regras de design corporativo (limite suave de 800 linhas por arquivo), dificulta revisões de código e obriga o uso de imports tardios espalhados pelo arquivo.
-- **Solução Proposta**:
+- **Problema / Limita├º├úo Atual**: O arquivo `src/corporate_engineer/cli.py` atingiu 1661 linhas, concentrando o parsing de argumentos, formata├º├úo de sa├¡da e execu├º├úo l├│gica de mais de 15 subcomandos (`audit`, `index`, `dag`, `mcp`, `eval`, `blast-radius`, `telemetry`, `test-surgical`, `decide`, `dataset`, `fix`, `clean`, `benchmark`, `swarm`, `prompt`, `run`). Isso viola as regras de design corporativo (limite suave de 800 linhas por arquivo), dificulta revis├Áes de c├│digo e obriga o uso de imports tardios espalhados pelo arquivo.
+- **Solu├º├úo Proposta**:
   1. Criar o subpacote `src/corporate_engineer/cli/commands/`:
      - `cmd_audit.py`, `cmd_index.py`, `cmd_dag.py`, `cmd_mcp.py`, `cmd_swarm.py`, `cmd_run.py`, etc.
-  2. Manter em `src/corporate_engineer/cli.py` (ou `cli/main.py`) apenas o parser central, configuração de subparsers e despacho limpo.
+  2. Manter em `src/corporate_engineer/cli.py` (ou `cli/main.py`) apenas o parser central, configura├º├úo de subparsers e despacho limpo.
   3. Assegurar compatibilidade retroativa total de todos os subcomandos e argumentos existentes.
-- **Benefícios Esperados**: Redução do tamanho do arquivo principal para <200 linhas, alta coesão e baixo acoplamento por subcomando, facilidade para adição de novos comandos sem risco de merge conflicts.
+- **Benef├¡cios Esperados**: Redu├º├úo do tamanho do arquivo principal para <200 linhas, alta coes├úo e baixo acoplamento por subcomando, facilidade para adi├º├úo de novos comandos sem risco de merge conflicts.
 - **Componentes Afetados**: `src/corporate_engineer/cli.py`, `src/corporate_engineer/cli/commands/`, `tests/test_cli.py`.
-- **Complexidade**: Média-Alta (M-L).
-- **Riscos**: Quebra inadvertida de algum subcomando ou flag. Mitigação: suíte abrangente de testes CLI existentes (`tests/test_cli.py`) executada como gate antes e depois da refatoração.
-- **Critérios de Aceite**: CLI decomposta em módulos dedicados, 100% dos testes CLI verdes sem quebra de interface e `cli.py` reduzido para <250 linhas.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Riscos**: Quebra inadvertida de algum subcomando ou flag. Mitiga├º├úo: su├¡te abrangente de testes CLI existentes (`tests/test_cli.py`) executada como gate antes e depois da refatora├º├úo.
+- **Crit├®rios de Aceite**: CLI decomposta em m├│dulos dedicados, 100% dos testes CLI verdes sem quebra de interface e `cli.py` reduzido para <250 linhas.
 
 ---
 
-### 🔹 IMP-0024: Gemini LoRA Modular Pipeline para Motion Graphics & Tool Calling (DarkFactory)
+### ­ƒö╣ IMP-0024: Gemini LoRA Modular Pipeline para Motion Graphics & Tool Calling (DarkFactory)
 - **Categoria**: `CAPABILITY` | `INTELLIGENCE` | `QUALITY`
 - **Status**: `VERIFIED` (Ref: `ADR-020`, `PR-CORP-020.md`)
 - **Data de Descoberta**: 2026-11-22
-- **Problema / Limitação Atual**: O projeto DarkFactory necessitava de modelos capazes de gerar motion graphics de alta fidelidade visual (Remotion, Manim, Blender Python) e chamadas de ferramentas determinísticas para orquestração. O Gemini 3.8 Flash zero-shot genérico apresentava falhas esporádicas de sintaxe e interpolação. Faltava no framework um pipeline de dados especializado em preparar, validar e exportar datasets de fine-tuning (LoRA/PEFT) no formato canônico da Vertex AI.
-- **Solução Proposta**:
+- **Problema / Limita├º├úo Atual**: O projeto DarkFactory necessitava de modelos capazes de gerar motion graphics de alta fidelidade visual (Remotion, Manim, Blender Python) e chamadas de ferramentas determin├¡sticas para orquestra├º├úo. O Gemini 3.8 Flash zero-shot gen├®rico apresentava falhas espor├ídicas de sintaxe e interpola├º├úo. Faltava no framework um pipeline de dados especializado em preparar, validar e exportar datasets de fine-tuning (LoRA/PEFT) no formato can├┤nico da Vertex AI.
+- **Solu├º├úo Proposta**:
   1. *Modelos DTO Pydantic v2 (`src/corporate_engineer/models.py`)*:
      - `LoraDomain`: `MOTION_REMOTION`, `MOTION_MANIM`, `MOTION_BLENDER`, `TOOL_CALLING`.
      - `LoraTrainingSample`, `LoraDatasetConfig`, `LoraValidationReport`, `LoraExportResult`.
-  2. *Gerador de Datasets Sintéticos (`src/corporate_engineer/lora/generator.py`)*:
-     - Geração de templates com estética cyber-industrial da DarkFactory, curvas de mola (*spring mechanics*), interpolações e schemas JSON multi-turn.
+  2. *Gerador de Datasets Sint├®ticos (`src/corporate_engineer/lora/generator.py`)*:
+     - Gera├º├úo de templates com est├®tica cyber-industrial da DarkFactory, curvas de mola (*spring mechanics*), interpola├º├Áes e schemas JSON multi-turn.
   3. *Validador de Sintaxe & AST (`src/corporate_engineer/lora/validator.py`)*:
-     - `ast.parse` para Python (Manim e Blender `bpy`), validação estrutural de TSX/JSX para Remotion e validação estrita de JSON Schema para Tool Calling.
+     - `ast.parse` para Python (Manim e Blender `bpy`), valida├º├úo estrutural de TSX/JSX para Remotion e valida├º├úo estrita de JSON Schema para Tool Calling.
   4. *Formatador e Exportador Vertex AI (`src/corporate_engineer/lora/exporter.py`)*:
-     - Exportação em JSONL no padrão Google Cloud Vertex AI / AI Studio SFT com Zero-Secret Guard integrado (`[REDACTED_SECRET]`), particionamento determinístico 80/20 train/validation e estimativa de tokens.
+     - Exporta├º├úo em JSONL no padr├úo Google Cloud Vertex AI / AI Studio SFT com Zero-Secret Guard integrado (`[REDACTED_SECRET]`), particionamento determin├¡stico 80/20 train/validation e estimativa de tokens.
   5. *CLI Corporativa (`src/corporate_engineer/cli.py`)*:
-     - Subcomando `corporate-engineer lora` com ações `generate`, `validate` e `export`.
-- **Benefícios Esperados**: Viabilidade real de especialização modular de LLMs leves (Gemini Flash) para geração de código de motion no nível de modelos de fronteira e orquestração de ferramentas 100% determinística.
+     - Subcomando `corporate-engineer lora` com a├º├Áes `generate`, `validate` e `export`.
+- **Benef├¡cios Esperados**: Viabilidade real de especializa├º├úo modular de LLMs leves (Gemini Flash) para gera├º├úo de c├│digo de motion no n├¡vel de modelos de fronteira e orquestra├º├úo de ferramentas 100% determin├¡stica.
 - **Componentes Afetados**: `src/corporate_engineer/models.py`, `src/corporate_engineer/lora/`, `src/corporate_engineer/cli.py`, `tests/test_gemini_lora_pipeline.py`.
-- **Complexidade**: Média-Alta (M-L).
-- **Critérios de Aceite**: 29 testes unitários passando em `tests/test_gemini_lora_pipeline.py`, 0 erros Ruff/Mypy, Zero-Secret Guard ativo e CLI funcional.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Crit├®rios de Aceite**: 29 testes unit├írios passando em `tests/test_gemini_lora_pipeline.py`, 0 erros Ruff/Mypy, Zero-Secret Guard ativo e CLI funcional.
 
 ---
 
-### 🔹 IMP-0025: Autonomous Proactive Intelligence & Full E2E Lifecycle Hook Suite
+### ­ƒö╣ IMP-0025: Autonomous Proactive Intelligence & Full E2E Lifecycle Hook Suite
 - **Categoria**: `ORCHESTRATION` | `INTELLIGENCE` | `AUTOMATION` | `TRANSCENDENCE`
-- **Status**: `VERIFIED` (Ref: `ADR-023`, [PR-CORP-080](docs/pull_requests/PR-CORP-080.md), [PR #104](https://github.com/jonatanciamarro/corporate-engineer/pull/104) / merge `c01bd4b`, branch `chore/IMP-0077-onnx-artifact-cleanup`; evidência 2026-12-12: 5 hooks mapeados em `.agents/hooks.json`, scripts presentes, git hooks `pre-commit`/`pre-push` instalados, 60 testes de hooks/adapters/wiring PASS, `audit --wiring --strict` PASS)
+- **Status**: `VERIFIED` (Ref: `ADR-023`, [PR-CORP-080](docs/pull_requests/PR-CORP-080.md), [PR #104](https://github.com/jonatanciamarro/corporate-engineer/pull/104) / merge `c01bd4b`, branch `chore/IMP-0077-onnx-artifact-cleanup`; evid├¬ncia 2026-12-12: 5 hooks mapeados em `.agents/hooks.json`, scripts presentes, git hooks `pre-commit`/`pre-push` instalados, 60 testes de hooks/adapters/wiring PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-11-22
-- **Problema / Limitação Atual**: O projeto desenvolveu dezenas de componentes autônomos (prompt refiner, System 1 router, AST self-healing fixer, blast radius calculator, OTel tracer, safe storage cleaner, git link generator), mas muitos operavam sob demanda via CLI manual. Faltava integrá-los de forma 100% automática e contínua nos eventos de ciclo de vida do Antigravity (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`) e no Git local (`pre-commit`, `pre-push`), mantendo o orquestrador sempre 2 passos à frente.
-- **Solução Proposta**:
+- **Problema / Limita├º├úo Atual**: O projeto desenvolveu dezenas de componentes aut├┤nomos (prompt refiner, System 1 router, AST self-healing fixer, blast radius calculator, OTel tracer, safe storage cleaner, git link generator), mas muitos operavam sob demanda via CLI manual. Faltava integr├í-los de forma 100% autom├ítica e cont├¡nua nos eventos de ciclo de vida do Antigravity (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`) e no Git local (`pre-commit`, `pre-push`), mantendo o orquestrador sempre 2 passos ├á frente.
+- **Solu├º├úo Proposta**:
   1. *Modelos DTO Pydantic v2 (`src/corporate_engineer/models.py`)*:
      - `AnticipationStep`, `AnticipationPlan`.
-  2. *Motor de Antecipação Proativa (`src/corporate_engineer/orchestrator/anticipator.py`)*:
-     - `ProactiveAnticipator`: integra `ContextAwarePromptRefiner` e `SystemOneRouter`, formula passo +1 (imediato) e passo +2 (subsequente) e gera relatórios de orientação em tempo real.
-  3. *Suíte de Hooks do Ciclo de Vida (`.agents/orchestration/hooks/`)*:
-     - `session_start.py` (diagnóstico de saúde, disco via `SafeStorageCleaner`, branch e living state).
-     - `proactive_advisor.py` (PreInvocation: inteligência 2 passos à frente e link PR 1-clique).
+  2. *Motor de Antecipa├º├úo Proativa (`src/corporate_engineer/orchestrator/anticipator.py`)*:
+     - `ProactiveAnticipator`: integra `ContextAwarePromptRefiner` e `SystemOneRouter`, formula passo +1 (imediato) e passo +2 (subsequente) e gera relat├│rios de orienta├º├úo em tempo real.
+  3. *Su├¡te de Hooks do Ciclo de Vida (`.agents/orchestration/hooks/`)*:
+     - `session_start.py` (diagn├│stico de sa├║de, disco via `SafeStorageCleaner`, branch e living state).
+     - `proactive_advisor.py` (PreInvocation: intelig├¬ncia 2 passos ├á frente e link PR 1-clique).
      - `pre_tool_security_guard.py` (PreToolUse: Zero-Secret Guard em `write_file|edit_file`).
-     - `post_tool_auto_healer.py` (PostToolUse: AST self-healing fixer, ruff format e cálculo de blast radius).
-     - `session_turnover_gate.py` (Stop: portão de integridade de `state.md`).
-  4. *Ativação em `.agents/hooks.json`*:
+     - `post_tool_auto_healer.py` (PostToolUse: AST self-healing fixer, ruff format e c├ílculo de blast radius).
+     - `session_turnover_gate.py` (Stop: port├úo de integridade de `state.md`).
+  4. *Ativa├º├úo em `.agents/hooks.json`*:
      - Mapeamento oficial dos 5 hooks com isolamento e timeouts seguros.
   5. *Git Hooks Locais (`scripts/install_git_hooks.py`)*:
-     - Instalação de hooks `pre-commit` e `pre-push` garantindo pre-flight limpo antes de qualquer commit ou push.
+     - Instala├º├úo de hooks `pre-commit` e `pre-push` garantindo pre-flight limpo antes de qualquer commit ou push.
   6. *CLI Corporativa (`src/corporate_engineer/cli.py`)*:
      - Subcomando `corporate-engineer anticipate <prompt>`.
-- **Benefícios Esperados**: Sistema completamente unificado, auto-reflexivo e proativo, antecipando riscos e dependências em tempo real.
+- **Benef├¡cios Esperados**: Sistema completamente unificado, auto-reflexivo e proativo, antecipando riscos e depend├¬ncias em tempo real.
 - **Componentes Afetados**: `src/corporate_engineer/models.py`, `src/corporate_engineer/orchestrator/anticipator.py`, `.agents/orchestration/hooks/`, `.agents/hooks.json`, `scripts/install_git_hooks.py`, `src/corporate_engineer/cli.py`, `tests/test_proactive_pipeline.py`.
-- **Complexidade**: Média-Alta (M-L).
-- **Critérios de Aceite**: Suíte de testes TDD verde, 0 erros Ruff/Mypy, todos os 5 hooks testados com sucesso, pre-flight 100% aprovado.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Crit├®rios de Aceite**: Su├¡te de testes TDD verde, 0 erros Ruff/Mypy, todos os 5 hooks testados com sucesso, pre-flight 100% aprovado.
 
 ---
 
-### 🔹 IMP-0026: Tri-Phase Adversarial Loop (Red Team 1.5 → Transcendência 1.6 → Verificação 1.7)
+### ­ƒö╣ IMP-0026: Tri-Phase Adversarial Loop (Red Team 1.5 ÔåÆ Transcend├¬ncia 1.6 ÔåÆ Verifica├º├úo 1.7)
 - **Categoria**: `ORCHESTRATION` | `QUALITY` | `SECURITY` | `TRANSCENDENCE`
 - **Status**: `VERIFIED` (Ref: `ADR-028`, `PR-CORP-026.md`)
 - **Data de Descoberta**: 2026-11-22
-- **Problema / Limitação Atual**: O fluxo de planejamento atual (Fase 1) elabora planos e metaprompts que seguem diretamente para execução/delegação (Fase 4 e Swarm). Embora eficiente, esse design sofre com a sicoferência (*sycophancy*) dos LLMs: planos com premissas frágeis de rede, concorrência, permissões de ferramentas MCP ou edge cases patológicos são aceitos sem contestação agressiva. Quando despachados para um Swarm multi-agente, esses planos defeituosos geram desperdício de dezenas de milhares de tokens, conflitos no Fan-In e mocks ilusórios para forçar testes a passar.
-- **Solução Proposta (Loop Dialético Tri-Fásico Always-On)**:
+- **Problema / Limita├º├úo Atual**: O fluxo de planejamento atual (Fase 1) elabora planos e metaprompts que seguem diretamente para execu├º├úo/delega├º├úo (Fase 4 e Swarm). Embora eficiente, esse design sofre com a sicofer├¬ncia (*sycophancy*) dos LLMs: planos com premissas fr├ígeis de rede, concorr├¬ncia, permiss├Áes de ferramentas MCP ou edge cases patol├│gicos s├úo aceitos sem contesta├º├úo agressiva. Quando despachados para um Swarm multi-agente, esses planos defeituosos geram desperd├¡cio de dezenas de milhares de tokens, conflitos no Fan-In e mocks ilus├│rios para for├ºar testes a passar.
+- **Solu├º├úo Proposta (Loop Dial├®tico Tri-F├ísico Always-On)**:
   1. *Fase 1.5 - Adversarial Red Team Attack (Passada 1)*:
-     - Ataque agressivo ao plano arquitetural, DTOs e metaprompt antes de qualquer linha de código.
-     - Executa modelagem de ameaças e estresse estrutural: premissas frágeis de performance, limites de concorrência/deadlocks, privilégios excessivos de ferramentas MCP, acoplamento e pontos únicos de falha (SPOF).
+     - Ataque agressivo ao plano arquitetural, DTOs e metaprompt antes de qualquer linha de c├│digo.
+     - Executa modelagem de amea├ºas e estresse estrutural: premissas fr├ígeis de performance, limites de concorr├¬ncia/deadlocks, privil├®gios excessivos de ferramentas MCP, acoplamento e pontos ├║nicos de falha (SPOF).
      - Emite `RedTeamAttackReport` com severidades (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) e lista de vulnerabilidades conceituais.
-  2. *Fase 1.6 - Architecture Transcendence & Hardening (Transcendência)*:
+  2. *Fase 1.6 - Architecture Transcendence & Hardening (Transcend├¬ncia)*:
      - Em vez de aplicar remendos pontuais (*band-aids*), o motor sintetiza e **transcende** os pontos fracos apontados pelo Red Team.
-     - Eleva o nível de abstração: substitui pontos de falha por invariantes formais, estruturas imutáveis, fallbacks determinísticos, idempotência ou desacoplamento por camadas com contenção de blast radius.
-     - Emite `TranscendencePlan` com matriz de resolução formal de cada vulnerabilidade.
+     - Eleva o n├¡vel de abstra├º├úo: substitui pontos de falha por invariantes formais, estruturas imut├íveis, fallbacks determin├¡sticos, idempot├¬ncia ou desacoplamento por camadas com conten├º├úo de blast radius.
+     - Emite `TranscendencePlan` com matriz de resolu├º├úo formal de cada vulnerabilidade.
   3. *Fase 1.7 - Adversarial Re-Verification (Passada 2)*:
-     - O Red Team executa uma segunda passada atacando diretamente a síntese transcendida.
-     - Valida se as vulnerabilidades críticas foram erradicadas sem introdução de complexidade acidental.
-     - Emite o veredito final (`VERIFIED` ou `HARDEN_REQUIRED` com limite de 2 voltas) e gera a **Matriz Obrigatória de Chaos Tests** (cenários de falha e caminhos negativos que o `tdd-guide` DEVE implementar antes da codificação).
-  4. *Integração Always-On com Hooks e Master Orchestrator*:
-     - Acionamento automático pelo `ProactiveAnticipator` e `AutonomousEngineeringGraph.run_pipeline` quando o nível de risco for `HIGH` ou `CRITICAL`, ou quando houver alocação de `SwarmCoordinator`.
-     - Fast-Path bypass automático via Sistema 1 para tarefas rotineiras de baixo risco (`LOW`), garantindo zero latência desnecessária.
-     - Hook de pré-execução bloqueando despacho para Swarm sem selo `VERIFIED` da Fase 1.7.
-- **Benefícios Esperados**: Eliminação do retrabalho por planos furados, economia de milhares de tokens no Swarm, geração automatizada de testes de caos para o TDD e arquiteturas à prova de bala por design dialético.
+     - O Red Team executa uma segunda passada atacando diretamente a s├¡ntese transcendida.
+     - Valida se as vulnerabilidades cr├¡ticas foram erradicadas sem introdu├º├úo de complexidade acidental.
+     - Emite o veredito final (`VERIFIED` ou `HARDEN_REQUIRED` com limite de 2 voltas) e gera a **Matriz Obrigat├│ria de Chaos Tests** (cen├írios de falha e caminhos negativos que o `tdd-guide` DEVE implementar antes da codifica├º├úo).
+  4. *Integra├º├úo Always-On com Hooks e Master Orchestrator*:
+     - Acionamento autom├ítico pelo `ProactiveAnticipator` e `AutonomousEngineeringGraph.run_pipeline` quando o n├¡vel de risco for `HIGH` ou `CRITICAL`, ou quando houver aloca├º├úo de `SwarmCoordinator`.
+     - Fast-Path bypass autom├ítico via Sistema 1 para tarefas rotineiras de baixo risco (`LOW`), garantindo zero lat├¬ncia desnecess├íria.
+     - Hook de pr├®-execu├º├úo bloqueando despacho para Swarm sem selo `VERIFIED` da Fase 1.7.
+- **Benef├¡cios Esperados**: Elimina├º├úo do retrabalho por planos furados, economia de milhares de tokens no Swarm, gera├º├úo automatizada de testes de caos para o TDD e arquiteturas ├á prova de bala por design dial├®tico.
 - **Componentes Afetados**:
   - `src/corporate_engineer/models.py` (`RedTeamVulnerability`, `RedTeamAttackReport`, `TranscendencePlan`, `ChaosTestCase`, `RedTeamVerdict`).
   - `src/corporate_engineer/orchestrator/adversarial.py` (`AdversarialRedTeam`, `ArchitectureTranscender`, `AdversarialLoopCoordinator`).
-  - `src/corporate_engineer/orchestrator/graph.py` (injeção das fases 1.5, 1.6 e 1.7 no `run_pipeline`).
-  - `src/corporate_engineer/orchestrator/swarm.py` (gate adversarial pré-fan-out).
+  - `src/corporate_engineer/orchestrator/graph.py` (inje├º├úo das fases 1.5, 1.6 e 1.7 no `run_pipeline`).
+  - `src/corporate_engineer/orchestrator/swarm.py` (gate adversarial pr├®-fan-out).
   - `src/corporate_engineer/cli.py` (subcomando `corporate-engineer plan dialectic`).
   - `tests/test_adversarial_dialectical_loop.py`.
-- **Complexidade**: Média-Alta (M-L).
-- **Critérios de Aceite**: Suíte de testes TDD cobrindo ataque, transcendência e verificação, 0 erros Ruff/Mypy, integração com `run_pipeline` e bloqueio de despacho de swarm para planos com falhas críticas.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Crit├®rios de Aceite**: Su├¡te de testes TDD cobrindo ataque, transcend├¬ncia e verifica├º├úo, 0 erros Ruff/Mypy, integra├º├úo com `run_pipeline` e bloqueio de despacho de swarm para planos com falhas cr├¡ticas.
 
 ---
 
-### 🔹 IMP-0027: Conexão Total de Módulos Desconectados, Unificação de Cache AST SHA-256 e Enriquecimento E2E
+### ­ƒö╣ IMP-0027: Conex├úo Total de M├│dulos Desconectados, Unifica├º├úo de Cache AST SHA-256 e Enriquecimento E2E
 - **Categoria**: `ORCHESTRATION` | `EFFICIENCY` | `ARCHITECTURE` | `QUALITY` | `TRANSCENDENCE`
 - **Status**: `VERIFIED` (Ref: `ADR-025`, `PR-CORP-027.md`)
-- **Data de Descoberta**: 2026-11-22 (via Swarm Max de Auditoria Técnica)
-- **Problema / Limitação Atual**: O framework desenvolveu 25 melhorias de alta fidelidade, mas a auditoria concorrente com 4 agentes do Swarm Max revelou desconexões críticas: `BlastRadiusAnalyzer` re-parseava o repositório sem usar o `CachedASTCodebaseIndexer` (SHA-256); `AutonomousEngineeringGraph.run_pipeline` não consumia `ProactiveAnticipator`, `ASTSelfHealingFixer`, `SurgicalTestRunner`, `SemanticCodeEvaluator` nem `generate_pr_url` com push remoto; `QualityGateRunner` possuía scanner de segredos reduzido e desconectado de `SemanticCodeEvaluator` e `SafeStorageCleaner`; e pacotes com `__init__.py` omitiam exports públicos.
-- **Solução Proposta**:
-  1. *Unificação de Cache AST*: Conectar `CachedASTCodebaseIndexer` ao `BlastRadiusAnalyzer` e ao `ContextAwarePromptRefiner.find_ast_symbols()`.
-  2. *Amarração no AutonomousEngineeringGraph.run_pipeline*: Acionar `ProactiveAnticipator` (PLANNING), `SurgicalTestRunner` (TDD), `ASTSelfHealingFixer` (IMPLEMENT), `SemanticCodeEvaluator` (AUDIT) e `generate_pr_url(ensure_pushed=True)` (DELIVER).
-  3. *Unificação de Scanners e Gates*: Canonizar `SecretScanner` em `quality/` e enriquecer `QualityGateRunner`.
-  4. *Limpeza e API Pública*: Exportar símbolos em `__init__.py` e remover código morto.
-- **Benefícios Esperados**: Operação 100% sinérgica e unificada do framework, ganho substancial de desempenho em I/O e ciclo de vida autônomo completo de ponta a ponta.
+- **Data de Descoberta**: 2026-11-22 (via Swarm Max de Auditoria T├®cnica)
+- **Problema / Limita├º├úo Atual**: O framework desenvolveu 25 melhorias de alta fidelidade, mas a auditoria concorrente com 4 agentes do Swarm Max revelou desconex├Áes cr├¡ticas: `BlastRadiusAnalyzer` re-parseava o reposit├│rio sem usar o `CachedASTCodebaseIndexer` (SHA-256); `AutonomousEngineeringGraph.run_pipeline` n├úo consumia `ProactiveAnticipator`, `ASTSelfHealingFixer`, `SurgicalTestRunner`, `SemanticCodeEvaluator` nem `generate_pr_url` com push remoto; `QualityGateRunner` possu├¡a scanner de segredos reduzido e desconectado de `SemanticCodeEvaluator` e `SafeStorageCleaner`; e pacotes com `__init__.py` omitiam exports p├║blicos.
+- **Solu├º├úo Proposta**:
+  1. *Unifica├º├úo de Cache AST*: Conectar `CachedASTCodebaseIndexer` ao `BlastRadiusAnalyzer` e ao `ContextAwarePromptRefiner.find_ast_symbols()`.
+  2. *Amarra├º├úo no AutonomousEngineeringGraph.run_pipeline*: Acionar `ProactiveAnticipator` (PLANNING), `SurgicalTestRunner` (TDD), `ASTSelfHealingFixer` (IMPLEMENT), `SemanticCodeEvaluator` (AUDIT) e `generate_pr_url(ensure_pushed=True)` (DELIVER).
+  3. *Unifica├º├úo de Scanners e Gates*: Canonizar `SecretScanner` em `quality/` e enriquecer `QualityGateRunner`.
+  4. *Limpeza e API P├║blica*: Exportar s├¡mbolos em `__init__.py` e remover c├│digo morto.
+- **Benef├¡cios Esperados**: Opera├º├úo 100% sin├®rgica e unificada do framework, ganho substancial de desempenho em I/O e ciclo de vida aut├┤nomo completo de ponta a ponta.
 - **Componentes Afetados**: `src/corporate_engineer/rag/impact.py`, `src/corporate_engineer/prompt/refiner.py`, `src/corporate_engineer/orchestrator/graph.py`, `src/corporate_engineer/quality/gate.py`, `src/corporate_engineer/models.py`, `src/corporate_engineer/__init__.py`.
-- **Complexidade**: Média-Alta (M-L).
-- **Critérios de Aceite**: Suíte de testes TDD verde, 0 erros Ruff/Mypy, `run_pipeline` acionando os motores unificados e pre-flight 100% aprovado.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Crit├®rios de Aceite**: Su├¡te de testes TDD verde, 0 erros Ruff/Mypy, `run_pipeline` acionando os motores unificados e pre-flight 100% aprovado.
 
 ---
 
-### 🔹 IMP-0028: Resiliência Universal de Hooks do Ciclo de Vida e Ativação Permanente de Regras Always-On
+### ­ƒö╣ IMP-0028: Resili├¬ncia Universal de Hooks do Ciclo de Vida e Ativa├º├úo Permanente de Regras Always-On
 - **Categoria**: `AUTOMATION` | `ARCHITECTURE` | `RELIABILITY`
 - **Status**: `VERIFIED` (Ref: `ADR-027`)
 - **Data de Descoberta**: 2026-11-24
-- **Problema / Limitação Atual**: Falhas de amnésia do sistema ocorriam por dois motivos: a regra principal `corp-pipeline-orchestrator.md` não continha o frontmatter `trigger: always_on`, impedindo sua injeção automática no contexto; e os comandos de hooks configurados em `.agents/hooks.json` usavam caminhos relativos ao subdiretório `.agents/`, falhando silenciosamente com `[Errno 2] No such file or directory` quando disparados a partir da raiz do repositório pelo Antigravity.
-- **Solução Proposta**:
-  1. *Ativação Always-On*: Inserção do frontmatter `trigger: always_on` no topo de `corp-pipeline-orchestrator.md`.
-  2. *Dispatcher Universal de Hooks*: Criação de `.agents/orchestration/hooks/run_hook.py` capaz de resolver agnosticamente o workspace root, localizar o interpretador `.venv\Scripts\python.exe` e gerenciar execução in-process ou via subprocesso seguro.
-  3. *Reconfiguração de Hooks*: Atualização de todos os 5 eventos em `.agents/hooks.json` (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`) para apontarem para o dispatcher universal.
-- **Benefícios Esperados**: Eliminação completa de amnésia operacional, injeção de contexto garantida em 100% das sessões e resiliência total na execução de hooks.
+- **Problema / Limita├º├úo Atual**: Falhas de amn├®sia do sistema ocorriam por dois motivos: a regra principal `corp-pipeline-orchestrator.md` n├úo continha o frontmatter `trigger: always_on`, impedindo sua inje├º├úo autom├ítica no contexto; e os comandos de hooks configurados em `.agents/hooks.json` usavam caminhos relativos ao subdiret├│rio `.agents/`, falhando silenciosamente com `[Errno 2] No such file or directory` quando disparados a partir da raiz do reposit├│rio pelo Antigravity.
+- **Solu├º├úo Proposta**:
+  1. *Ativa├º├úo Always-On*: Inser├º├úo do frontmatter `trigger: always_on` no topo de `corp-pipeline-orchestrator.md`.
+  2. *Dispatcher Universal de Hooks*: Cria├º├úo de `.agents/orchestration/hooks/run_hook.py` capaz de resolver agnosticamente o workspace root, localizar o interpretador `.venv\Scripts\python.exe` e gerenciar execu├º├úo in-process ou via subprocesso seguro.
+  3. *Reconfigura├º├úo de Hooks*: Atualiza├º├úo de todos os 5 eventos em `.agents/hooks.json` (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`) para apontarem para o dispatcher universal.
+- **Benef├¡cios Esperados**: Elimina├º├úo completa de amn├®sia operacional, inje├º├úo de contexto garantida em 100% das sess├Áes e resili├¬ncia total na execu├º├úo de hooks.
 - **Componentes Afetados**: `.agents/rules/corp-pipeline-orchestrator.md`, `.agents/orchestration/hooks/run_hook.py`, `.agents/hooks.json`, `tests/test_hook_resilience_and_rule_triggers.py`.
-- **Complexidade**: Baixa-Média (S-M).
-- **Critérios de Aceite**: 100% dos testes em `test_hook_resilience_and_rule_triggers.py` passando, 0 erros Ruff/Mypy, hooks executando sem erro.
+- **Complexidade**: Baixa-M├®dia (S-M).
+- **Crit├®rios de Aceite**: 100% dos testes em `test_hook_resilience_and_rule_triggers.py` passando, 0 erros Ruff/Mypy, hooks executando sem erro.
 
 ---
 
-### 🔹 IMP-0029: Continuous Capability Auto-Wiring & Invariante de Potência Máxima (Zero Código Órfão)
+### ­ƒö╣ IMP-0029: Continuous Capability Auto-Wiring & Invariante de Pot├¬ncia M├íxima (Zero C├│digo ├ôrf├úo)
 - **Categoria**: `QUALITY` | `ARCHITECTURE` | `ORCHESTRATION` | `TRANSCENDENCE`
 - **Status**: `VERIFIED` (Ref: `ADR-029`, `PR-CORP-029.md`)
 - **Data de Descoberta**: 2026-11-24
-- **Problema / Limitação Atual**: Módulos e recursos recém-criados corriam o risco de permanecer desconectados (sem re-exportação em `__init__.py`, sem flags na CLI, sem testes associados ou sem integração ao pipeline autônomo), gerando "dívida de desconexão" e operando abaixo do potencial máximo.
-- **Solução Proposta**:
-  1. *Invariante 9*: Estabelecer no `AGENTS.md` e `GEMINI.md` a regra mandatória de que toda nova implementação deve estar conectada nos 5 elos (contratos DTO, exportação pública, CLI, prompt refiner e pipeline autônomo).
-  2. *Auditor Estático de Auto-Conexão*: Implementar `CapabilityWiringAuditor` em `src/corporate_engineer/quality/wiring_auditor.py` para verificar AST, imports, exports públicos, cobertura de testes e orfandade de código.
-  3. *CLI Flag e Pipeline Integration*: Adicionar flag `--wiring` ao comando `audit` e acoplar a verificação ao `QualityGateRunner` e à fase de `AUDIT` do `AutonomousEngineeringGraph.run_pipeline`.
-  4. *Auto-Conexão Ativa*: Conectar e exportar todos os 9 módulos que estavam desconectados em `orchestrator`, `quality`, `system_one` e no módulo raiz.
-- **Benefícios Esperados**: Garantia automatizada de 100% de potência em todas as capacidades do framework, zero módulos órfãos e feedback preventivo imediato no pre-flight.
+- **Problema / Limita├º├úo Atual**: M├│dulos e recursos rec├®m-criados corriam o risco de permanecer desconectados (sem re-exporta├º├úo em `__init__.py`, sem flags na CLI, sem testes associados ou sem integra├º├úo ao pipeline aut├┤nomo), gerando "d├¡vida de desconex├úo" e operando abaixo do potencial m├íximo.
+- **Solu├º├úo Proposta**:
+  1. *Invariante 9*: Estabelecer no `AGENTS.md` e `GEMINI.md` a regra mandat├│ria de que toda nova implementa├º├úo deve estar conectada nos 5 elos (contratos DTO, exporta├º├úo p├║blica, CLI, prompt refiner e pipeline aut├┤nomo).
+  2. *Auditor Est├ítico de Auto-Conex├úo*: Implementar `CapabilityWiringAuditor` em `src/corporate_engineer/quality/wiring_auditor.py` para verificar AST, imports, exports p├║blicos, cobertura de testes e orfandade de c├│digo.
+  3. *CLI Flag e Pipeline Integration*: Adicionar flag `--wiring` ao comando `audit` e acoplar a verifica├º├úo ao `QualityGateRunner` e ├á fase de `AUDIT` do `AutonomousEngineeringGraph.run_pipeline`.
+  4. *Auto-Conex├úo Ativa*: Conectar e exportar todos os 9 m├│dulos que estavam desconectados em `orchestrator`, `quality`, `system_one` e no m├│dulo raiz.
+- **Benef├¡cios Esperados**: Garantia automatizada de 100% de pot├¬ncia em todas as capacidades do framework, zero m├│dulos ├│rf├úos e feedback preventivo imediato no pre-flight.
 - **Componentes Afetados**: `src/corporate_engineer/models.py`, `src/corporate_engineer/quality/wiring_auditor.py`, `src/corporate_engineer/quality/gate.py`, `src/corporate_engineer/cli/commands/quality.py`, `src/corporate_engineer/orchestrator/graph.py`, `AGENTS.md`, `GEMINI.md`, `.agents/rules/corporate-quality-gate.md`, `tests/test_auto_wiring_integrity.py`.
-- **Complexidade**: Média-Alta (M-L).
-- **Critérios de Aceite**: 100% dos testes em `test_auto_wiring_integrity.py` passando, comando `audit --wiring` validando 0 módulos desconectados, pre-flight 100% aprovado.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Crit├®rios de Aceite**: 100% dos testes em `test_auto_wiring_integrity.py` passando, comando `audit --wiring` validando 0 m├│dulos desconectados, pre-flight 100% aprovado.
 
 ---
 
-### 🔹 IMP-0030: Resiliência de Concorrência, Sincronização & Eliminação de Erros Silenciosos (Pacote 1)
+### ­ƒö╣ IMP-0030: Resili├¬ncia de Concorr├¬ncia, Sincroniza├º├úo & Elimina├º├úo de Erros Silenciosos (Pacote 1)
 - **Categoria**: `RELIABILITY` | `ARCHITECTURE` | `ORCHESTRATION`
 - **Status**: `VERIFIED` (Ref: `ADR-030`, `PR-CORP-030.md`)
 - **Data de Descoberta**: 2026-11-24
-- **Problema / Limitação Atual**: A auditoria sênior identificou vulnerabilidades críticas em protocolos e concorrência:
-  1. `git_utils.py:158-171`: `is_branch_pushed()` retorna `True` quando `git rev-parse` falha com erro não-zero, falsificando sincronização com origin.
-  2. `mcp/client.py:255-273`: `call_tool()` no cliente SSE extrai `res.get("result", {}).get("isError")`, mas erros JSON-RPC 2.0 vêm na chave raiz `error`, fazendo com que erros do servidor MCP sejam reportados como sucesso (`is_error=False`).
-  3. `orchestrator/swarm.py:95-133, 189-196`: `dispatch_task()` inicializa `success = True` e nunca atualiza para `False` quando a chamada falha, fazendo `run_fan_out()` aprovar deliberações mesmo com falhas de ferramentas.
-  4. `telemetry/tracer.py:44-56`: `AgentTracer` usa `threading.local` para `_active_stack`, causando vazamento de contexto e corrupção de hierarquia entre coroutines assíncronas concorrentes na mesma thread.
-  5. `mcp/hub.py:22-147`: Falta de travas de concorrência (`_lock`) causando race conditions e `RuntimeError` durante iteração/modificação simultânea de servidores e ferramentas por múltiplos agentes.
-  6. `orchestrator/swarm.py:44`: Uso de `threading.Lock` não-reentrante ao invés de `threading.RLock`.
-- **Solução Proposta**:
+- **Problema / Limita├º├úo Atual**: A auditoria s├¬nior identificou vulnerabilidades cr├¡ticas em protocolos e concorr├¬ncia:
+  1. `git_utils.py:158-171`: `is_branch_pushed()` retorna `True` quando `git rev-parse` falha com erro n├úo-zero, falsificando sincroniza├º├úo com origin.
+  2. `mcp/client.py:255-273`: `call_tool()` no cliente SSE extrai `res.get("result", {}).get("isError")`, mas erros JSON-RPC 2.0 v├¬m na chave raiz `error`, fazendo com que erros do servidor MCP sejam reportados como sucesso (`is_error=False`).
+  3. `orchestrator/swarm.py:95-133, 189-196`: `dispatch_task()` inicializa `success = True` e nunca atualiza para `False` quando a chamada falha, fazendo `run_fan_out()` aprovar delibera├º├Áes mesmo com falhas de ferramentas.
+  4. `telemetry/tracer.py:44-56`: `AgentTracer` usa `threading.local` para `_active_stack`, causando vazamento de contexto e corrup├º├úo de hierarquia entre coroutines ass├¡ncronas concorrentes na mesma thread.
+  5. `mcp/hub.py:22-147`: Falta de travas de concorr├¬ncia (`_lock`) causando race conditions e `RuntimeError` durante itera├º├úo/modifica├º├úo simult├ónea de servidores e ferramentas por m├║ltiplos agentes.
+  6. `orchestrator/swarm.py:44`: Uso de `threading.Lock` n├úo-reentrante ao inv├®s de `threading.RLock`.
+- **Solu├º├úo Proposta**:
   1. Validar `proc_head.returncode != 0` em `is_branch_pushed()` retornando `False` com warning explicativo.
   2. Inspecionar envelope de erro `if "error" in res:` no cliente MCP, marcando `is_error=True`.
   3. Setar `success = False` em `dispatch_task()` do Swarm quando a ferramenta falhar e checar `r.success and not r.error` em `run_fan_out()`.
   4. Migrar `_active_stack` no `AgentTracer` de `threading.local` para `contextvars.ContextVar`.
   5. Implementar `self._lock = threading.RLock()` em `MCPEnterpriseHub` e migrar `SwarmCoordinator` para `RLock`.
-- **Benefícios Esperados**: Concorrência 100% thread-safe e async-safe, eliminação de falsos sucessos operacionais e garantia estrita do protocolo de push remoto.
+- **Benef├¡cios Esperados**: Concorr├¬ncia 100% thread-safe e async-safe, elimina├º├úo de falsos sucessos operacionais e garantia estrita do protocolo de push remoto.
 - **Componentes Afetados**: `src/corporate_engineer/git_utils.py`, `src/corporate_engineer/mcp/client.py`, `src/corporate_engineer/mcp/hub.py`, `src/corporate_engineer/orchestrator/swarm.py`, `src/corporate_engineer/telemetry/tracer.py`.
-- **Complexidade**: Média-Alta (M-L).
-- **Critérios de Aceite**: Suíte TDD cobrindo todos os cenários com 100% PASS, 0 erros de linter e tipagem estrita.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Crit├®rios de Aceite**: Su├¡te TDD cobrindo todos os cen├írios com 100% PASS, 0 erros de linter e tipagem estrita.
 
 ---
 
-### 🔹 IMP-0031: Blindagem de Qualidade, Segurança & Sandboxing de Mutação (Pacote 2)
+### ­ƒö╣ IMP-0031: Blindagem de Qualidade, Seguran├ºa & Sandboxing de Muta├º├úo (Pacote 2)
 - **Categoria**: `QUALITY` | `SECURITY`
 - **Status**: `VERIFIED` (Ref: `ADR-031`, `PR-CORP-031.md`)
 - **Data de Descoberta**: 2026-11-24
-- **Problema / Limitação Atual**: O sandbox temporário de mutação omitia `src/` do PYTHONPATH, testando código não-mutado; o scanner de segredos possuía bypass para chaves modernas da OpenAI (`sk-proj-`, `sk-svcacct-`, `sk-live-` com `_` / `-`) e Anthropic (`sk-ant-api03-...`); o Storage Cleaner aceitava raízes de disco (`C:\`, `/`), `Path.home()`, diretórios de sistema, symlinks e prefixos OneDrive corporativos como seguros para deleção; a re-verificação da Fase 1.7 Adversarial retornava sempre `is_blocked=False` sem validação real.
-- **Solução Proposta**: Injetar `src/` prioritariamente no PYTHONPATH do sandbox de mutação com guarda PEP 420 e fallback de cópia; sincronizar regexes modernas de OpenAI/Anthropic/AWS nas 3 cópias autorizadas (`secret_scanner.py`, `tool_security_guard.py` e `.agents/skills/corp-pipeline/scripts/secret_scanner.py`); blindar `is_path_safe()` em 13 camadas no Storage Cleaner; implementar re-verificação genuína em 5 etapas na Fase 1.7 do `AdversarialRedTeam`, refinamento em loop de 2 rodadas e `arch_summary` real em `ArchitectureTranscender`.
-- **Benefícios Esperados**: Blindagem contra acidentes catastróficos no SO, eficácia real dos testes de mutação contra código mutado, erradicação de falsos negativos em vazamentos de credenciais modernas e ciclo dialético adversarial efetivo.
+- **Problema / Limita├º├úo Atual**: O sandbox tempor├írio de muta├º├úo omitia `src/` do PYTHONPATH, testando c├│digo n├úo-mutado; o scanner de segredos possu├¡a bypass para chaves modernas da OpenAI (`sk-proj-`, `sk-svcacct-`, `sk-live-` com `_` / `-`) e Anthropic (`sk-ant-api03-...`); o Storage Cleaner aceitava ra├¡zes de disco (`C:\`, `/`), `Path.home()`, diret├│rios de sistema, symlinks e prefixos OneDrive corporativos como seguros para dele├º├úo; a re-verifica├º├úo da Fase 1.7 Adversarial retornava sempre `is_blocked=False` sem valida├º├úo real.
+- **Solu├º├úo Proposta**: Injetar `src/` prioritariamente no PYTHONPATH do sandbox de muta├º├úo com guarda PEP 420 e fallback de c├│pia; sincronizar regexes modernas de OpenAI/Anthropic/AWS nas 3 c├│pias autorizadas (`secret_scanner.py`, `tool_security_guard.py` e `.agents/skills/corp-pipeline/scripts/secret_scanner.py`); blindar `is_path_safe()` em 13 camadas no Storage Cleaner; implementar re-verifica├º├úo genu├¡na em 5 etapas na Fase 1.7 do `AdversarialRedTeam`, refinamento em loop de 2 rodadas e `arch_summary` real em `ArchitectureTranscender`.
+- **Benef├¡cios Esperados**: Blindagem contra acidentes catastr├│ficos no SO, efic├ícia real dos testes de muta├º├úo contra c├│digo mutado, erradica├º├úo de falsos negativos em vazamentos de credenciais modernas e ciclo dial├®tico adversarial efetivo.
 - **Componentes Afetados**: `src/corporate_engineer/quality/mutation.py`, `src/corporate_engineer/quality/secret_scanner.py`, `src/corporate_engineer/quality/tool_security_guard.py`, `.agents/skills/corp-pipeline/scripts/secret_scanner.py`, `src/corporate_engineer/quality/storage_cleaner.py`, `src/corporate_engineer/orchestrator/adversarial.py`, `tests/test_imp0031_mutation_sandbox.py`, `tests/test_imp0031_security_and_storage.py`, `tests/test_imp0031_adversarial_reverification.py`.
-- **Complexidade**: Média-Alta (M-L).
-- **Critérios de Aceite**: 52 novos casos de teste IMP-0031 PASS (361/361 testes globais PASS), 0 erros Ruff/Mypy, Secret Scan PASS e 48/48 módulos auto-wired.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Crit├®rios de Aceite**: 52 novos casos de teste IMP-0031 PASS (361/361 testes globais PASS), 0 erros Ruff/Mypy, Secret Scan PASS e 48/48 m├│dulos auto-wired.
 
 ---
 
-### 🔹 IMP-0032: Integridade da CLI, Output Contratos & Dynamic Hook Dispatching (Pacote 3)
+### ­ƒö╣ IMP-0032: Integridade da CLI, Output Contratos & Dynamic Hook Dispatching (Pacote 3)
 - **Categoria**: `ARCHITECTURE` | `AUTOMATION`
 - **Status**: `VERIFIED` (Ref: `ADR-033`, `PR-CORP-036.md`)
 - **Data de Descoberta**: 2026-11-24
-- **Problema / Limitação Atual**: O `run_hook.py` possui whitelist estática rejeitando hooks dinâmicos em `.venv`; comandos CLI vazam texto informativo no `stdout` quando `--format json` é solicitado com `--output`; o comando `eval` aprova diretórios inexistentes com nota 100%; o comando `mcp` sem ação retorna 0 silenciosamente.
-- **Solução Proposta**: Implementar descoberta dinâmica de hooks via `runpy.run_path`; redirecionar logs informativos para `sys.stderr` em saídas JSON; validar existência de alvos em `eval`; tornar subcomando `mcp` obrigatório.
-- **Benefícios Esperados**: Conformidade estrita com padrões POSIX CLI, usabilidade e suporte universal a qualquer hook de ciclo de vida.
+- **Problema / Limita├º├úo Atual**: O `run_hook.py` possui whitelist est├ítica rejeitando hooks din├ómicos em `.venv`; comandos CLI vazam texto informativo no `stdout` quando `--format json` ├® solicitado com `--output`; o comando `eval` aprova diret├│rios inexistentes com nota 100%; o comando `mcp` sem a├º├úo retorna 0 silenciosamente.
+- **Solu├º├úo Proposta**: Implementar descoberta din├ómica de hooks via `runpy.run_path`; redirecionar logs informativos para `sys.stderr` em sa├¡das JSON; validar exist├¬ncia de alvos em `eval`; tornar subcomando `mcp` obrigat├│rio.
+- **Benef├¡cios Esperados**: Conformidade estrita com padr├Áes POSIX CLI, usabilidade e suporte universal a qualquer hook de ciclo de vida.
 - **Componentes Afetados**: `.agents/orchestration/hooks/run_hook.py`, `src/corporate_engineer/cli/commands/rag.py`, `src/corporate_engineer/cli/commands/mcp.py`, `src/corporate_engineer/cli/commands/prompt.py`.
-- **Complexidade**: Média (M).
-- **Critérios de Aceite**: Testes CLI cobrindo saídas JSON válidas, exit codes corretos e disparo dinâmico de hooks.
+- **Complexidade**: M├®dia (M).
+- **Crit├®rios de Aceite**: Testes CLI cobrindo sa├¡das JSON v├ílidas, exit codes corretos e disparo din├ómico de hooks.
 
 ---
 
-### 🔹 IMP-0033: AI Systems, RAG Cache Starvation & Unificação de Dívidas Técnicas (Pacote 4)
+### ­ƒö╣ IMP-0033: AI Systems, RAG Cache Starvation & Unifica├º├úo de D├¡vidas T├®cnicas (Pacote 4)
 - **Categoria**: `EFFICIENCY` | `MAINTAINABILITY`
 - **Status**: `VERIFIED` (Ref: `ADR-033`, `PR-CORP-036.md`)
 - **Data de Descoberta**: 2026-11-24
-- **Problema / Limitação Atual**: Em `CachedASTCodebaseIndexer.get_all_symbol_names()`, se um arquivo está em cache, o rastreamento da base inteira é pulado; a acurácia no Benchmark divide por `successful_runs` ao invés de `total_runs`; o validador LoRA de Remotion confunde generics TS com JSX unclosed tags; `prompt/refiner.py` mantém referência ao monólito deletado `cli.py`.
-- **Solução Proposta**: Corrigir starvation de cache AST; corrigir fórmula de acurácia estatística no Benchmark; aprimorar regex de tags JSX em Remotion; limpar referências a arquivos mortos e unificar helpers de formatação CLI.
-- **Benefícios Esperados**: Precisão do índice AST, métricas confiáveis de benchmark e eliminação de dívidas técnicas acumuladas.
+- **Problema / Limita├º├úo Atual**: Em `CachedASTCodebaseIndexer.get_all_symbol_names()`, se um arquivo est├í em cache, o rastreamento da base inteira ├® pulado; a acur├ícia no Benchmark divide por `successful_runs` ao inv├®s de `total_runs`; o validador LoRA de Remotion confunde generics TS com JSX unclosed tags; `prompt/refiner.py` mant├®m refer├¬ncia ao mon├│lito deletado `cli.py`.
+- **Solu├º├úo Proposta**: Corrigir starvation de cache AST; corrigir f├│rmula de acur├ícia estat├¡stica no Benchmark; aprimorar regex de tags JSX em Remotion; limpar refer├¬ncias a arquivos mortos e unificar helpers de formata├º├úo CLI.
+- **Benef├¡cios Esperados**: Precis├úo do ├¡ndice AST, m├®tricas confi├íveis de benchmark e elimina├º├úo de d├¡vidas t├®cnicas acumuladas.
 - **Componentes Afetados**: `src/corporate_engineer/rag/cached_ast_indexer.py`, `src/corporate_engineer/system_one/benchmark.py`, `src/corporate_engineer/lora/validator.py`, `src/corporate_engineer/prompt/refiner.py`.
-- **Complexidade**: Média-Alta (M-L).
-- **Critérios de Aceite**: Testes de RAG e benchmark aprovados, zero referências obsoletas.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Crit├®rios de Aceite**: Testes de RAG e benchmark aprovados, zero refer├¬ncias obsoletas.
 
 ---
 
-### 🔹 IMP-0034: Sincronização de Regexes Modernos de Segredos no `LoraVertexExporter`
+### ­ƒö╣ IMP-0034: Sincroniza├º├úo de Regexes Modernos de Segredos no `LoraVertexExporter`
 - **Categoria**: `SECURITY`
 - **Status**: `VERIFIED` (Ref: `ADR-032`, `PR-CORP-035.md`)
 - **Data de Descoberta**: 2026-11-25
-- **Problema / Limitação Atual**: `src/corporate_engineer/lora/exporter.py` (linha 17) utiliza o padrão legado `re.compile(r"sk-[0-9A-Za-z]{20,}")` em `SECRET_PATTERNS`, o que não captura chaves modernas com hífen ou underscore (`sk-proj-...`, `sk-svcacct-...`, `sk-live-...`, `sk-ant-api03-...`) durante a redação automática de arquivos `.jsonl` exportados para fine-tuning LoRA.
-- **Solução Proposta**: Sincronizar `LoraVertexExporter` com os padrões canônicos de OpenAI e Anthropic definidos em `CanonicalSecretScanner` (`src/corporate_engineer/quality/secret_scanner.py`) e adicionar teste de regressão dedicado em `tests/test_gemini_lora_pipeline.py`.
-- **Benefícios Esperados**: Eliminação de risco de vazamento de credenciais modernas em datasets `.jsonl` exportados para fine-tuning.
+- **Problema / Limita├º├úo Atual**: `src/corporate_engineer/lora/exporter.py` (linha 17) utiliza o padr├úo legado `re.compile(r"sk-[0-9A-Za-z]{20,}")` em `SECRET_PATTERNS`, o que n├úo captura chaves modernas com h├¡fen ou underscore (`sk-proj-...`, `sk-svcacct-...`, `sk-live-...`, `sk-ant-api03-...`) durante a reda├º├úo autom├ítica de arquivos `.jsonl` exportados para fine-tuning LoRA.
+- **Solu├º├úo Proposta**: Sincronizar `LoraVertexExporter` com os padr├Áes can├┤nicos de OpenAI e Anthropic definidos em `CanonicalSecretScanner` (`src/corporate_engineer/quality/secret_scanner.py`) e adicionar teste de regress├úo dedicado em `tests/test_gemini_lora_pipeline.py`.
+- **Benef├¡cios Esperados**: Elimina├º├úo de risco de vazamento de credenciais modernas em datasets `.jsonl` exportados para fine-tuning.
 - **Componentes Afetados**: `src/corporate_engineer/lora/exporter.py`, `tests/test_gemini_lora_pipeline.py`.
 - **Complexidade**: Baixa (S).
-- **Riscos**: Mínimos; manter proteção contra falsos positivos em tokens textuais curtos iniciados por `sk-`.
-- **Critérios de Aceite**: Testes unitários de regressão comprovando redação de chaves `sk-proj-`, `sk-svcacct-`, `sk-live-` e `sk-ant-api03-` no exportador LoRA, além de Pre-Flight 100% aprovado.
+- **Riscos**: M├¡nimos; manter prote├º├úo contra falsos positivos em tokens textuais curtos iniciados por `sk-`.
+- **Crit├®rios de Aceite**: Testes unit├írios de regress├úo comprovando reda├º├úo de chaves `sk-proj-`, `sk-svcacct-`, `sk-live-` e `sk-ant-api03-` no exportador LoRA, al├®m de Pre-Flight 100% aprovado.
 
 ---
 
-### 🔹 IMP-0035: Hardening `shell=False` no `LocalMCPToolAdapter`, Higiene Git & `README.md` (Pacote P0)
+### ­ƒö╣ IMP-0035: Hardening `shell=False` no `LocalMCPToolAdapter`, Higiene Git & `README.md` (Pacote P0)
 - **Categoria**: `SECURITY` | `MAINTAINABILITY`
 - **Status**: `VERIFIED` (Ref: `ADR-032`, `PR-CORP-035.md`)
 - **Data de Descoberta**: 2026-11-26
-- **Problema / Limitação Atual**: `LocalMCPToolAdapter._handle_shell()` (`src/corporate_engineer/mcp/client.py`) valida apenas `tokens[0]` e executa com `shell=True`, permitindo bypass via encadeamento (`&&`, `||`, `;`, `|`), redirecionamento ou execução inline (`python -c`). Além disso, `src/corporate_engineer.egg-info/` está rastreado no Git, registros `.agents/orchestration/` contêm paths `file:///e:/...`, scripts pessoais de tuning Windows estão misturados ao framework e o `README.md` não documenta o pacote Python nem a CLI.
-- **Solução Proposta**: Refatorar `_handle_shell()` para `shlex.split` + `shell=False` com bloqueio de metacaracteres de shell e flags inline (`-c`, `-e`, `--eval`), remover `.egg-info` do Git, substituir links locais por caminhos relativos, remover os scripts/docs pessoais de Windows e reescrever o `README.md` com arquitetura, instalação, CLI e status honesto.
-- **Benefícios Esperados**: Eliminação de vetor crítico de command injection, repositório limpo e apresentação profissional para avaliação técnica.
-- **Componentes Afetados**: `src/corporate_engineer/mcp/client.py`, `tests/test_mcp_client.py`, `README.md`, `.agents/orchestration/*-registry.md`, `src/corporate_engineer.egg-info/`, remoção de `scripts/*windows*`, `scripts/*interview*`, `docs/architecture/windows_optimization_architecture.md`, `tests/test_windows_optimization_scripts.py`.
-- **Complexidade**: Média (M).
-- **Critérios de Aceite**: Testes TDD comprovando bloqueio de `&&`, `;`, `|`, `python -c` e funcionamento normal de `python --version` com `shell=False`; zero links `file:///e:/` nos registros; `egg-info` fora do índice Git; Pre-Flight 100% verde.
+- **Problema / Limita├º├úo Atual**: `LocalMCPToolAdapter._handle_shell()` (`src/corporate_engineer/mcp/client.py`) valida apenas `tokens[0]` e executa com `shell=True`, permitindo bypass via encadeamento (`&&`, `||`, `;`, `|`), redirecionamento ou execu├º├úo inline (`python -c`). Al├®m disso, `src/corporate_engineer.egg-info/` est├í rastreado no Git, registros `.agents/orchestration/` cont├¬m paths `file:///e:/...`, scripts pessoais de tuning Windows est├úo misturados ao framework e o `README.md` n├úo documenta o pacote Python nem a CLI.
+- **Solu├º├úo Proposta**: Refatorar `_handle_shell()` para `shlex.split` + `shell=False` com bloqueio de metacaracteres de shell e flags inline (`-c`, `-e`, `--eval`), remover `.egg-info` do Git, substituir links locais por caminhos relativos, remover os scripts/docs pessoais de Windows e reescrever o `README.md` com arquitetura, instala├º├úo, CLI e status honesto.
+- **Benef├¡cios Esperados**: Elimina├º├úo de vetor cr├¡tico de command injection, reposit├│rio limpo e apresenta├º├úo profissional para avalia├º├úo t├®cnica.
+- **Componentes Afetados**: `src/corporate_engineer/mcp/client.py`, `tests/test_mcp_client.py`, `README.md`, `.agents/orchestration/*-registry.md`, `src/corporate_engineer.egg-info/`, remo├º├úo de `scripts/*windows*`, `scripts/*interview*`, `docs/architecture/windows_optimization_architecture.md`, `tests/test_windows_optimization_scripts.py`.
+- **Complexidade**: M├®dia (M).
+- **Crit├®rios de Aceite**: Testes TDD comprovando bloqueio de `&&`, `;`, `|`, `python -c` e funcionamento normal de `python --version` com `shell=False`; zero links `file:///e:/` nos registros; `egg-info` fora do ├¡ndice Git; Pre-Flight 100% verde.
 
 ---
 
-### 🔹 IMP-0036: Integridade e Inferência Real nos Motores `System-One` (`ONNX`, `Outlines`, `Trainer`)
+### ­ƒö╣ IMP-0036: Integridade e Infer├¬ncia Real nos Motores `System-One` (`ONNX`, `Outlines`, `Trainer`)
 - **Categoria**: `ARCHITECTURE` | `EFFICIENCY`
 - **Status**: `VERIFIED` (Ref: `ADR-033`, `PR-CORP-036.md`)
 - **Data de Descoberta**: 2026-11-26
-- **Problema / Limitação Atual**: `ONNXNLIDecisionEngine` delega 100% ao `HeuristicDecisionEngine` mesmo quando `has_model()` é `True` (rotulando `engine_name="onnx-nli"`); `OutlinesDecisionEngine` reinstancia `Qwen/Qwen2.5-0.5B-Instruct` dentro de `decide_choice()` a cada chamada; `SystemOneTrainer.generate_colab_recipe()` apenas imprime mensagem de exportação ONNX sem converter o modelo.
-- **Solução Proposta**: Implementar carregamento lazy + inferência real via `onnxruntime` (ou explicitar `engine_name="heuristic-fallback"` sempre que heurística rodar), cachear o modelo no `OutlinesDecisionEngine` e implementar exportação ONNX real (`optimum` / `torch.onnx`) na receita Colab.
-- **Benefícios Esperados**: Eliminação de métricas/labels enganosos e execução real de SLM local quando habilitado.
+- **Problema / Limita├º├úo Atual**: `ONNXNLIDecisionEngine` delega 100% ao `HeuristicDecisionEngine` mesmo quando `has_model()` ├® `True` (rotulando `engine_name="onnx-nli"`); `OutlinesDecisionEngine` reinstancia `Qwen/Qwen2.5-0.5B-Instruct` dentro de `decide_choice()` a cada chamada; `SystemOneTrainer.generate_colab_recipe()` apenas imprime mensagem de exporta├º├úo ONNX sem converter o modelo.
+- **Solu├º├úo Proposta**: Implementar carregamento lazy + infer├¬ncia real via `onnxruntime` (ou explicitar `engine_name="heuristic-fallback"` sempre que heur├¡stica rodar), cachear o modelo no `OutlinesDecisionEngine` e implementar exporta├º├úo ONNX real (`optimum` / `torch.onnx`) na receita Colab.
+- **Benef├¡cios Esperados**: Elimina├º├úo de m├®tricas/labels enganosos e execu├º├úo real de SLM local quando habilitado.
 - **Componentes Afetados**: `src/corporate_engineer/system_one/nli_engine.py`, `src/corporate_engineer/system_one/outlines_engine.py`, `src/corporate_engineer/system_one/trainer.py`, `tests/test_system_one*.py`.
 - **Complexidade**: Alta (L).
 
 ---
 
-### 🔹 IMP-0037: Suporte Real a `text/event-stream` (SSE) no `RemoteMCPSSEClient`
+### ­ƒö╣ IMP-0037: Suporte Real a `text/event-stream` (SSE) no `RemoteMCPSSEClient`
 - **Categoria**: `INTEGRATION` | `RELIABILITY`
 - **Status**: `VERIFIED` (Ref: `ADR-034`, `PR-CORP-037.md`)
 - **Data de Descoberta**: 2026-11-26
-- **Problema / Limitação Atual**: `RemoteMCPSSEClient._send_request()` envia `POST` síncrono esperando JSON puro (`json.loads`), falhando caso o servidor responda `Content-Type: text/event-stream` com frames `event:` / `data:`.
-- **Solução Proposta**: Implementar parser de frames SSE (`text/event-stream`) sobre o stream HTTP mantendo compatibilidade com respostas `application/json`.
+- **Problema / Limita├º├úo Atual**: `RemoteMCPSSEClient._send_request()` envia `POST` s├¡ncrono esperando JSON puro (`json.loads`), falhando caso o servidor responda `Content-Type: text/event-stream` com frames `event:` / `data:`.
+- **Solu├º├úo Proposta**: Implementar parser de frames SSE (`text/event-stream`) sobre o stream HTTP mantendo compatibilidade com respostas `application/json`.
 - **Componentes Afetados**: `src/corporate_engineer/mcp/client.py`, `tests/test_mcp_client.py`.
-- **Complexidade**: Média (M).
+- **Complexidade**: M├®dia (M).
 
 ---
 
-### 🔹 IMP-0038: Executores Plugáveis Reais no `SwarmCoordinator` & `AutonomousEngineeringGraph`
+### ­ƒö╣ IMP-0038: Executores Plug├íveis Reais no `SwarmCoordinator` & `AutonomousEngineeringGraph`
 - **Categoria**: `ORCHESTRATION` | `ARCHITECTURE`
 - **Status**: `VERIFIED` (Ref: `ADR-034`, `PR-CORP-037.md`)
 - **Data de Descoberta**: 2026-11-26
-- **Problema / Limitação Atual**: `SwarmCoordinator.dispatch_task()` retorna strings fixas de `ROLE_SPECIALIZATIONS` e invoca ferramentas MCP com `{}`; `AutonomousEngineeringGraph.run_pipeline()` grava stub em memória na fase `IMPLEMENT` sem executar um agente/executor real.
-- **Solução Proposta**: Introduzir protocolo `AgentExecutor` / `RoleAnalyzer` plugável (com analisadores locais baseados em AST/Ruff/Mypy/SecretScanner por padrão e hook opcional para LLM), sinalizando explicitamente modo determinístico vs LLM nos relatórios.
+- **Problema / Limita├º├úo Atual**: `SwarmCoordinator.dispatch_task()` retorna strings fixas de `ROLE_SPECIALIZATIONS` e invoca ferramentas MCP com `{}`; `AutonomousEngineeringGraph.run_pipeline()` grava stub em mem├│ria na fase `IMPLEMENT` sem executar um agente/executor real.
+- **Solu├º├úo Proposta**: Introduzir protocolo `AgentExecutor` / `RoleAnalyzer` plug├ível (com analisadores locais baseados em AST/Ruff/Mypy/SecretScanner por padr├úo e hook opcional para LLM), sinalizando explicitamente modo determin├¡stico vs LLM nos relat├│rios.
 - **Componentes Afetados**: `src/corporate_engineer/orchestrator/swarm.py`, `src/corporate_engineer/orchestrator/graph.py`, `src/corporate_engineer/models.py`.
 - **Complexidade**: Alta (L).
 
 ---
 
-### 🔹 IMP-0039: Auditoria por Imports AST Reais no `CapabilityWiringAuditor`
+### ­ƒö╣ IMP-0039: Auditoria por Imports AST Reais no `CapabilityWiringAuditor`
 - **Categoria**: `QUALITY`
 - **Status**: `VERIFIED` (Ref: `ADR-034`, `PR-CORP-037.md`)
 - **Data de Descoberta**: 2026-11-26
-- **Problema / Limitação Atual**: `CapabilityWiringAuditor.audit()` verifica cobertura de testes por busca de substring (`mod_stem in t_content`), sujeita a falsos positivos quando um nome aparece em comentário ou string.
-- **Solução Proposta**: Inspecionar nós `ast.Import` e `ast.ImportFrom` nos arquivos `tests/test_*.py` para validar vinculação semântica real.
+- **Problema / Limita├º├úo Atual**: `CapabilityWiringAuditor.audit()` verifica cobertura de testes por busca de substring (`mod_stem in t_content`), sujeita a falsos positivos quando um nome aparece em coment├írio ou string.
+- **Solu├º├úo Proposta**: Inspecionar n├│s `ast.Import` e `ast.ImportFrom` nos arquivos `tests/test_*.py` para validar vincula├º├úo sem├óntica real.
 - **Componentes Afetados**: `src/corporate_engineer/quality/wiring_auditor.py`, `tests/test_auto_wiring_integrity.py`.
-- **Complexidade**: Baixa-Média (S-M).
+- **Complexidade**: Baixa-M├®dia (S-M).
 
 ---
 
-### 🔹 IMP-0040: Imutabilidade Estrita (`ConfigDict(frozen=True)`) nos Modelos Pydantic v2
+### ­ƒö╣ IMP-0040: Imutabilidade Estrita (`ConfigDict(frozen=True)`) nos Modelos Pydantic v2
 - **Categoria**: `MAINTAINABILITY` | `QUALITY`
 - **Status**: `VERIFIED` (Ref: `ADR-035`)
 - **Data de Descoberta**: 2026-11-26
-- **Problema / Limitação Atual**: Os DTOs em `src/corporate_engineer/models.py` são mutáveis por padrão, permitindo mutação in-place em relatórios e estados, contrariando a regra de imutabilidade do projeto.
-- **Solução Proposta**: Adotar `model_config = ConfigDict(frozen=True)` nos DTOs de contrato/relatório e atualizar pontos de construção para usar `model_copy(update=...)`.
+- **Problema / Limita├º├úo Atual**: Os DTOs em `src/corporate_engineer/models.py` s├úo mut├íveis por padr├úo, permitindo muta├º├úo in-place em relat├│rios e estados, contrariando a regra de imutabilidade do projeto.
+- **Solu├º├úo Proposta**: Adotar `model_config = ConfigDict(frozen=True)` nos DTOs de contrato/relat├│rio e atualizar pontos de constru├º├úo para usar `model_copy(update=...)`.
 - **Componentes Afetados**: `src/corporate_engineer/models.py`, consumidores em `src/corporate_engineer/` e `tests/`.
-- **Complexidade**: Média (M).
+- **Complexidade**: M├®dia (M).
 
 ---
 
-### 🔹 IMP-0041: Curadoria e Enxugamento de `.agents/skills/` (DAILY vs LIBRARY)
+### ­ƒö╣ IMP-0041: Curadoria e Enxugamento de `.agents/skills/` (DAILY vs LIBRARY)
 - **Categoria**: `MAINTAINABILITY`
 - **Status**: `VERIFIED` (Ref: `ADR-035`)
 - **Data de Descoberta**: 2026-11-26
-- **Problema / Limitação Atual**: O diretório `.agents/skills/` contém 331 pastas (em sua maioria skills genéricas de outras stacks como Perl, Yoruba, Cisco IOS, Laravel, Swift), gerando ruído visual e impressão de bloat gerado por IA na avaliação do repositório.
-- **Solução Proposta**: Manter apenas as skills core usadas pelo `corporate-engineer` (Python, TDD, Security, MCP, Corp-Pipeline, Architecture) e mover ou referenciar o catálogo externo via documentação/índice sob demanda.
+- **Problema / Limita├º├úo Atual**: O diret├│rio `.agents/skills/` cont├®m 331 pastas (em sua maioria skills gen├®ricas de outras stacks como Perl, Yoruba, Cisco IOS, Laravel, Swift), gerando ru├¡do visual e impress├úo de bloat gerado por IA na avalia├º├úo do reposit├│rio.
+- **Solu├º├úo Proposta**: Manter apenas as skills core usadas pelo `corporate-engineer` (Python, TDD, Security, MCP, Corp-Pipeline, Architecture) e mover ou referenciar o cat├ílogo externo via documenta├º├úo/├¡ndice sob demanda.
 - **Componentes Afetados**: `.agents/skills/`, `.agents/skills-library/`, `.agents/orchestration/skills-registry.md`, `.agents/ecc-install-state.json`.
-- **Complexidade**: Baixa-Média (S-M).
+- **Complexidade**: Baixa-M├®dia (S-M).
 
 
 
@@ -743,1090 +743,1090 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ---
 
-### 🔹 IMP-0043: Red Team + Transcendência Automáticos no `PreInvocation`, Planejamento `MEDIUM`/`HIGH` & Tool MCP `dialectic`
+### ­ƒö╣ IMP-0043: Red Team + Transcend├¬ncia Autom├íticos no `PreInvocation`, Planejamento `MEDIUM`/`HIGH` & Tool MCP `dialectic`
 - **Categoria**: `ORCHESTRATION` | `ARCHITECTURE` | `CAPABILITY`
 - **Status**: `VERIFIED` (Ref: `ADR-037`, `PR #42` / `PR-CORP-044.md`)
 - **Data**: `2026-11-29`
-- **Problema**: No fluxo interativo do chat, `PreInvocation` acionava apenas `PromptRefiner` e `SystemOneRouter`, deixando `AdversarialRedTeam` + `ArchitectureTranscender` restritos à CLI (`run`/`dialectic`), e o servidor MCP não expunha `dialectic`.
-- **Solução**: Acoplamento do `AdversarialLoopCoordinator` em `ProactiveAnticipator.anticipate()` e `hooks_runner.generate_pre_invocation_hook_output()` para risco `MEDIUM`/`HIGH` (respeitando teto `<= 300` chars no turno 1 e fast-path em `LOW`), adição da tool read-only `dialectic` em `CorporateEngineerMCPServer` e acoplamento obrigatório nas regras/workflows de planejamento.
+- **Problema**: No fluxo interativo do chat, `PreInvocation` acionava apenas `PromptRefiner` e `SystemOneRouter`, deixando `AdversarialRedTeam` + `ArchitectureTranscender` restritos ├á CLI (`run`/`dialectic`), e o servidor MCP n├úo expunha `dialectic`.
+- **Solu├º├úo**: Acoplamento do `AdversarialLoopCoordinator` em `ProactiveAnticipator.anticipate()` e `hooks_runner.generate_pre_invocation_hook_output()` para risco `MEDIUM`/`HIGH` (respeitando teto `<= 300` chars no turno 1 e fast-path em `LOW`), adi├º├úo da tool read-only `dialectic` em `CorporateEngineerMCPServer` e acoplamento obrigat├│rio nas regras/workflows de planejamento.
 - **Componentes**: `models.py`, `orchestrator/anticipator.py`, `orchestrator/hooks_runner.py`, `mcp/server.py`, `.agents/rules/corp-pipeline-orchestrator.md`, `.agents/workflows/plan.md`, `.agents/skills/plan_v2/SKILL.md`, `docs/adr/ADR-037-preinvocation-redteam-transcendence-and-mcp-dialectic.md`, `tests/test_preinvocation_redteam_and_mcp_dialectic.py`.
 
 ---
 
-### 🔹 IMP-0044: Fallback de Resolução `python` (`py` / `sys.executable`) & Injeção de `.venv` no `PATH` em `launch_mcp.py`
+### ­ƒö╣ IMP-0044: Fallback de Resolu├º├úo `python` (`py` / `sys.executable`) & Inje├º├úo de `.venv` no `PATH` em `launch_mcp.py`
 - **Categoria**: `RELIABILITY`
 - **Status**: `VERIFIED` (Ref: `PR-CORP-045.md` / `PR #43`)
 - **Data**: `2026-11-29`
-- **Problema**: Em sessões sem `python` no `PATH` global (ex.: Windows Sandbox `WDAGUtilityAccount` executando `.venv\Scripts\pytest` diretamente conforme `AGENTS.md`), `test_workspace_plugin_logo_and_plugin_root_cwd_resolution` falhava em `shutil.which("python")` e `launch_mcp.py` não propagava o diretório do `.venv` para o `PATH` dos subprocessos MCP.
-- **Solução**: Adicionado helper `_resolve_mcp_command()` em `tests/test_mcp_server_and_plugin.py` (com fallback para `py` no Windows e `sys.executable`) e `build_child_env()` em `.agents/plugins/corporate-engineer/launch_mcp.py` para prepender `target_python.parent` ao `PATH` do processo filho, além de 2 testes Shift-Left TDD dedicados.
+- **Problema**: Em sess├Áes sem `python` no `PATH` global (ex.: Windows Sandbox `WDAGUtilityAccount` executando `.venv\Scripts\pytest` diretamente conforme `AGENTS.md`), `test_workspace_plugin_logo_and_plugin_root_cwd_resolution` falhava em `shutil.which("python")` e `launch_mcp.py` n├úo propagava o diret├│rio do `.venv` para o `PATH` dos subprocessos MCP.
+- **Solu├º├úo**: Adicionado helper `_resolve_mcp_command()` em `tests/test_mcp_server_and_plugin.py` (com fallback para `py` no Windows e `sys.executable`) e `build_child_env()` em `.agents/plugins/corporate-engineer/launch_mcp.py` para prepender `target_python.parent` ao `PATH` do processo filho, al├®m de 2 testes Shift-Left TDD dedicados.
 - **Componentes**: `.agents/plugins/corporate-engineer/launch_mcp.py`, `tests/test_mcp_server_and_plugin.py`.
 
 ---
 
-### 🔹 IMP-0045: Staff Tech Lead & Mentor Engine Automático (ADR-038)
+### ­ƒö╣ IMP-0045: Staff Tech Lead & Mentor Engine Autom├ítico (ADR-038)
 - **Categoria**: `CAPABILITY` | `TRANSCENDENCE`
 - **Status**: `VERIFIED` (Ref: `ADR-038`, `PR #44` / `PR-CORP-046.md`, mergeado em `origin/main` `078c369`)
 - **Data**: `2026-11-29`
-- **Problema**: O pipeline entregava código, ADRs e relatórios técnicos sem traduzir as decisões em analogia didática, macetes práticos de produção e defesa estruturada de entrevista nível Senior/Staff.
-- **Solução**: `StaffMentorEngine` ancorado em AST/`BlastRadiusAnalyzer`/`AdversarialLoopCoordinator`, DTOs `_FrozenDTO`, disparo adaptativo por risco no `ProactiveAnticipator`/`PreInvocation` (`MENTOR:TIP` vs `MENTOR:FULL`), subcomando CLI `staff-brief`, tool MCP read-only `staff_brief`, skill `DAILY` `staff-mentor` e persona `staff-tech-lead-mentor.md`.
+- **Problema**: O pipeline entregava c├│digo, ADRs e relat├│rios t├®cnicos sem traduzir as decis├Áes em analogia did├ítica, macetes pr├íticos de produ├º├úo e defesa estruturada de entrevista n├¡vel Senior/Staff.
+- **Solu├º├úo**: `StaffMentorEngine` ancorado em AST/`BlastRadiusAnalyzer`/`AdversarialLoopCoordinator`, DTOs `_FrozenDTO`, disparo adaptativo por risco no `ProactiveAnticipator`/`PreInvocation` (`MENTOR:TIP` vs `MENTOR:FULL`), subcomando CLI `staff-brief`, tool MCP read-only `staff_brief`, skill `DAILY` `staff-mentor` e persona `staff-tech-lead-mentor.md`.
 - **Componentes**: `models.py`, `orchestrator/staff_mentor.py`, `orchestrator/anticipator.py`, `orchestrator/hooks_runner.py`, `prompt/refiner.py`, `cli/{commands/orchestrator,parser,main}.py`, `mcp/server.py`, `.agents/{agents/staff-tech-lead-mentor.md,skills/staff-mentor/,rules/corp-pipeline-orchestrator.md,skills/corp-pipeline/,skills/plan_v2/}`, `docs/adr/ADR-038-staff-tech-lead-mentor-and-interview-engine.md`, `tests/test_staff_mentor_engine.py`.
 - **Pre-Flight**: `455/455 PASS` em `origin/main` (`078c369`), Ruff `0` erros, Mypy `0` erros, Secret Scan `0`, `audit --wiring` PASS (`50/50`).
 
 ---
 
-### 🔹 IMP-0046: Unificação das Fases Completas no Pipeline Principal & FSM (ADR-039)
+### ­ƒö╣ IMP-0046: Unifica├º├úo das Fases Completas no Pipeline Principal & FSM (ADR-039)
 - **Categoria**: `ORCHESTRATION` | `ARCHITECTURE`
 - **Status**: `VERIFIED` (Ref: `ADR-039`, `PR #45` / `PR-CORP-047.md`, mergeado em `origin/main` `63868d6`)
 - **Data**: `2026-11-29`
-- **Problema**: `corp-pipeline-orchestrator.md`, `corp-pipeline/SKILL.md` e a máquina de estados `AutonomousEngineeringGraph` / `DAG_PHASES` não expunham as fases completas (`0`, `1`, `1.5 Red Team`, `1.6 Transcendência`, `1.7 Re-Verificação / Chaos Matrix`, `Gate 1`, `2 TDD`, `3 Implement`, `4 Audit`, `5 Deliver / Gate 2`, `6 State`) no pipeline principal.
-- **Solução**: Adicionados `step_red_team()`, `step_transcend()`, `step_reverify()` e campos frozen (`adversarial_verdict`, `chaos_matrix`, `structural_invariants`, `phase_history`) em `AgentState`/`graph.py`, atualizados `DAG_PHASES`, `DAG_TRANSITIONS`, `fsm_to_mermaid()`, `PromptRefiner` e unificados os fluxos de `corp-pipeline-orchestrator.md`, `corp-pipeline/SKILL.md` e `workflow-registry.md`.
+- **Problema**: `corp-pipeline-orchestrator.md`, `corp-pipeline/SKILL.md` e a m├íquina de estados `AutonomousEngineeringGraph` / `DAG_PHASES` n├úo expunham as fases completas (`0`, `1`, `1.5 Red Team`, `1.6 Transcend├¬ncia`, `1.7 Re-Verifica├º├úo / Chaos Matrix`, `Gate 1`, `2 TDD`, `3 Implement`, `4 Audit`, `5 Deliver / Gate 2`, `6 State`) no pipeline principal.
+- **Solu├º├úo**: Adicionados `step_red_team()`, `step_transcend()`, `step_reverify()` e campos frozen (`adversarial_verdict`, `chaos_matrix`, `structural_invariants`, `phase_history`) em `AgentState`/`graph.py`, atualizados `DAG_PHASES`, `DAG_TRANSITIONS`, `fsm_to_mermaid()`, `PromptRefiner` e unificados os fluxos de `corp-pipeline-orchestrator.md`, `corp-pipeline/SKILL.md` e `workflow-registry.md`.
 - **Componentes**: `models.py`, `orchestrator/graph.py`, `cli/commands/orchestrator.py`, `prompt/refiner.py`, `.agents/{rules/corp-pipeline-orchestrator.md,skills/corp-pipeline/SKILL.md,orchestration/workflow-registry.md}`, `docs/adr/ADR-039-complete-pipeline-phases-and-fsm-dialectic.md`, `tests/test_complete_pipeline_phases.py`.
-- **Pre-Flight**: `463/463 PASS` pós-merge na `main`, Ruff `0` erros, Mypy `0` erros, Secret Scan `0`, `audit --wiring` PASS (`50/50`).
+- **Pre-Flight**: `463/463 PASS` p├│s-merge na `main`, Ruff `0` erros, Mypy `0` erros, Secret Scan `0`, `audit --wiring` PASS (`50/50`).
 
 ---
 
-### 🔹 IMP-0047: ONNX Runtime Padrão no Sistema 1, Launcher Cross-Platform MCP & Zero Fallbacks Silenciosos (ADR-040)
+### ­ƒö╣ IMP-0047: ONNX Runtime Padr├úo no Sistema 1, Launcher Cross-Platform MCP & Zero Fallbacks Silenciosos (ADR-040)
 - **Categoria**: `RELIABILITY` | `ARCHITECTURE` | `OBSERVABILITY`
 - **Status**: `VERIFIED` (Ref: `ADR-040`, `PR #46` / `PR-CORP-048.md`, mergeado em `origin/main` `421b563`)
 - **Data**: `2026-12-01`
-- **Problema**: `SystemOneRouter()` e `decide --engine auto` instanciavam `HeuristicDecisionEngine()` por padrão; fallbacks de ONNX/Outlines/hooks eram silenciosos sem log estruturado em `stderr`; `mcp_config.json` e `.agents/hooks.json` dependiam de `python`/`py` no `PATH` global antes da `.venv`.
-- **Solução**: Camada central `src/corporate_engineer/telemetry/fallback.py` (`FallbackEvent`, `emit_fallback_event`, `capture_fallback_events` via `stderr` JSON sem poluir `stdout`), `ONNXNLIDecisionEngine` padrão em `SystemOneRouter` e `decide --engine auto` com auto-descoberta de `models/*.onnx` e propagação de `engine_name`/`fallback_reason`/`fallback_warnings`, wrapper Node `launch_mcp.mjs` em `mcp_config.json`, prioridade `.venv` em `.agents/hooks.json` e logs JSON de fallback em `launch_mcp.py`, `run_hook.py` e `proactive_advisor.py`.
+- **Problema**: `SystemOneRouter()` e `decide --engine auto` instanciavam `HeuristicDecisionEngine()` por padr├úo; fallbacks de ONNX/Outlines/hooks eram silenciosos sem log estruturado em `stderr`; `mcp_config.json` e `.agents/hooks.json` dependiam de `python`/`py` no `PATH` global antes da `.venv`.
+- **Solu├º├úo**: Camada central `src/corporate_engineer/telemetry/fallback.py` (`FallbackEvent`, `emit_fallback_event`, `capture_fallback_events` via `stderr` JSON sem poluir `stdout`), `ONNXNLIDecisionEngine` padr├úo em `SystemOneRouter` e `decide --engine auto` com auto-descoberta de `models/*.onnx` e propaga├º├úo de `engine_name`/`fallback_reason`/`fallback_warnings`, wrapper Node `launch_mcp.mjs` em `mcp_config.json`, prioridade `.venv` em `.agents/hooks.json` e logs JSON de fallback em `launch_mcp.py`, `run_hook.py` e `proactive_advisor.py`.
 - **Componentes**: `pyproject.toml`, `models.py`, `telemetry/{__init__.py,fallback.py}`, `__init__.py`, `prompt/refiner.py`, `system_one/{nli_engine.py,outlines_engine.py,router.py}`, `orchestrator/{anticipator.py,hooks_runner.py}`, `cli/commands/{system_one.py,orchestrator.py}`, `.agents/{hooks.json,orchestration/hooks/{run_hook.py,proactive_advisor.py},plugins/corporate-engineer/{launch_mcp.mjs,launch_mcp.py,mcp_config.json}}`, `docs/adr/ADR-040-onnx-default-mcp-wrapper-and-observable-fallbacks.md`, `tests/test_fallback_telemetry_and_onnx_default.py`.
-- **Pre-Flight**: Pós-merge `origin/main` (`63868d6`), Ruff `0` erros, Mypy `0` erros, Secret Scan `0`, `audit --wiring` PASS (`51/51`).
+- **Pre-Flight**: P├│s-merge `origin/main` (`63868d6`), Ruff `0` erros, Mypy `0` erros, Secret Scan `0`, `audit --wiring` PASS (`51/51`).
 
 ---
 
-### 🔹 IMP-0048: `EnvironmentDoctor`, Auto-Remediação em Escopo Seguro & Política `Resolution-First` (ADR-041)
+### ­ƒö╣ IMP-0048: `EnvironmentDoctor`, Auto-Remedia├º├úo em Escopo Seguro & Pol├¡tica `Resolution-First` (ADR-041)
 - **Categoria**: `RELIABILITY` | `AUTOMATION` | `TRANSCENDENCE`
 - **Status**: `VERIFIED` (Ref: `ADR-041`, `PR-CORP-049.md` / `PR #47` `71eed4c`)
 - **Data**: `2026-12-01`
-- **Problema**: Dependências de runtime (como `msvcp140.dll`/`vcruntime140*.dll` para `onnxruntime` no Windows Sandbox) geravam apenas avisos passivos via `FallbackEvent`, sem auto-reparo fechado em escopo `SAFE_LOCAL`, e modelos CausalLM (`models/model.onnx`) não possuíam guarda contra pontuação indevida de vocabulário.
-- **Solução**: `EnvironmentDoctor` (`quality/doctor.py`) com loop `Probe -> Remediate (SAFE_LOCAL) -> Re-Verify -> Circuit Breaker`, `register_windows_dll_directories()` + `msvc-runtime` no extra `[onnx]` (`onnxruntime 1.32.0` carregando nativamente na `.venv`), guarda `CausalLM` em `nli_engine.py`, CLI `doctor [--fix]`, tool MCP read-only `env_doctor`, `ProactiveAnticipator.doctor_summary` e diretriz `Resolution-First` em `corp-pipeline-orchestrator.md`.
+- **Problema**: Depend├¬ncias de runtime (como `msvcp140.dll`/`vcruntime140*.dll` para `onnxruntime` no Windows Sandbox) geravam apenas avisos passivos via `FallbackEvent`, sem auto-reparo fechado em escopo `SAFE_LOCAL`, e modelos CausalLM (`models/model.onnx`) n├úo possu├¡am guarda contra pontua├º├úo indevida de vocabul├írio.
+- **Solu├º├úo**: `EnvironmentDoctor` (`quality/doctor.py`) com loop `Probe -> Remediate (SAFE_LOCAL) -> Re-Verify -> Circuit Breaker`, `register_windows_dll_directories()` + `msvc-runtime` no extra `[onnx]` (`onnxruntime 1.32.0` carregando nativamente na `.venv`), guarda `CausalLM` em `nli_engine.py`, CLI `doctor [--fix]`, tool MCP read-only `env_doctor`, `ProactiveAnticipator.doctor_summary` e diretriz `Resolution-First` em `corp-pipeline-orchestrator.md`.
 - **Componentes**: `pyproject.toml`, `models.py`, `telemetry/fallback.py`, `quality/{doctor.py,__init__.py}`, `__init__.py`, `system_one/nli_engine.py`, `orchestrator/{anticipator.py,hooks_runner.py}`, `prompt/refiner.py`, `cli/{commands/quality.py,parser.py,main.py}`, `mcp/server.py`, `.agents/rules/corp-pipeline-orchestrator.md`, `docs/adr/ADR-041-environment-doctor-and-resolution-first-auto-remediation.md`, `tests/test_doctor.py`.
 - **Pre-Flight**: `477/477 PASS` (`95.60s`), Ruff `0` erros (`208` arquivos), Mypy `0` erros (`116` arquivos), Secret Scan `0`, `audit --wiring` PASS (`52/52`).
 
 ---
 
-### 🔹 IMP-0049: Sistema 1 Dual (`Cross-Encoder NLI` + `CausalLM` Target-Token Scoring) & Extrator de Dataset Real Anti-Leakage (ADR-042)
+### ­ƒö╣ IMP-0049: Sistema 1 Dual (`Cross-Encoder NLI` + `CausalLM` Target-Token Scoring) & Extrator de Dataset Real Anti-Leakage (ADR-042)
 - **Categoria**: `EFFICIENCY` | `ARCHITECTURE` | `QUALITY`
 - **Status**: `VERIFIED` (Ref: `ADR-042`, `PR #48` `a168335` + follow-up `PR-CORP-051.md` na branch `perf/IMP-0049-nli-alignment-and-batching`)
 - **Data**: `2026-12-01`
-- **Problema**: `SystemOneTrainer` gerava apenas receita `CausalLM` (`Qwen2.5-0.5B-Instruct`, `vocab_size=151936`) bloqueada pela guarda NLI em `ONNXNLIDecisionEngine` (`len(logits) > 1000`), e `SystemOneDatasetGenerator` dependia de ~46 templates sintéticos sem extração real do repositório nem split anti-leakage.
-- **Solução**: Arquitetura Dual em `SystemOneTrainer` (`training_mode="nli"` padrão via `AutoModelForSequenceClassification` + `ORTModelForSequenceClassification` Int8 e modo `"causal_lm"` opcional), leitura de `id2label` de `config.json` e scoring calibrado de tokens-alvo (`allow_causal_lm_scoring=False` por padrão) em `ONNXNLIDecisionEngine`, e novo `RepoDatasetExtractor` colhendo `git log`, ADRs e backlog com sanitização `CanonicalSecretScanner`, deduplicação SHA-256, split agrupado por `source_group` e síntese de pares NLI.
+- **Problema**: `SystemOneTrainer` gerava apenas receita `CausalLM` (`Qwen2.5-0.5B-Instruct`, `vocab_size=151936`) bloqueada pela guarda NLI em `ONNXNLIDecisionEngine` (`len(logits) > 1000`), e `SystemOneDatasetGenerator` dependia de ~46 templates sint├®ticos sem extra├º├úo real do reposit├│rio nem split anti-leakage.
+- **Solu├º├úo**: Arquitetura Dual em `SystemOneTrainer` (`training_mode="nli"` padr├úo via `AutoModelForSequenceClassification` + `ORTModelForSequenceClassification` Int8 e modo `"causal_lm"` opcional), leitura de `id2label` de `config.json` e scoring calibrado de tokens-alvo (`allow_causal_lm_scoring=False` por padr├úo) em `ONNXNLIDecisionEngine`, e novo `RepoDatasetExtractor` colhendo `git log`, ADRs e backlog com sanitiza├º├úo `CanonicalSecretScanner`, deduplica├º├úo SHA-256, split agrupado por `source_group` e s├¡ntese de pares NLI.
 - **Componentes**: `models.py`, `system_one/{repo_extractor,nli_engine,trainer,__init__}.py`, `__init__.py`, `cli/commands/system_one.py`, `prompt/refiner.py`, `docs/adr/ADR-042-system-one-dual-onnx-nli-and-real-repo-dataset.md`, `tests/test_system_one_dual_and_repo_extractor.py`.
 
 ---
 
-### 🔹 IMP-0050: Sistema 1 Onda 2 — Triagem Semântica de Falhas, Poda AST/MCP, Juiz Red Team NLI & Guarda `PreToolUse`
+### ­ƒö╣ IMP-0050: Sistema 1 Onda 2 ÔÇö Triagem Sem├óntica de Falhas, Poda AST/MCP, Juiz Red Team NLI & Guarda `PreToolUse`
 - **Categoria**: `QUALITY` | `SECURITY` | `EFFICIENCY`
 - **Status**: `VERIFIED` (Ref: `ADR-043`, `PR-CORP-052`, branch `feat/IMP-0050-system-one-wave2-semantic-triage-and-guards`; Pre-Flight `495/495 PASS`, `53/53` wired)
 - **Data**: `2026-12-01`
-- **Problema**: `triage_failure`, `prune_context` (`system_one/router.py`), `prune_tools_for_prompt` (`mcp/hub.py`), estimativa de risco em `ProactiveAnticipator`/`ContextAwarePromptRefiner`, filtro de negações em `AdversarialLoopCoordinator` e guarda comportamental de shell em `tool_security_guard.py` ainda dependem de heurísticas léxicas/regex.
-- **Solução Proposta**: Expandir o dataset real com tracebacks (`pytest`/`mypy`/`ruff`), pares ferramenta/símbolo AST, eixos Red Team com negações e comandos shell seguros vs. destrutivos, migrando essas 4 frentes para inferência calibrada via Sistema 1 ONNX.
+- **Problema**: `triage_failure`, `prune_context` (`system_one/router.py`), `prune_tools_for_prompt` (`mcp/hub.py`), estimativa de risco em `ProactiveAnticipator`/`ContextAwarePromptRefiner`, filtro de nega├º├Áes em `AdversarialLoopCoordinator` e guarda comportamental de shell em `tool_security_guard.py` ainda dependem de heur├¡sticas l├®xicas/regex.
+- **Solu├º├úo Proposta**: Expandir o dataset real com tracebacks (`pytest`/`mypy`/`ruff`), pares ferramenta/s├¡mbolo AST, eixos Red Team com nega├º├Áes e comandos shell seguros vs. destrutivos, migrando essas 4 frentes para infer├¬ncia calibrada via Sistema 1 ONNX.
 - **Componentes Afetados**: `system_one/{router,dataset}.py`, `mcp/hub.py`, `orchestrator/{anticipator,adversarial}.py`, `prompt/refiner.py`, `quality/tool_security_guard.py`.
-- **Complexidade**: Média-Alta (M-L).
+- **Complexidade**: M├®dia-Alta (M-L).
 
 ---
 
-### 🔹 IMP-0051: Sistema 1 Onda 3 — Roteamento de Skills (`DAILY`/`LIBRARY`), Filtro de Mutantes Equivalentes & Active Learning
+### ­ƒö╣ IMP-0051: Sistema 1 Onda 3 ÔÇö Roteamento de Skills (`DAILY`/`LIBRARY`), Filtro de Mutantes Equivalentes & Active Learning
 - **Categoria**: `TRANSCENDENCE` | `EFFICIENCY` | `QUALITY`
-- **Status**: `VERIFIED` (Ref: `ADR-045`, `PR #52` — merge `bbd5287`, branch `feat/IMP-0051-s1-wave3-skill-routing-and-active-learning`; 4 frentes + tools `skill_route`/`active_learning_report` + modos CLI)
+- **Status**: `VERIFIED` (Ref: `ADR-045`, `PR #52` ÔÇö merge `bbd5287`, branch `feat/IMP-0051-s1-wave3-skill-routing-and-active-learning`; 4 frentes + tools `skill_route`/`active_learning_report` + modos CLI)
 - **Data**: `2026-12-01`
-- **Problema**: Seleção de skills em `.agents/skills/` vs `.agents/skills-library/`, ranqueamento de pontos de mutação úteis em `MutationTestingEngine`, pontuação semântica da Banca Simulada (`StaffMentorEngine`) e coleta de amostras com baixa confiança (`confidence < 0.65`) ainda não usam aprendizado incremental do Sistema 1.
-- **Solução Proposta**: Adicionar dataset e scoring Sistema 1 para roteamento top-k de skills, descarte de mutantes equivalentes, rubrica do `StaffMentorEngine` e loop de *active learning* via telemetria de baixa confiança.
+- **Problema**: Sele├º├úo de skills em `.agents/skills/` vs `.agents/skills-library/`, ranqueamento de pontos de muta├º├úo ├║teis em `MutationTestingEngine`, pontua├º├úo sem├óntica da Banca Simulada (`StaffMentorEngine`) e coleta de amostras com baixa confian├ºa (`confidence < 0.65`) ainda n├úo usam aprendizado incremental do Sistema 1.
+- **Solu├º├úo Proposta**: Adicionar dataset e scoring Sistema 1 para roteamento top-k de skills, descarte de mutantes equivalentes, rubrica do `StaffMentorEngine` e loop de *active learning* via telemetria de baixa confian├ºa.
 - **Componentes Afetados**: `quality/mutation.py`, `orchestrator/staff_mentor.py`, `eval/scorecard.py`, `telemetry/`, `system_one/`.
-- **Complexidade**: Média (M).
+- **Complexidade**: M├®dia (M).
 
 ---
 
-### 🔹 IMP-0052: Garantia de Ativação em Runtime (Zero Código de Prateleira)
+### ­ƒö╣ IMP-0052: Garantia de Ativa├º├úo em Runtime (Zero C├│digo de Prateleira)
 - **Categoria**: `ARCHITECTURE` | `GOVERNANCE` | `ORCHESTRATION`
 - **Status**: `VERIFIED` (Ref: `ADR-044`, `PR-CORP-053`, branch `feat/IMP-0052-runtime-reachability-audit`; `RuntimeReachabilityAudit` + 6 tools MCP ativas + gate no hook Stop + Invariante 9 dos 6 elos)
 - **Data**: `2026-12-02`
-- **Problema / Limitação Atual**: `CapabilityWiringAuditor` (`audit --wiring`) valida apenas elos estáticos (`__all__`, presença em `tests/`, registro em `cli/parser.py`/`cli/main.py` e `PromptRefiner.DOMAIN_KEYWORDS`), sem verificar alcançabilidade real no loop vivo do agente (`.agents/hooks.json`, `mcp/server.py` ativo e `.agents/workflows/`). Auditoria AST direta (excluindo re-exports de `__init__.py`) mostrou que **17 de 42 módulos de domínio** estão fora do loop vivo (ex.: `orchestrator/swarm.py`, `orchestrator/graph.py`, `quality/gate.py`, `quality/mutation.py`, `telemetry/tracer.py`, `quality/storage_cleaner.py`, `mcp/{hub,client,circuit_breaker}.py`, `lora/*`, `system_one/{benchmark,dataset,outlines_engine,repo_extractor,trainer}.py`).
-- **Solução Proposta**:
-  1. **Trava Mecânica no `CapabilityWiringAuditor` (`RuntimeReachabilityAudit`)**: exigir por análise AST (sem contar `__init__.py` como ponte) que todo módulo em `src/corporate_engineer/` (exceto `cli/`) seja alcançável a partir de `.agents/orchestration/hooks/*.py` (`LIVE_HOOK`), de `_TOOL_SPECS`/handlers ativos de `mcp/server.py` (`LIVE_MCP`, não ocultos por `allow_mutations=False`), ou pertença a uma allowlist explícita e justificada (`OFFLINE_TOOL`).
-  2. **Ativação dos Módulos Úteis no Loop Vivo**: expor `swarm_consensus` (`SwarmCoordinator` read-only), `mutation_test` (`MutationTestingEngine` sandboxed) e `pipeline_checkpoint` (`AutonomousEngineeringGraph`) no `CorporateEngineerMCPServer` + workflows (`/review`, `/preflight`, `/test-coverage`); conectar `QualityGateRunner` ao `session_turnover_gate.py`/MCP e instrumentar `hooks_runner.py` + `mcp/server.py` com `AgentTracer`.
-  3. **Invariante 9 (6 Elos)**: atualizar `AGENTS.md`, `GEMINI.md` e `.agents/rules/corporate-quality-gate.md` para incluir o elo obrigatório de disparo vivo (Hook / MCP / Workflow).
+- **Problema / Limita├º├úo Atual**: `CapabilityWiringAuditor` (`audit --wiring`) valida apenas elos est├íticos (`__all__`, presen├ºa em `tests/`, registro em `cli/parser.py`/`cli/main.py` e `PromptRefiner.DOMAIN_KEYWORDS`), sem verificar alcan├ºabilidade real no loop vivo do agente (`.agents/hooks.json`, `mcp/server.py` ativo e `.agents/workflows/`). Auditoria AST direta (excluindo re-exports de `__init__.py`) mostrou que **17 de 42 m├│dulos de dom├¡nio** est├úo fora do loop vivo (ex.: `orchestrator/swarm.py`, `orchestrator/graph.py`, `quality/gate.py`, `quality/mutation.py`, `telemetry/tracer.py`, `quality/storage_cleaner.py`, `mcp/{hub,client,circuit_breaker}.py`, `lora/*`, `system_one/{benchmark,dataset,outlines_engine,repo_extractor,trainer}.py`).
+- **Solu├º├úo Proposta**:
+  1. **Trava Mec├ónica no `CapabilityWiringAuditor` (`RuntimeReachabilityAudit`)**: exigir por an├ílise AST (sem contar `__init__.py` como ponte) que todo m├│dulo em `src/corporate_engineer/` (exceto `cli/`) seja alcan├º├ível a partir de `.agents/orchestration/hooks/*.py` (`LIVE_HOOK`), de `_TOOL_SPECS`/handlers ativos de `mcp/server.py` (`LIVE_MCP`, n├úo ocultos por `allow_mutations=False`), ou perten├ºa a uma allowlist expl├¡cita e justificada (`OFFLINE_TOOL`).
+  2. **Ativa├º├úo dos M├│dulos ├Üteis no Loop Vivo**: expor `swarm_consensus` (`SwarmCoordinator` read-only), `mutation_test` (`MutationTestingEngine` sandboxed) e `pipeline_checkpoint` (`AutonomousEngineeringGraph`) no `CorporateEngineerMCPServer` + workflows (`/review`, `/preflight`, `/test-coverage`); conectar `QualityGateRunner` ao `session_turnover_gate.py`/MCP e instrumentar `hooks_runner.py` + `mcp/server.py` com `AgentTracer`.
+  3. **Invariante 9 (6 Elos)**: atualizar `AGENTS.md`, `GEMINI.md` e `.agents/rules/corporate-quality-gate.md` para incluir o elo obrigat├│rio de disparo vivo (Hook / MCP / Workflow).
 - **Componentes Afetados**: `quality/wiring_auditor.py`, `models.py`, `mcp/server.py`, `orchestrator/{swarm,graph,hooks_runner}.py`, `quality/{gate,mutation}.py`, `telemetry/tracer.py`, `.agents/{workflows/,rules/,orchestration/hooks/}`, `AGENTS.md`, `GEMINI.md`, `tests/`.
-- **Complexidade**: Média-Alta (M-L).
-- **Pré-Análise Dialética (2026-12-02)**: `dialectic` (`IMP-0052-RUNTIME-WIRING`, `HIGH`) -> `VERIFIED` (`confidence=0.98`, `CHAOS-001` baseline).
-- **Pendência para Retomada (Gate 1)**: ✅ Resolvida em `2026-12-03` — `IMP-0050` mergeado (`PR #50`, `d5f4804`) e destino dos módulos definido: 6 promovidos ao loop vivo (`orchestrator/{graph,swarm}`, `quality/{gate,mutation}`, `telemetry/tracer`, `mcp/hub` + `system_one/{dataset,repo_extractor}` via tools `pipeline_checkpoint`, `swarm_consensus`, `quality_gate`, `mutation_plan`, `hub_prune_tools`, `dataset_extract`) e 8-9 em `DEFAULT_OFFLINE_TOOL_ALLOWLIST` (`lora/*`, `system_one/{trainer,benchmark,outlines_engine}`, `mcp/client`, `quality/storage_cleaner`; `mcp/circuit_breaker` tornou-se vivo via hub).
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Pr├®-An├ílise Dial├®tica (2026-12-02)**: `dialectic` (`IMP-0052-RUNTIME-WIRING`, `HIGH`) -> `VERIFIED` (`confidence=0.98`, `CHAOS-001` baseline).
+- **Pend├¬ncia para Retomada (Gate 1)**: Ô£à Resolvida em `2026-12-03` ÔÇö `IMP-0050` mergeado (`PR #50`, `d5f4804`) e destino dos m├│dulos definido: 6 promovidos ao loop vivo (`orchestrator/{graph,swarm}`, `quality/{gate,mutation}`, `telemetry/tracer`, `mcp/hub` + `system_one/{dataset,repo_extractor}` via tools `pipeline_checkpoint`, `swarm_consensus`, `quality_gate`, `mutation_plan`, `hub_prune_tools`, `dataset_extract`) e 8-9 em `DEFAULT_OFFLINE_TOOL_ALLOWLIST` (`lora/*`, `system_one/{trainer,benchmark,outlines_engine}`, `mcp/client`, `quality/storage_cleaner`; `mcp/circuit_breaker` tornou-se vivo via hub).
 
 ---
 
-### 🔹 IMP-0054: Verificação Honesta — Red Team por Eixo com Evidência, Suíte em Tiers & Eval Harness Calibrado (ADR-046)
+### ­ƒö╣ IMP-0054: Verifica├º├úo Honesta ÔÇö Red Team por Eixo com Evid├¬ncia, Su├¡te em Tiers & Eval Harness Calibrado (ADR-046)
 - **Categoria**: `GOVERNANCE` | `QUALITY` | `RELIABILITY`
 - **Status**: `VERIFIED` (Ref: `ADR-046`, `PR-CORP-055`, [PR #53](https://github.com/jonatanciamarro/corporate-engineer/pull/53), branch `feat/IMP-0054-honest-verification-and-eval`; 3 frentes + tool `eval_holdout` + CLI `eval-holdout`)
 - **Data**: `2026-12-04`
-- **Problema / Limitação Atual**: (1) o Red Team atribuía `confidence_score=0.98` fixo no veredito `VERIFIED` e só atacava eixos cujo texto casasse regex — autocertificação do autor; (2) a suíte monolítica rodava a 5% do timeout de 300s no `pre-push` local, barrando pushes; (3) os claims de acurácia do Sistema 1 (70% vs 42.5%) vinham de avaliação ad-hoc de 40 amostras, sem baseline de maioria, ECE ou relatório reproduzível.
-- **Solução Proposta**:
-  1. **Red Team por eixo obrigatório**: veredito finito por `CONCURRENCY`/`FAULT_TOLERANCE`/`PRIVILEGE_MCP`/`NETWORK_TIMEOUTS`/`DATA_INTEGRITY` (`VULNERABLE`/`MITIGATED`/`NON_APPLICABLE`/`UNKNOWN`), confiança derivada da cobertura (`0.2 × eixos com veredito definitivo`), aviso `[SELF-CERTIFICATION RISK]` em cobertura fina, juiz independente injetável (`judge_engine`) e evidência objetiva via `dialectic --evidence-from-git`.
-  2. **Suíte em tiers**: marker `slow` aplicado por `tests/suite_tiers.py` aos 20 arquivos E2E/pipeline medidos; `QualityGateRunner.run_tests(marker=...)` + `audit --test-marker`; hook `pre-push` roda smoke (`-m "not slow"`) com `CORP_TEST_TIMEOUT=900`; CI ganha job espelho `slow-tier`.
-  3. **Eval harness calibrado**: `eval/holdout.py` com accuracy por engine, baseline majority sempre presente, ECE em 10 bins (`CalibrationBin`), split congelado com SHA-256, skip estruturado de ONNX quando não há pesos locais; CLI `eval-holdout [--engines ...] [--split ...]` persiste relatório em `data/evals/` (git-ignored) e tool MCP read-only `eval_holdout`.
+- **Problema / Limita├º├úo Atual**: (1) o Red Team atribu├¡a `confidence_score=0.98` fixo no veredito `VERIFIED` e s├│ atacava eixos cujo texto casasse regex ÔÇö autocertifica├º├úo do autor; (2) a su├¡te monol├¡tica rodava a 5% do timeout de 300s no `pre-push` local, barrando pushes; (3) os claims de acur├ícia do Sistema 1 (70% vs 42.5%) vinham de avalia├º├úo ad-hoc de 40 amostras, sem baseline de maioria, ECE ou relat├│rio reproduz├¡vel.
+- **Solu├º├úo Proposta**:
+  1. **Red Team por eixo obrigat├│rio**: veredito finito por `CONCURRENCY`/`FAULT_TOLERANCE`/`PRIVILEGE_MCP`/`NETWORK_TIMEOUTS`/`DATA_INTEGRITY` (`VULNERABLE`/`MITIGATED`/`NON_APPLICABLE`/`UNKNOWN`), confian├ºa derivada da cobertura (`0.2 ├ù eixos com veredito definitivo`), aviso `[SELF-CERTIFICATION RISK]` em cobertura fina, juiz independente injet├ível (`judge_engine`) e evid├¬ncia objetiva via `dialectic --evidence-from-git`.
+  2. **Su├¡te em tiers**: marker `slow` aplicado por `tests/suite_tiers.py` aos 20 arquivos E2E/pipeline medidos; `QualityGateRunner.run_tests(marker=...)` + `audit --test-marker`; hook `pre-push` roda smoke (`-m "not slow"`) com `CORP_TEST_TIMEOUT=900`; CI ganha job espelho `slow-tier`.
+  3. **Eval harness calibrado**: `eval/holdout.py` com accuracy por engine, baseline majority sempre presente, ECE em 10 bins (`CalibrationBin`), split congelado com SHA-256, skip estruturado de ONNX quando n├úo h├í pesos locais; CLI `eval-holdout [--engines ...] [--split ...]` persiste relat├│rio em `data/evals/` (git-ignored) e tool MCP read-only `eval_holdout`.
 - **Componentes Afetados**: `orchestrator/adversarial.py`, `quality/gate.py`, `quality/git_hooks_installer.py`, `eval/holdout.py`, `cli/commands/evaluation.py`, `mcp/server.py`, `models.py`, `prompt/refiner.py`, `tests/{suite_tiers,conftest}.py`, `tests/test_{imp0054_honest_verification,holdout,evaluation}.py`, `.github/workflows/ci.yml`, `pyproject.toml`.
-- **Complexidade**: Média-Alta (M-L).
-- **Evidências (2026-12-06)**: smoke `348 passed in 85.33s`; suíte completa `547/547 PASS`; Ruff `0` (236 arquivos), Mypy `0` (132 arquivos), secrets `0`, `audit --wiring` + reachability estrito PASS (`45` módulos: `24 LIVE_HOOK` + `13 LIVE_MCP` + `8 OFFLINE_TOOL`); eval no split congelado (40 casos): ONNX `42.5%` (ECE `0.608`) vs majority `30.0%` vs heurístico `20.0%`.
-- **Follow-up pós-merge (PR #53)**: `audit --strict` sem marker passou de 300s para `DEFAULT_FULL_SUITE_TIMEOUT_SECONDS = 900.0` (evita falso FAIL determinístico, pois a suíte leva ~326s); o teste do hook `proactive_advisor` passou de `timeout=15` para `HOOK_TEST_TIMEOUT_SECONDS = 60.0` (medição fria 5–7s; estourava com pytest + audit em paralelo). TDD: `test_audit_strict_budget_covers_full_suite` + `test_hook_subprocess_budget_tolerates_cold_start`; documentado em `ADR-046 §5`; verificação final da correção: `549/549 PASS` em `368.07s` e smoke `350/350` em `122.48s` ([PR #54](https://github.com/jonatanciamarro/corporate-engineer/pull/54)).
-- **Pendência para Retomada**: split ampliado do `RepoDatasetExtractor(max_commits=2000)` permanece opcional (o corpus versionado `all/train/val` já é parametrizável via `--split`), assim como denylist `CLI_ONLY` para módulos novos.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Evid├¬ncias (2026-12-06)**: smoke `348 passed in 85.33s`; su├¡te completa `547/547 PASS`; Ruff `0` (236 arquivos), Mypy `0` (132 arquivos), secrets `0`, `audit --wiring` + reachability estrito PASS (`45` m├│dulos: `24 LIVE_HOOK` + `13 LIVE_MCP` + `8 OFFLINE_TOOL`); eval no split congelado (40 casos): ONNX `42.5%` (ECE `0.608`) vs majority `30.0%` vs heur├¡stico `20.0%`.
+- **Follow-up p├│s-merge (PR #53)**: `audit --strict` sem marker passou de 300s para `DEFAULT_FULL_SUITE_TIMEOUT_SECONDS = 900.0` (evita falso FAIL determin├¡stico, pois a su├¡te leva ~326s); o teste do hook `proactive_advisor` passou de `timeout=15` para `HOOK_TEST_TIMEOUT_SECONDS = 60.0` (medi├º├úo fria 5ÔÇô7s; estourava com pytest + audit em paralelo). TDD: `test_audit_strict_budget_covers_full_suite` + `test_hook_subprocess_budget_tolerates_cold_start`; documentado em `ADR-046 ┬º5`; verifica├º├úo final da corre├º├úo: `549/549 PASS` em `368.07s` e smoke `350/350` em `122.48s` ([PR #54](https://github.com/jonatanciamarro/corporate-engineer/pull/54)).
+- **Pend├¬ncia para Retomada**: split ampliado do `RepoDatasetExtractor(max_commits=2000)` permanece opcional (o corpus versionado `all/train/val` j├í ├® parametriz├ível via `--split`), assim como denylist `CLI_ONLY` para m├│dulos novos.
 
-### ?? IMP-0055: Plugin OpenCode como Raiz Adicional do Runtime Reachability Audit (Elimina Auto-Referência)
+### ?? IMP-0055: Plugin OpenCode como Raiz Adicional do Runtime Reachability Audit (Elimina Auto-Refer├¬ncia)
 
-- **Status**: `VERIFIED` (Ref: `ADR-047 §4.1`, `PR #57` — merge `dee7d02`; `RuntimeReachabilityAudit` une hooks despachados por `.agents/hooks.json` e por `.opencode/plugins/corp-pipeline/index.js`)
-- **Problema**: o audit tomava `hooks.json` como única raiz de hooks; como nenhum harness o consumia até o `ADR-047`, a prova de "código vivo" era auto-referente (um registro válido só se alguém o executa).
-- **Solução**: `_opencode_plugin_hook_names()` extrai os nomes despachados no plugin (regex `dispatch(<root>, "<hook>")`) e `_hook_roots()` usa a união com os do `hooks.json`. Hook vivo por qualquer um dos dois caminhos conta como `LIVE_HOOK`; hook sem nenhum despacho continua órfão.
+- **Status**: `VERIFIED` (Ref: `ADR-047 ┬º4.1`, `PR #57` ÔÇö merge `dee7d02`; `RuntimeReachabilityAudit` une hooks despachados por `.agents/hooks.json` e por `.opencode/plugins/corp-pipeline/index.js`)
+- **Problema**: o audit tomava `hooks.json` como ├║nica raiz de hooks; como nenhum harness o consumia at├® o `ADR-047`, a prova de "c├│digo vivo" era auto-referente (um registro v├ílido s├│ se algu├®m o executa).
+- **Solu├º├úo**: `_opencode_plugin_hook_names()` extrai os nomes despachados no plugin (regex `dispatch(<root>, "<hook>")`) e `_hook_roots()` usa a uni├úo com os do `hooks.json`. Hook vivo por qualquer um dos dois caminhos conta como `LIVE_HOOK`; hook sem nenhum despacho continua ├│rf├úo.
 - **Componentes Afetados**: `quality/wiring_auditor.py` (`RuntimeReachabilityAudit.opencode_plugin_path`), `tests/test_runtime_reachability_audit.py`.
 - **Complexidade**: Baixa (S).
-- **Evidências (2026-12-06)**: TDD `RED → GREEN` (`test_opencode_plugin_is_a_reachability_root` + `test_hook_without_any_dispatch_root_remains_orphan`); 12/12 nos dois arquivos alvo; repositório real `passed=True` (`45` módulos: `24 LIVE_HOOK` + `13 LIVE_MCP` + `8 OFFLINE_TOOL`, zero CLI-only/órfãos); Ruff `0`, Mypy `0`.
+- **Evid├¬ncias (2026-12-06)**: TDD `RED ÔåÆ GREEN` (`test_opencode_plugin_is_a_reachability_root` + `test_hook_without_any_dispatch_root_remains_orphan`); 12/12 nos dois arquivos alvo; reposit├│rio real `passed=True` (`45` m├│dulos: `24 LIVE_HOOK` + `13 LIVE_MCP` + `8 OFFLINE_TOOL`, zero CLI-only/├│rf├úos); Ruff `0`, Mypy `0`.
 
-### ?? IMP-0056: Qualidade do Sistema 1 - Diagnóstico Instrumentado (AUC/Matriz/Brier), Alinhamento Treino×Avaliação & Retreino Condicionado (ADR-048)
+### ?? IMP-0056: Qualidade do Sistema 1 - Diagn├│stico Instrumentado (AUC/Matriz/Brier), Alinhamento Treino├ùAvalia├º├úo & Retreino Condicionado (ADR-048)
 
-- **Status**: `VERIFIED` (Ref: `ADR-048`, `PR #58` — merge `533b589`; [PLAN-IMP-0056](docs/plans/PLAN-IMP-0056-system-one-quality.md); Fases A+B aprovadas no Gate 1)
-- **Problema**: o ONNX, motor padrão de decisão rápida do framework, marcava `42.5%` no holdout (`ADR-042` não reproduzia 70%), com confiança anti-correlacionada (bin `[0,0.1)` com 82% de acerto).
-- **Solução**: `EngineEvalStats` ganhou `tp/fp/tn/fn`, `roc_auc`, `brier_score` e `orientation_warning` (AUC<0.5); `EvalReport.excluded_non_applicable`; `run_default_evaluation` avalia risk engines e o baseline só em casos respondíveis (`target in {None, risk_assessment}`). Causa-raiz: o holdout era multi-tarefa e o harness pontuava casos de commit/roteamento com a pergunta binária de risco (teto teórico 50%).
+- **Status**: `VERIFIED` (Ref: `ADR-048`, `PR #58` ÔÇö merge `533b589`; [PLAN-IMP-0056](docs/plans/PLAN-IMP-0056-system-one-quality.md); Fases A+B aprovadas no Gate 1)
+- **Problema**: o ONNX, motor padr├úo de decis├úo r├ípida do framework, marcava `42.5%` no holdout (`ADR-042` n├úo reproduzia 70%), com confian├ºa anti-correlacionada (bin `[0,0.1)` com 82% de acerto).
+- **Solu├º├úo**: `EngineEvalStats` ganhou `tp/fp/tn/fn`, `roc_auc`, `brier_score` e `orientation_warning` (AUC<0.5); `EvalReport.excluded_non_applicable`; `run_default_evaluation` avalia risk engines e o baseline s├│ em casos respond├¡veis (`target in {None, risk_assessment}`). Causa-raiz: o holdout era multi-tarefa e o harness pontuava casos de commit/roteamento com a pergunta bin├íria de risco (teto te├│rico 50%).
 - **Componentes Afetados**: `models.py` (`EngineEvalStats`, `EvalReport`), `eval/holdout.py`, `tests/test_holdout.py`.
-- **Complexidade**: Média (M).
-- **Evidências (2026-12-06)**: TDD `RED → GREEN` (AUC/Brier/matriz, sinal invertido e caos concorrente 8 threads); ONNX honesto no holdout `85%` (17/20, AUC `0.969`, ECE `0.596`) vs maioria `60%` vs heurística `40%`; validação AUC `0.942` / `95.2%`.
-- **Pendência para Retomada**: calibração Platt/isotônica na validação (ECE `0.596`) e eventual ajuste de threshold requerem nova aprovação explícita antes de mudar a semântica viva.
+- **Complexidade**: M├®dia (M).
+- **Evid├¬ncias (2026-12-06)**: TDD `RED ÔåÆ GREEN` (AUC/Brier/matriz, sinal invertido e caos concorrente 8 threads); ONNX honesto no holdout `85%` (17/20, AUC `0.969`, ECE `0.596`) vs maioria `60%` vs heur├¡stica `40%`; valida├º├úo AUC `0.942` / `95.2%`.
+- **Pend├¬ncia para Retomada**: calibra├º├úo Platt/isot├┤nica na valida├º├úo (ECE `0.596`) e eventual ajuste de threshold requerem nova aprova├º├úo expl├¡cita antes de mudar a sem├óntica viva.
 
 ---
 
-### 🔹 IMP-0057: Comando Universal `/sysinit` & Wake-Up Real Multi-Harness (`ADR-050`)
+### ­ƒö╣ IMP-0057: Comando Universal `/sysinit` & Wake-Up Real Multi-Harness (`ADR-050`)
 - **Categoria**: `ORCHESTRATION` | `AUTOMATION` | `CAPABILITY`
-- **Status**: `VERIFIED` (Ref: `ADR-050`, `PR #60` — merge `cc891bf`, `PR-CORP-057.md`, branch `feat/IMP-0057-universal-sysinit`)
+- **Status**: `VERIFIED` (Ref: `ADR-050`, `PR #60` ÔÇö merge `cc891bf`, `PR-CORP-057.md`, branch `feat/IMP-0057-universal-sysinit`)
 - **Data de Descoberta**: 2026-12-06
-- **Problema / Limitação Atual**: A inicialização do framework depende de hooks passivos específicos por harness (`.agents/hooks.json` para Antigravity, `.opencode/plugins/corp-pipeline/index.js` para OpenCode), que falham silenciosamente após reinícios do servidor ou são ignorados em outros harnesses (Claude Code, Codex, etc.). Além disso, `session_start.py` apenas extrai texto da tabela do `state.md` sem sondar se `.venv`, ONNX, hooks e servidor MCP estão realmente operacionais.
-- **Solução Implementada**: `UniversalSysInitEngine` (`orchestrator/sysinit.py`) + DTOs `_FrozenDTO` (`SysInitProbeStatus`, `SysInitCheckResult`, `SysInitReport` em `models.py`) executando 6 sondas reais (`state_and_git`, `environment_doctor`, `onnx_nli_probe`, `mcp_stdio_handshake` com cleanup de árvore de processo em `finally` e detecção de cache stale, `fast_quality_gate`, `harness_adapters`); CLI `sysinit` (`cli/commands/sysinit.py`, `SAFE_LOCAL` `--fix` padrão), tool MCP read-only `sysinit_probe` (`fix=False`, `mutating=False`), domínio `sysinit` em `ContextAwarePromptRefiner`, exports `__all__`, e adaptadores `.agents/workflows/sysinit.md`, `.opencode/commands/sysinit.md`, `.claude/commands/sysinit.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` + atualização de `workflow-registry.md`/`capability-registry.md`/`tool-registry.md`.
+- **Problema / Limita├º├úo Atual**: A inicializa├º├úo do framework depende de hooks passivos espec├¡ficos por harness (`.agents/hooks.json` para Antigravity, `.opencode/plugins/corp-pipeline/index.js` para OpenCode), que falham silenciosamente ap├│s rein├¡cios do servidor ou s├úo ignorados em outros harnesses (Claude Code, Codex, etc.). Al├®m disso, `session_start.py` apenas extrai texto da tabela do `state.md` sem sondar se `.venv`, ONNX, hooks e servidor MCP est├úo realmente operacionais.
+- **Solu├º├úo Implementada**: `UniversalSysInitEngine` (`orchestrator/sysinit.py`) + DTOs `_FrozenDTO` (`SysInitProbeStatus`, `SysInitCheckResult`, `SysInitReport` em `models.py`) executando 6 sondas reais (`state_and_git`, `environment_doctor`, `onnx_nli_probe`, `mcp_stdio_handshake` com cleanup de ├írvore de processo em `finally` e detec├º├úo de cache stale, `fast_quality_gate`, `harness_adapters`); CLI `sysinit` (`cli/commands/sysinit.py`, `SAFE_LOCAL` `--fix` padr├úo), tool MCP read-only `sysinit_probe` (`fix=False`, `mutating=False`), dom├¡nio `sysinit` em `ContextAwarePromptRefiner`, exports `__all__`, e adaptadores `.agents/workflows/sysinit.md`, `.opencode/commands/sysinit.md`, `.claude/commands/sysinit.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` + atualiza├º├úo de `workflow-registry.md`/`capability-registry.md`/`tool-registry.md`.
 - **Componentes Afetados**: `.agents/workflows/sysinit.md`, `src/corporate_engineer/cli/commands/`, `src/corporate_engineer/mcp/server.py`, `src/corporate_engineer/quality/doctor.py`, `src/corporate_engineer/prompt/refiner.py`, `tests/`.
-- **Complexidade**: Média (M).
+- **Complexidade**: M├®dia (M).
 
 ---
 
-### 🔹 IMP-0058: Anti-Theater Reality Audit & Verificador Automático de Contrato Harness-Handler (Sprint 1)
+### ­ƒö╣ IMP-0058: Anti-Theater Reality Audit & Verificador Autom├ítico de Contrato Harness-Handler (Sprint 1)
 - **Categoria**: `QUALITY` | `RELIABILITY` | `GOVERNANCE`
 - **Status**: `VERIFIED` (Ref: `ADR-051`, `PR-CORP-058.md`, branch `feat/IMP-0058-anti-theater-sprint-1`; Pre-Flight 2026-12-09 verde: smoke 433 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-12-06 (Auditado em 2026-12-08)
-- **Problema / Limitação Atual**: `RuntimeReachabilityAudit` (`IMP-0052`/`IMP-0055`) comprova apenas alcançabilidade AST (que um hook ou tool MCP importa/chama um módulo), mas **não garante entrega de efeito real no harness**. Auditoria direta identificou lacunas teatrais concretas:
-  1. **Mismatch de payload no OpenCode plugin vs handlers Python**: `.opencode/plugins/corp-pipeline/index.js` enviava `{"tool": "write", "input": ...}` (corrigido em 2026-12-07 via `toHookPayload`), porém `MultiEdit` (`edits[]`) ainda passa texto vazio em OpenCode e `harness_hook.py` (Claude/Codex), e `.agents/hooks.json` não cobre comandos shell/bash no Antigravity.
-  2. **Fail-open, `Stop` consultivo e redundância nos hooks**: `pre_tool_security_guard.py`, `harness_hook.py` e o plugin OpenCode fazem fail-open (`allow`/`null`) em erro/timeout; `session_turnover_gate.py` (`Stop`) sempre retorna `{}`/`exit 0`, não checa sync de `state.md` nem branch sem push e escreve só em `stderr` (descartado por `harness_hook.py`); `session_start.py` lê métricas antigas do `state.md` sem validação; `hooks_runner.py` duplica trabalho (`Refiner`/`_pipeline_preview`) e silencia falhas no preview antes de truncar a 300 chars.
-  3. **Auditoria de wiring permissiva & sandbox Windows**: `CapabilityWiringAuditor` aceita qualquer menção AST de nome como `has_test` e deixa `orphan_symbols` vazio; `test_storage_cleaner_rejects_symlinks_in_is_path_safe_and_clean_target` falha com `WinError 1314` e `test_agent_tracer_async_context_isolation` trava em `asyncio.run` no sandbox Windows.
-- **Solução Proposta (Sprint 1)**: Implementar o **Anti-Theater Reality Verifier** (`audit --reality`), fechar `MultiEdit` e política fail-closed nos hooks, transformar `session_turnover_gate.py` (`Stop`) e `session_start.py` em verificadores reais sem descarte de `stderr`, remover redundância/silenciamento de `hooks_runner.py`, endurecer `CapabilityWiringAuditor` e proteger testes sensíveis a privilégio/IOCP do sandbox sem mascarar falhas reais.
+- **Problema / Limita├º├úo Atual**: `RuntimeReachabilityAudit` (`IMP-0052`/`IMP-0055`) comprova apenas alcan├ºabilidade AST (que um hook ou tool MCP importa/chama um m├│dulo), mas **n├úo garante entrega de efeito real no harness**. Auditoria direta identificou lacunas teatrais concretas:
+  1. **Mismatch de payload no OpenCode plugin vs handlers Python**: `.opencode/plugins/corp-pipeline/index.js` enviava `{"tool": "write", "input": ...}` (corrigido em 2026-12-07 via `toHookPayload`), por├®m `MultiEdit` (`edits[]`) ainda passa texto vazio em OpenCode e `harness_hook.py` (Claude/Codex), e `.agents/hooks.json` n├úo cobre comandos shell/bash no Antigravity.
+  2. **Fail-open, `Stop` consultivo e redund├óncia nos hooks**: `pre_tool_security_guard.py`, `harness_hook.py` e o plugin OpenCode fazem fail-open (`allow`/`null`) em erro/timeout; `session_turnover_gate.py` (`Stop`) sempre retorna `{}`/`exit 0`, n├úo checa sync de `state.md` nem branch sem push e escreve s├│ em `stderr` (descartado por `harness_hook.py`); `session_start.py` l├¬ m├®tricas antigas do `state.md` sem valida├º├úo; `hooks_runner.py` duplica trabalho (`Refiner`/`_pipeline_preview`) e silencia falhas no preview antes de truncar a 300 chars.
+  3. **Auditoria de wiring permissiva & sandbox Windows**: `CapabilityWiringAuditor` aceita qualquer men├º├úo AST de nome como `has_test` e deixa `orphan_symbols` vazio; `test_storage_cleaner_rejects_symlinks_in_is_path_safe_and_clean_target` falha com `WinError 1314` e `test_agent_tracer_async_context_isolation` trava em `asyncio.run` no sandbox Windows.
+- **Solu├º├úo Proposta (Sprint 1)**: Implementar o **Anti-Theater Reality Verifier** (`audit --reality`), fechar `MultiEdit` e pol├¡tica fail-closed nos hooks, transformar `session_turnover_gate.py` (`Stop`) e `session_start.py` em verificadores reais sem descarte de `stderr`, remover redund├óncia/silenciamento de `hooks_runner.py`, endurecer `CapabilityWiringAuditor` e proteger testes sens├¡veis a privil├®gio/IOCP do sandbox sem mascarar falhas reais.
 - **Componentes Afetados**: `src/corporate_engineer/quality/tool_security_guard.py`, `src/corporate_engineer/quality/tool_auto_healer.py`, `.agents/orchestration/hooks/*`, `.opencode/plugins/corp-pipeline/index.js`, `.agents/hooks.json`, `src/corporate_engineer/orchestrator/hooks_runner.py`, `src/corporate_engineer/quality/wiring_auditor.py`, `src/corporate_engineer/cli/commands/quality.py`, `tests/`.
-- **Complexidade**: Média (M).
+- **Complexidade**: M├®dia (M).
 
 ---
 
-### 🔹 IMP-0059: Skill `o-que-voce-faria`, Subagente `frontier-staff-advisor` & Automação nos Gates 1 e 2 (ADR-049)
+### ­ƒö╣ IMP-0059: Skill `o-que-voce-faria`, Subagente `frontier-staff-advisor` & Automa├º├úo nos Gates 1 e 2 (ADR-049)
 - **Categoria**: `ORCHESTRATION` | `CAPABILITY` | `GOVERNANCE`
-- **Status**: `VERIFIED` (Ref: `ADR-049`, `PR #59` — merge `31acccd`, `PR-CORP-056.md`, branch `feat/IMP-0059-frontier-advisor-gates`)
+- **Status**: `VERIFIED` (Ref: `ADR-049`, `PR #59` ÔÇö merge `31acccd`, `PR-CORP-056.md`, branch `feat/IMP-0059-frontier-advisor-gates`)
 - **Data de Descoberta**: 2026-12-06
-- **Solução Implementada**: Instalada skill `DAILY` `.agents/skills/o-que-voce-faria/` (`23 DAILY / 310 LIBRARY`), criado subagente `.agents/agents/frontier-staff-advisor.md`, implementado `FrontierStaffAdvisorEngine` (`orchestrator/frontier_advisor.py`) + DTOs `_FrozenDTO` em `models.py`, e acoplado automaticamente nos Gates 1 e 2 de `AutonomousEngineeringGraph`, `PreInvocation` (`ADV:`), `SwarmCoordinator`, MCP `frontier_advise`, CLI `gate-advise`, `ContextAwarePromptRefiner` e regras `corp-pipeline`.
-- **Evidências (2026-12-06)**: Pre-Flight `576/576 PASS`, Ruff `0` (`247`), Mypy `0` (`138`), `0` secrets, `audit --wiring` `59/59 PASS` + reachability `46` (`25 LIVE_HOOK + 13 LIVE_MCP + 8 OFFLINE_TOOL`).
+- **Solu├º├úo Implementada**: Instalada skill `DAILY` `.agents/skills/o-que-voce-faria/` (`23 DAILY / 310 LIBRARY`), criado subagente `.agents/agents/frontier-staff-advisor.md`, implementado `FrontierStaffAdvisorEngine` (`orchestrator/frontier_advisor.py`) + DTOs `_FrozenDTO` em `models.py`, e acoplado automaticamente nos Gates 1 e 2 de `AutonomousEngineeringGraph`, `PreInvocation` (`ADV:`), `SwarmCoordinator`, MCP `frontier_advise`, CLI `gate-advise`, `ContextAwarePromptRefiner` e regras `corp-pipeline`.
+- **Evid├¬ncias (2026-12-06)**: Pre-Flight `576/576 PASS`, Ruff `0` (`247`), Mypy `0` (`138`), `0` secrets, `audit --wiring` `59/59 PASS` + reachability `46` (`25 LIVE_HOOK + 13 LIVE_MCP + 8 OFFLINE_TOOL`).
 
 ---
 
-### 🔹 IMP-0060: Dialética Adversarial Real & Anti-Auto-Certificação (Sprint 2)
+### ­ƒö╣ IMP-0060: Dial├®tica Adversarial Real & Anti-Auto-Certifica├º├úo (Sprint 2)
 - **Categoria**: `SECURITY` | `RELIABILITY` | `ORCHESTRATION`
 - **Status**: `VERIFIED` (Ref: `ADR-055`, `PLAN-IMP-0060-adversarial-anti-self-certification.md`, branch `feat/IMP-0060-adversarial-anti-self-certification`; Pre-Flight 2026-12-09: smoke 467 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-12-08
-- **Problema / Limitação Atual**: `AdversarialLoopCoordinator` (`orchestrator/adversarial.py`) opera com `enable_semantic_judge=False` por padrão, usa `_THREAT_RULES` majoritariamente em português (planos em inglês caem em `UNKNOWN` e retornam `VERIFIED` com `confidence=0.0`), e `ArchitectureTranscender.transcend()` gera templates fixos com as mesmas palavras-chave buscadas por `re_verify()`, garantindo auto-certificação determinística na iteração 1. Além disso, `ChaosTestCase` contém apenas texto descritivo sem execução.
-- **Solução Proposta (Sprint 2)**: Regras bilíngues (PT/EN) + análise AST estrutural, ativação padrão do juiz semântico (`ONNXNLIDecisionEngine` quando disponível com fallback explícito), separação estrita entre proposta de hardening e oráculo de re-verificação, proibição de `VERIFIED` com 5/5 `UNKNOWN`, e execução/geração verificável de `ChaosTestCase`.
+- **Problema / Limita├º├úo Atual**: `AdversarialLoopCoordinator` (`orchestrator/adversarial.py`) opera com `enable_semantic_judge=False` por padr├úo, usa `_THREAT_RULES` majoritariamente em portugu├¬s (planos em ingl├¬s caem em `UNKNOWN` e retornam `VERIFIED` com `confidence=0.0`), e `ArchitectureTranscender.transcend()` gera templates fixos com as mesmas palavras-chave buscadas por `re_verify()`, garantindo auto-certifica├º├úo determin├¡stica na itera├º├úo 1. Al├®m disso, `ChaosTestCase` cont├®m apenas texto descritivo sem execu├º├úo.
+- **Solu├º├úo Proposta (Sprint 2)**: Regras bil├¡ngues (PT/EN) + an├ílise AST estrutural, ativa├º├úo padr├úo do juiz sem├óntico (`ONNXNLIDecisionEngine` quando dispon├¡vel com fallback expl├¡cito), separa├º├úo estrita entre proposta de hardening e or├ículo de re-verifica├º├úo, proibi├º├úo de `VERIFIED` com 5/5 `UNKNOWN`, e execu├º├úo/gera├º├úo verific├ível de `ChaosTestCase`.
 - **Componentes Afetados**: `src/corporate_engineer/orchestrator/adversarial.py`, `src/corporate_engineer/models.py`, `src/corporate_engineer/cli/commands/orchestrator.py`, `src/corporate_engineer/mcp/server.py`, `tests/`.
-- **Complexidade**: Média (M).
+- **Complexidade**: M├®dia (M).
 
 ---
 
-### 🔹 IMP-0061: Swarm Real & MCP Hub Conectado sem Stubs (Sprint 3)
+### ­ƒö╣ IMP-0061: Swarm Real & MCP Hub Conectado sem Stubs (Sprint 3)
 - **Categoria**: `ARCHITECTURE` | `CAPABILITY` | `RELIABILITY`
 - **Status**: `VERIFIED` (Ref: `ADR-056`, `PLAN-IMP-0061-swarm-real-mcp-hub.md`, branch `feat/IMP-0061-swarm-real-mcp-hub`; Pre-Flight 2026-12-09: smoke 481 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-12-08
-- **Problema / Limitação Atual**: `MCPEnterpriseHub.load_config()` (`mcp/hub.py`) registra `_default_handler` stub (`{"status": "ok"}`) sem conectar `StdioMCPClient` ou `RemoteMCPSSEClient`. No `SwarmCoordinator` (`orchestrator/swarm.py`), `role_executor=None` faz papéis centrais (`tdd-guide`, `build-error-resolver`, `refactor-cleaner`) retornarem `SKIPPED`, 5 de 6 analisadores determinísticos ignoram `prompt` e o hub do swarm começa vazio.
-- **Solução Proposta (Sprint 3)**: Conectar transportes reais (stdio/SSE/in-process) no `MCPEnterpriseHub` (falhando explicitamente sem transporte válido em vez de retornar stub `ok`), respeitar escopo do `prompt` nos analisadores do `SwarmCoordinator`, habilitar `role_executor` real plugável e expor transparência entre `AGENT_EXECUTED`, `STATIC_PROXY` e `SKIPPED` no consenso.
+- **Problema / Limita├º├úo Atual**: `MCPEnterpriseHub.load_config()` (`mcp/hub.py`) registra `_default_handler` stub (`{"status": "ok"}`) sem conectar `StdioMCPClient` ou `RemoteMCPSSEClient`. No `SwarmCoordinator` (`orchestrator/swarm.py`), `role_executor=None` faz pap├®is centrais (`tdd-guide`, `build-error-resolver`, `refactor-cleaner`) retornarem `SKIPPED`, 5 de 6 analisadores determin├¡sticos ignoram `prompt` e o hub do swarm come├ºa vazio.
+- **Solu├º├úo Proposta (Sprint 3)**: Conectar transportes reais (stdio/SSE/in-process) no `MCPEnterpriseHub` (falhando explicitamente sem transporte v├ílido em vez de retornar stub `ok`), respeitar escopo do `prompt` nos analisadores do `SwarmCoordinator`, habilitar `role_executor` real plug├ível e expor transpar├¬ncia entre `AGENT_EXECUTED`, `STATIC_PROXY` e `SKIPPED` no consenso.
 - **Componentes Afetados**: `src/corporate_engineer/mcp/hub.py`, `src/corporate_engineer/mcp/client.py`, `src/corporate_engineer/orchestrator/swarm.py`, `src/corporate_engineer/models.py`, `src/corporate_engineer/cli/commands/orchestrator.py`, `tests/`.
 - **Complexidade**: Alta (L).
 
 ---
 
-### 🔹 IMP-0062: Orquestrador Principal Honesto & Loop Real de Execução (Sprint 4)
+### ­ƒö╣ IMP-0062: Orquestrador Principal Honesto & Loop Real de Execu├º├úo (Sprint 4)
 - **Categoria**: `ARCHITECTURE` | `ORCHESTRATION` | `RELIABILITY`
 - **Status**: `VERIFIED` (Ref: `ADR-057`, `PLAN-IMP-0062-honest-orchestrator-loop.md`, branch `feat/IMP-0062-honest-orchestrator-loop`; Pre-Flight 2026-12-10: smoke 493 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-12-08
-- **Problema / Limitação Atual**: `AutonomousEngineeringGraph` (`orchestrator/graph.py`) auto-aprova Gates 1 e 2 quando `gate_handler=None` (ignorando até `DENY` do `FrontierStaffAdvisor`), `step_tdd()` apenas registra string em `test_files` sem rodar teste RED, `dry_run=True` + `strict_audit=False` retorna `status="SUCCESS"` cosmético, não existe retry real `AUDIT -> IMPLEMENT` apesar do diagrama FSM, e `execute_step()`/`ExecutionGraph` permanecem stubs/mortos.
-- **Solução Proposta (Sprint 4)**: Tornar Gates 1/2 fail-closed por padrão (exigindo handler ou `--auto-approve-gates` explícito), executar validação RED real no `step_tdd()`, retornar `DRY_RUN_SIMULATED` explícito em `dry_run`, implementar retry `AUDIT -> IMPLEMENT` (teto 3 tentativas) e eliminar/substituir stubs mortos (`execute_step`, `ExecutionGraph`).
+- **Problema / Limita├º├úo Atual**: `AutonomousEngineeringGraph` (`orchestrator/graph.py`) auto-aprova Gates 1 e 2 quando `gate_handler=None` (ignorando at├® `DENY` do `FrontierStaffAdvisor`), `step_tdd()` apenas registra string em `test_files` sem rodar teste RED, `dry_run=True` + `strict_audit=False` retorna `status="SUCCESS"` cosm├®tico, n├úo existe retry real `AUDIT -> IMPLEMENT` apesar do diagrama FSM, e `execute_step()`/`ExecutionGraph` permanecem stubs/mortos.
+- **Solu├º├úo Proposta (Sprint 4)**: Tornar Gates 1/2 fail-closed por padr├úo (exigindo handler ou `--auto-approve-gates` expl├¡cito), executar valida├º├úo RED real no `step_tdd()`, retornar `DRY_RUN_SIMULATED` expl├¡cito em `dry_run`, implementar retry `AUDIT -> IMPLEMENT` (teto 3 tentativas) e eliminar/substituir stubs mortos (`execute_step`, `ExecutionGraph`).
 - **Componentes Afetados**: `src/corporate_engineer/orchestrator/graph.py`, `src/corporate_engineer/models.py`, `src/corporate_engineer/cli/commands/orchestrator.py`, `src/corporate_engineer/mcp/server.py`, `tests/`.
 - **Complexidade**: Alta (L).
 
 ---
 
-### 🔹 IMP-0063: Aceleração da Suíte Pytest sem Perda de Qualidade (ADR-052)
+### ­ƒö╣ IMP-0063: Acelera├º├úo da Su├¡te Pytest sem Perda de Qualidade (ADR-052)
 - **Categoria**: `EFFICIENCY` | `OPTIMIZATION` | `RELIABILITY`
 - **Status**: `VERIFIED` (Ref: `ADR-052`, `PR-CORP-059.md`, `PR #66` / merge `4f16554`, branch `feat/IMP-0060-test-suite-acceleration`)
 - **Data de Descoberta**: 2026-12-06
-- **Problema / Limitação Atual**: A suíte integral havia atingido `657.99s` (`587` testes) e o smoke `102.60s` (`379` testes), com `95.7%` do custo de `run_pipeline()` preso em recargas e chamadas redundantes do modelo ONNX DeBERTa em CPU, além de `rglob` não-podado percorrendo `.venv/`, gravação `O(N^2)` do cache AST, ausência de paralelismo e sub-sandboxes sem calibração de tier.
-- **Solução Implementada**: Cache em processo thread-safe (`threading.RLock`) em `ONNXNLIDecisionEngine` com invalidação por path resolvido/`size`/`mtime_ns`/identidade de loader + kill-switch `CORP_DISABLE_ONNX_CACHE` + `clear_onnx_runtime_cache()` exportada e limite de `1` thread intra/inter-op sob `pytest-xdist`; eliminação da dupla chamada `refiner.refine()` em `graph.py` via `anticipate_with_spec()` e injeção `self._router`; `os.walk` podado em `scorecard.py`, `impact.py` e `fixer.py`; escrita atômica + batch + isolamento `PYTEST_XDIST_WORKER` em `CachedASTCodebaseIndexer`; sufixo único em `persist_eval_report()`; `pytest-xdist` em `pyproject.toml`/`gate.py`/`audit --workers`/`pre-push`/`ci.yml`; recalibração de `tests/suite_tiers.py` + canários ONNX reais 100% preservados.
-- **Evidências (`2026-12-08`)**: Smoke `-m "not slow" -n auto --dist loadgroup` caiu de `102.60s` (`379`) / `103.63s` (`405/407`) → **`30.17s`** (`44.88s` cold, **`424/424 PASS`**); Suíte completa pós-merge (`c66740b`) com `--cov=src` (`87%`) caiu de `657.99s` (`587` sem cov) → **`201.27s`** (`644/644 PASS`); Ruff `0` (`268`), Mypy Win/Linux `0` (`146`/`75`), secrets `0`, `audit --wiring --strict` (`62/62` wiring, `48/48` reachability) em [PR-CORP-059](docs/pull_requests/PR-CORP-059.md) e `state.md`.
-### 🔹 IMP-0064: PhaseContractAuditor — Contrato Executável de Ordem de Fases & Pré-Condições de Gate
+- **Problema / Limita├º├úo Atual**: A su├¡te integral havia atingido `657.99s` (`587` testes) e o smoke `102.60s` (`379` testes), com `95.7%` do custo de `run_pipeline()` preso em recargas e chamadas redundantes do modelo ONNX DeBERTa em CPU, al├®m de `rglob` n├úo-podado percorrendo `.venv/`, grava├º├úo `O(N^2)` do cache AST, aus├¬ncia de paralelismo e sub-sandboxes sem calibra├º├úo de tier.
+- **Solu├º├úo Implementada**: Cache em processo thread-safe (`threading.RLock`) em `ONNXNLIDecisionEngine` com invalida├º├úo por path resolvido/`size`/`mtime_ns`/identidade de loader + kill-switch `CORP_DISABLE_ONNX_CACHE` + `clear_onnx_runtime_cache()` exportada e limite de `1` thread intra/inter-op sob `pytest-xdist`; elimina├º├úo da dupla chamada `refiner.refine()` em `graph.py` via `anticipate_with_spec()` e inje├º├úo `self._router`; `os.walk` podado em `scorecard.py`, `impact.py` e `fixer.py`; escrita at├┤mica + batch + isolamento `PYTEST_XDIST_WORKER` em `CachedASTCodebaseIndexer`; sufixo ├║nico em `persist_eval_report()`; `pytest-xdist` em `pyproject.toml`/`gate.py`/`audit --workers`/`pre-push`/`ci.yml`; recalibra├º├úo de `tests/suite_tiers.py` + can├írios ONNX reais 100% preservados.
+- **Evid├¬ncias (`2026-12-08`)**: Smoke `-m "not slow" -n auto --dist loadgroup` caiu de `102.60s` (`379`) / `103.63s` (`405/407`) ÔåÆ **`30.17s`** (`44.88s` cold, **`424/424 PASS`**); Su├¡te completa p├│s-merge (`c66740b`) com `--cov=src` (`87%`) caiu de `657.99s` (`587` sem cov) ÔåÆ **`201.27s`** (`644/644 PASS`); Ruff `0` (`268`), Mypy Win/Linux `0` (`146`/`75`), secrets `0`, `audit --wiring --strict` (`62/62` wiring, `48/48` reachability) em [PR-CORP-059](docs/pull_requests/PR-CORP-059.md) e `state.md`.
+### ­ƒö╣ IMP-0064: PhaseContractAuditor ÔÇö Contrato Execut├ível de Ordem de Fases & Pr├®-Condi├º├Áes de Gate
 - **Categoria**: `QUALITY` | `GOVERNANCE` | `RELIABILITY`
 - **Status**: `VERIFIED` ([ADR-054](docs/adr/ADR-054-phase-contract-auditor.md))
 - **Data de Descoberta**: 2026-12-09
-- **Problema / Limitação Atual**: A ordem da Fase 0 (`refiner -> contexto -> o-que-voce-faria`), a sequência `o-q-v-f -> mentor` e as pré-condições de Gate (ex.: Gate 2 só depois de `audit_passed`) viviam apenas em prosa e testes pontuais. Reordenações ou regressões silenciosas (como o Gate 2 avaliado antes da auditoria) passavam pelos portões verdes.
-- **Solução Proposta**: Criar em `quality/` o `PhaseContractAuditor` com (1) contrato declarativo `PHASE_CONTRACTS` (fase → ordem obrigatória de motores + pré-condições proibidas), (2) `PhaseEventRecorder` em `ContextVar`/spans do `AgentTracer` gravando `(fase, motor, sequência)`, (3) auditoria `audit --phases` e tool MCP read-only `phase_contract`, e (4) teste CI genérico que falha em qualquer violação de contrato. Requer os 6 elos de auto-wiring (contrato Pydantic, `__all__`, subparser, refiner, wiring audit e disparo vivo em hook/MCP).
+- **Problema / Limita├º├úo Atual**: A ordem da Fase 0 (`refiner -> contexto -> o-que-voce-faria`), a sequ├¬ncia `o-q-v-f -> mentor` e as pr├®-condi├º├Áes de Gate (ex.: Gate 2 s├│ depois de `audit_passed`) viviam apenas em prosa e testes pontuais. Reordena├º├Áes ou regress├Áes silenciosas (como o Gate 2 avaliado antes da auditoria) passavam pelos port├Áes verdes.
+- **Solu├º├úo Proposta**: Criar em `quality/` o `PhaseContractAuditor` com (1) contrato declarativo `PHASE_CONTRACTS` (fase ÔåÆ ordem obrigat├│ria de motores + pr├®-condi├º├Áes proibidas), (2) `PhaseEventRecorder` em `ContextVar`/spans do `AgentTracer` gravando `(fase, motor, sequ├¬ncia)`, (3) auditoria `audit --phases` e tool MCP read-only `phase_contract`, e (4) teste CI gen├®rico que falha em qualquer viola├º├úo de contrato. Requer os 6 elos de auto-wiring (contrato Pydantic, `__all__`, subparser, refiner, wiring audit e disparo vivo em hook/MCP).
 - **Componentes Afetados**: `src/corporate_engineer/quality/`, `src/corporate_engineer/orchestrator/{anticipator,graph,hooks_runner}.py`, `src/corporate_engineer/models.py`, `src/corporate_engineer/cli/commands/quality.py`, `src/corporate_engineer/mcp/server.py`, `.agents/orchestration/`, `tests/`.
-- **Evidência**: `tests/test_phase_contract_auditor.py` (10 testes), smoke **451 passed**, Ruff `0`, Mypy `0`, `audit --wiring --strict` PASS (`phase_contract` em `connected_modules`), MCP com 22 tools read-only.
-- **Complexidade**: Média (M).
+- **Evid├¬ncia**: `tests/test_phase_contract_auditor.py` (10 testes), smoke **451 passed**, Ruff `0`, Mypy `0`, `audit --wiring --strict` PASS (`phase_contract` em `connected_modules`), MCP com 22 tools read-only.
+- **Complexidade**: M├®dia (M).
 
-### 🔹 IMP-0065: Auto-Pipeline Enforcement — Contratos Executáveis para Fases, Gates e Registros
+### ­ƒö╣ IMP-0065: Auto-Pipeline Enforcement ÔÇö Contratos Execut├íveis para Fases, Gates e Registros
 - **Categoria**: `GOVERNANCE` | `ORCHESTRATION` | `QUALITY`
 - **Status**: `VERIFIED` (Ref: `ADR-058`, `PLAN-IMP-0065-auto-pipeline-enforcement.md`, branch `feat/IMP-0065-auto-pipeline-enforcement`; Pre-Flight 2026-12-10: smoke 509 PASS, full 732 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
 - **Data de Descoberta**: 2026-12-09
-- **Problema / Limitação Atual**: O protocolo Corp-Pipeline (`Fase 0 -> 1 -> 1.5 -> 1.6 -> 1.7 -> Gate 1 -> TDD -> Pre-Flight -> Gate 2 -> PR`) depende de o agente "lembrar" das skills no contexto. `grill-me_v2`, `plan_v2`, geração de ADR, decisão de Gates, TDD e abertura de PR não têm contrato executável; o `PhaseContractAuditor` audita a ordem, mas não dirige nem bloqueia. Nesta sessão isso já produziu: commit em branch errada, colisão de numeração de ADR, registro de integração mentindo (`StdioMCPClient` inexistente) e `state.md` defasado.
-- **Solução Proposta (recorte inicial aprovado)**:
+- **Problema / Limita├º├úo Atual**: O protocolo Corp-Pipeline (`Fase 0 -> 1 -> 1.5 -> 1.6 -> 1.7 -> Gate 1 -> TDD -> Pre-Flight -> Gate 2 -> PR`) depende de o agente "lembrar" das skills no contexto. `grill-me_v2`, `plan_v2`, gera├º├úo de ADR, decis├úo de Gates, TDD e abertura de PR n├úo t├¬m contrato execut├ível; o `PhaseContractAuditor` audita a ordem, mas n├úo dirige nem bloqueia. Nesta sess├úo isso j├í produziu: commit em branch errada, colis├úo de numera├º├úo de ADR, registro de integra├º├úo mentindo (`StdioMCPClient` inexistente) e `state.md` defasado.
+- **Solu├º├úo Proposta (recorte inicial aprovado)**:
   1. Bloquear commit em `main`/`master` e exigir branch `feat|fix|docs|perf|.../<slug>` (pre-commit).
   2. Validar Conventional Commits (commit-msg).
   3. Exigir `docs/pull_requests/PR-CORP-*.md` atualizado e branch pushada antes de `gh pr create` (pre-push / `pr_automator`).
-  4. `Stop` bloqueia quando `state.md` divergir da branch ou as métricas forem mais antigas que o último commit.
-  5. `audit --docs`: numeração única de ADR, seções obrigatórias, status `Proposto -> Aceito` após Gate, e registros (`.agents/orchestration/`) validados contra o AST real.
+  4. `Stop` bloqueia quando `state.md` divergir da branch ou as m├®tricas forem mais antigas que o ├║ltimo commit.
+  5. `audit --docs`: numera├º├úo ├║nica de ADR, se├º├Áes obrigat├│rias, status `Proposto -> Aceito` ap├│s Gate, e registros (`.agents/orchestration/`) validados contra o AST real.
   6. Reachability de `.agents`: toda skill `DAILY`, subagente e comando referenciado por workflow/hook/CLI.
 - **Componentes Afetados**: `.agents/orchestration/hooks/`, `src/corporate_engineer/quality/`, `src/corporate_engineer/cli/commands/quality.py`, `src/corporate_engineer/mcp/server.py`, `src/corporate_engineer/orchestrator/graph.py`, `models.py`, `tests/`.
 - **Complexidade**: Alta (L).
 
-### 🔹 IMP-0066: Dialética Orientada a Evidência (proposta)
+### ­ƒö╣ IMP-0066: Dial├®tica Orientada a Evid├¬ncia (proposta)
 - **Categoria**: `SECURITY` | `RELIABILITY` | `ORCHESTRATION`
 - **Status**: `VERIFIED` (Ref: `ADR-059`, `PLAN-IMP-0066-evidence-driven-dialectic.md`, `PR #75`, branch `feat/IMP-0066-evidence-driven-dialectic`; Pre-Flight 2026-12-10: smoke 525 PASS, full 748 PASS, Ruff 0, Mypy 0, `audit --reality` PASS, `audit --wiring --strict` PASS)
-- **Problema / Limitação Atual**: `ArchitectureTranscender.transcend()` usa um dicionário fixo de templates e o `re_verify()` valida o texto da própria proposta; a rodada 2 repete os mesmos templates sem evidência nova, tornando o loop 1.6→1.7 determinístico e incapaz de convergir de forma honesta.
-- **Solução Proposta**: hardening como prova executável (teste RED/AST por vulnerabilidade), oráculo baseado em artefatos (resultado de teste, AST do diff, git), grafo de evidência tipado, curto-circuito quando não há evidência nova e juiz NLI apenas como filtro de falso positivo (nunca elevando para `VERIFIED`).
+- **Problema / Limita├º├úo Atual**: `ArchitectureTranscender.transcend()` usa um dicion├írio fixo de templates e o `re_verify()` valida o texto da pr├│pria proposta; a rodada 2 repete os mesmos templates sem evid├¬ncia nova, tornando o loop 1.6ÔåÆ1.7 determin├¡stico e incapaz de convergir de forma honesta.
+- **Solu├º├úo Proposta**: hardening como prova execut├ível (teste RED/AST por vulnerabilidade), or├ículo baseado em artefatos (resultado de teste, AST do diff, git), grafo de evid├¬ncia tipado, curto-circuito quando n├úo h├í evid├¬ncia nova e juiz NLI apenas como filtro de falso positivo (nunca elevando para `VERIFIED`).
 - **Componentes Afetados**: `src/corporate_engineer/orchestrator/adversarial.py`, `src/corporate_engineer/models.py`, `src/corporate_engineer/mcp/server.py`, `src/corporate_engineer/cli/commands/orchestrator.py`, `tests/`.
 - **Complexidade**: Alta (L).
 
-### 🔹 IMP-0067: Swarm Ativo nos Gates (proposta)
+### ­ƒö╣ IMP-0067: Swarm Ativo nos Gates (proposta)
 - **Categoria**: `ORCHESTRATION` | `CAPABILITY` | `RELIABILITY`
 - **Status**: `VERIFIED` (Ref: `ADR-060`, `PLAN-IMP-0067-swarm-active-gates-ecc.md`, `PR #76` / merge `944697a`, branch `feat/IMP-0067-swarm-active-gates-ecc`; Pre-Flight 2026-12-10: full 761 PASS, Ruff 0, Mypy 0, `audit --wiring --strict` PASS)
-- **Problema / Limitação Atual**: o `SwarmCoordinator` só é instanciado pela CLI `swarm` e pela tool MCP `swarm_consensus`; nunca participa do pipeline principal, então o usuário jamais o vê ativo.
-- **Solução Proposta**: nos Gates 1/2, executar fan-out multi-perspectiva (architect, security-reviewer, tdd-guide) com `role_executor` real, anexando o consenso ao advisory do Gate; papel `SKIPPED` nunca aprova. Expor no relatório de execução.
+- **Problema / Limita├º├úo Atual**: o `SwarmCoordinator` s├│ ├® instanciado pela CLI `swarm` e pela tool MCP `swarm_consensus`; nunca participa do pipeline principal, ent├úo o usu├írio jamais o v├¬ ativo.
+- **Solu├º├úo Proposta**: nos Gates 1/2, executar fan-out multi-perspectiva (architect, security-reviewer, tdd-guide) com `role_executor` real, anexando o consenso ao advisory do Gate; papel `SKIPPED` nunca aprova. Expor no relat├│rio de execu├º├úo.
 - **Componentes Afetados**: `src/corporate_engineer/orchestrator/graph.py`, `src/corporate_engineer/orchestrator/swarm.py`, `src/corporate_engineer/models.py`, `tests/`.
-- **Complexidade**: Média (M).
+- **Complexidade**: M├®dia (M).
 
-### 🔹 IMP-0068: Conteúdo Contextual do Staff Mentor (proposta)
+### ­ƒö╣ IMP-0068: Conte├║do Contextual do Staff Mentor (proposta)
 - **Categoria**: `CAPABILITY` | `QUALITY`
 - **Status**: `VERIFIED` (Ref: `ADR-038`, [PR #100](https://github.com/jonatanciamarro/corporate-engineer/pull/100) / merge `8e7b077`; analogia/dicas/quiz derivadas do AST do alvo via `_scan_target_facts`, com `context_source` rotulando `ast` vs `template`; Pre-Flight 2026-12-12: `audit --strict` PASS [807 coletados], Ruff `0`, Mypy `0` [184], secrets `0`, wiring **PASS**)
-- **Problema / Limitação Atual**: os briefs do `StaffMentorEngine` repetem a mesma analogia, dicas e banca independentemente do tópico, aparentando template.
-- **Solução Proposta**: derivar analogia, dicas e quiz do domínio detectado, do AST do alvo e do risco; template apenas como fallback explícito e rotulado.
+- **Problema / Limita├º├úo Atual**: os briefs do `StaffMentorEngine` repetem a mesma analogia, dicas e banca independentemente do t├│pico, aparentando template.
+- **Solu├º├úo Proposta**: derivar analogia, dicas e quiz do dom├¡nio detectado, do AST do alvo e do risco; template apenas como fallback expl├¡cito e rotulado.
 - **Componentes Afetados**: `src/corporate_engineer/orchestrator/staff_mentor.py`, `src/corporate_engineer/models.py`, `tests/`.
-- **Complexidade**: Média (M).
+- **Complexidade**: M├®dia (M).
 
 ---
 
-### 🔹 IMP-0069: Orçamento Estrutural com Ratchet (`ruff` C901/PLR + verificador AST no Quality Gate)
+### ­ƒö╣ IMP-0069: Or├ºamento Estrutural com Ratchet (`ruff` C901/PLR + verificador AST no Quality Gate)
 - **Categoria**: `QUALITY` | `GOVERNANCE`
-- **Status**: `VERIFIED` (Ref: `ADR-061`, [PR #78](https://github.com/jonatanciamarro/corporate-engineer/pull/78) / merge `09d997c`; Pre-Flight 2026-12-11: full **772 passed**, Ruff `0`, Mypy `0` [158], secrets `0`, wiring strict **PASS**, reachability `51` módulos `0` órfãos, `audit --structure` **PASS**)
+- **Status**: `VERIFIED` (Ref: `ADR-061`, [PR #78](https://github.com/jonatanciamarro/corporate-engineer/pull/78) / merge `09d997c`; Pre-Flight 2026-12-11: full **772 passed**, Ruff `0`, Mypy `0` [158], secrets `0`, wiring strict **PASS**, reachability `51` m├│dulos `0` ├│rf├úos, `audit --structure` **PASS**)
 - **Data de Descoberta**: 2026-12-10
-- **Problema / Limitação Atual**: o `pyproject.toml` não impõe teto de complexidade, tamanho de função ou número de métodos. Hoje há arquivos de 1.299–1.672 LOC, classes com 43 métodos e funções de 557 LOC, e nada impede que cresçam.
-- **Solução Proposta**: ativar `mccabe` (`C901 max-complexity=10`) e `pylint` (`PLR0915=60`, `PLR0912=12`, `PLR0904=20`) no ruff e adicionar um verificador AST ao `QualityGateRunner` (arquivo FAIL > 800 LOC, função FAIL > 120 LOC, classe FAIL > 15 métodos) com DTOs `StructuralBudgetViolation`/`StructuralBudgetReport`, baseline em `.agents/orchestration/structural-budget-baseline.json` (ratchet) e regra "arquivo no baseline não pode crescer".
-- **Benefícios Esperados**: contenção mecânica da degradação estrutural; código novo já nasce dentro do teto sem forçar um big-bang.
+- **Problema / Limita├º├úo Atual**: o `pyproject.toml` n├úo imp├Áe teto de complexidade, tamanho de fun├º├úo ou n├║mero de m├®todos. Hoje h├í arquivos de 1.299ÔÇô1.672 LOC, classes com 43 m├®todos e fun├º├Áes de 557 LOC, e nada impede que cres├ºam.
+- **Solu├º├úo Proposta**: ativar `mccabe` (`C901 max-complexity=10`) e `pylint` (`PLR0915=60`, `PLR0912=12`, `PLR0904=20`) no ruff e adicionar um verificador AST ao `QualityGateRunner` (arquivo FAIL > 800 LOC, fun├º├úo FAIL > 120 LOC, classe FAIL > 15 m├®todos) com DTOs `StructuralBudgetViolation`/`StructuralBudgetReport`, baseline em `.agents/orchestration/structural-budget-baseline.json` (ratchet) e regra "arquivo no baseline n├úo pode crescer".
+- **Benef├¡cios Esperados**: conten├º├úo mec├ónica da degrada├º├úo estrutural; c├│digo novo j├í nasce dentro do teto sem for├ºar um big-bang.
 - **Componentes Afetados**: `pyproject.toml`, `src/corporate_engineer/quality/gate.py`, `src/corporate_engineer/models.py`, `src/corporate_engineer/cli/commands/quality.py`, `src/corporate_engineer/mcp/server.py`, `src/corporate_engineer/prompt/refiner.py`, `tests/`.
-- **Complexidade**: Média-Alta (M-L).
-- **Riscos**: baseline mascarar piora em arquivos já acima do teto (mitigado pela regra de não-crescimento); falsos positivos de complexidade em dispatch legítimo (calibrar no primeiro ciclo).
-- **Critérios de Aceite**: `audit --structure` retorna `passed=False` para violação nova e `passed=True` para o baseline; tool MCP read-only `structure_audit`; domínio `quality` no refiner; 6 elos conectados (ou `OFFLINE_TOOL` justificado); TDD com RED→GREEN em `tests/`.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Riscos**: baseline mascarar piora em arquivos j├í acima do teto (mitigado pela regra de n├úo-crescimento); falsos positivos de complexidade em dispatch leg├¡timo (calibrar no primeiro ciclo).
+- **Crit├®rios de Aceite**: `audit --structure` retorna `passed=False` para viola├º├úo nova e `passed=True` para o baseline; tool MCP read-only `structure_audit`; dom├¡nio `quality` no refiner; 6 elos conectados (ou `OFFLINE_TOOL` justificado); TDD com REDÔåÆGREEN em `tests/`.
 
 ---
 
-### 🔹 IMP-0070: Decomposição do `orchestrator/graph.py` (fases de `run_pipeline` em step executors)
+### ­ƒö╣ IMP-0070: Decomposi├º├úo do `orchestrator/graph.py` (fases de `run_pipeline` em step executors)
 - **Categoria**: `MAINTAINABILITY` | `ARCHITECTURE`
-- **Status**: `VERIFIED` (Ref: `ADR-061`, [PR #80](https://github.com/jonatanciamarro/corporate-engineer/pull/80) / merge `f836ac4` + [PR #82](https://github.com/jonatanciamarro/corporate-engineer/pull/82) / merge `72251b4`; entrega parcial: caracterização golden + fases TDD/Gate 1/Gate 2/DELIVER em `graph_phases.py`, `run_pipeline` 557→**67 LOC** nas ondas 2-3 (meta ≤80 do ADR-061 atingida). Pre-Flight 2026-12-12: `audit --strict` PASS, Ruff `0`, Mypy `0` [161], secrets `0`, wiring **PASS**)
+- **Status**: `VERIFIED` (Ref: `ADR-061`, [PR #80](https://github.com/jonatanciamarro/corporate-engineer/pull/80) / merge `f836ac4` + [PR #82](https://github.com/jonatanciamarro/corporate-engineer/pull/82) / merge `72251b4`; entrega parcial: caracteriza├º├úo golden + fases TDD/Gate 1/Gate 2/DELIVER em `graph_phases.py`, `run_pipeline` 557ÔåÆ**67 LOC** nas ondas 2-3 (meta Ôëñ80 do ADR-061 atingida). Pre-Flight 2026-12-12: `audit --strict` PASS, Ruff `0`, Mypy `0` [161], secrets `0`, wiring **PASS**)
 - **Data de Descoberta**: 2026-12-10
-- **Problema / Limitação Atual**: `AutonomousEngineeringGraph` tem 1.324 LOC e 31 métodos, e `run_pipeline` concentra 557 LOC numa única função misturando orquestração, checkpoints, retry e telemetria. É o maior god object + god function do repo.
-- **Solução Proposta**: extrair as fases de `run_pipeline` em step executors que reutilizam os métodos `step_*` já existentes, mantendo a ordem de efeitos colaterais (checkpoint/rollback) e a FSM `PIPELINE_PHASES`/`PIPELINE_TRANSITIONS`. Meta: `run_pipeline` ≤ 80 LOC, classe ≤ 15 métodos, arquivo ≤ 800 LOC.
-- **Benefícios Esperados**: pipeline testável por fase; menor blast radius de mudanças no loop principal; leitura acionável do fluxo.
+- **Problema / Limita├º├úo Atual**: `AutonomousEngineeringGraph` tem 1.324 LOC e 31 m├®todos, e `run_pipeline` concentra 557 LOC numa ├║nica fun├º├úo misturando orquestra├º├úo, checkpoints, retry e telemetria. ├ë o maior god object + god function do repo.
+- **Solu├º├úo Proposta**: extrair as fases de `run_pipeline` em step executors que reutilizam os m├®todos `step_*` j├í existentes, mantendo a ordem de efeitos colaterais (checkpoint/rollback) e a FSM `PIPELINE_PHASES`/`PIPELINE_TRANSITIONS`. Meta: `run_pipeline` Ôëñ 80 LOC, classe Ôëñ 15 m├®todos, arquivo Ôëñ 800 LOC.
+- **Benef├¡cios Esperados**: pipeline test├ível por fase; menor blast radius de mudan├ºas no loop principal; leitura acion├ível do fluxo.
 - **Componentes Afetados**: `src/corporate_engineer/orchestrator/graph.py`, `tests/`.
 - **Complexidade**: Alta (L).
 - **Riscos**: mudar silenciosamente a ordem de checkpoint/rollback (o pior modo de falha); mitigado por golden transcripts e Chaos Matrix antes/depois.
-- **Critérios de Aceite**: golden transcripts de `RunExecutionReport`/`TraceReport` idênticos nas fases; FSM Mermaid inalterada; suíte completa verde; budget estrutural verde.
+- **Crit├®rios de Aceite**: golden transcripts de `RunExecutionReport`/`TraceReport` id├¬nticos nas fases; FSM Mermaid inalterada; su├¡te completa verde; budget estrutural verde.
 
 ---
 
-### 🔹 IMP-0071: Decomposição do `mcp/server.py` (registry de handlers por domínio)
+### ­ƒö╣ IMP-0071: Decomposi├º├úo do `mcp/server.py` (registry de handlers por dom├¡nio)
 - **Categoria**: `MAINTAINABILITY` | `ARCHITECTURE` | `SECURITY`
-- **Status**: `VERIFIED` (Ref: `ADR-061`, [PR #86](https://github.com/jonatanciamarro/corporate-engineer/pull/86) / merge `e318cb6`; `mcp/server.py` 1390→436 LOC, specs em `mcp/tool_specs.py` e handlers por domínio em `mcp/tool_handlers.py`; núcleo de protocolo/dispatch/confinamento preservado com catálogo idêntico. Pre-Flight 2026-12-12: `audit --strict` PASS, Ruff `0`, Mypy `0` [164], secrets `0`, wiring **PASS**)
+- **Status**: `VERIFIED` (Ref: `ADR-061`, [PR #86](https://github.com/jonatanciamarro/corporate-engineer/pull/86) / merge `e318cb6`; `mcp/server.py` 1390ÔåÆ436 LOC, specs em `mcp/tool_specs.py` e handlers por dom├¡nio em `mcp/tool_handlers.py`; n├║cleo de protocolo/dispatch/confinamento preservado com cat├ílogo id├¬ntico. Pre-Flight 2026-12-12: `audit --strict` PASS, Ruff `0`, Mypy `0` [164], secrets `0`, wiring **PASS**)
 - **Data de Descoberta**: 2026-12-10
-- **Problema / Limitação Atual**: `CorporateEngineerMCPServer` tem 43 métodos e 27 imports internos: protocolo JSON-RPC, dispatch, validação de envelope e todos os `_tool_*` de domínio num único objeto. É a fronteira de confiança do sistema e a maior superfície de dispatch.
-- **Solução Proposta**: mover os `_tool_*` para um registry por domínio (quality, orchestrator, system_one, eval, rag, telemetry), mantendo no núcleo apenas protocolo, dispatch e confinamento de path. Meta: núcleo ≤ 300 LOC e ≤ 10 imports internos; paridade do catálogo verificada por contract test.
-- **Benefícios Esperados**: cada tool testável isoladamente; menos colisão de imports; menor risco de uma tool nova quebrar o protocolo.
+- **Problema / Limita├º├úo Atual**: `CorporateEngineerMCPServer` tem 43 m├®todos e 27 imports internos: protocolo JSON-RPC, dispatch, valida├º├úo de envelope e todos os `_tool_*` de dom├¡nio num ├║nico objeto. ├ë a fronteira de confian├ºa do sistema e a maior superf├¡cie de dispatch.
+- **Solu├º├úo Proposta**: mover os `_tool_*` para um registry por dom├¡nio (quality, orchestrator, system_one, eval, rag, telemetry), mantendo no n├║cleo apenas protocolo, dispatch e confinamento de path. Meta: n├║cleo Ôëñ 300 LOC e Ôëñ 10 imports internos; paridade do cat├ílogo verificada por contract test.
+- **Benef├¡cios Esperados**: cada tool test├ível isoladamente; menos colis├úo de imports; menor risco de uma tool nova quebrar o protocolo.
 - **Componentes Afetados**: `src/corporate_engineer/mcp/server.py`, `src/corporate_engineer/mcp/`, `tests/`.
 - **Complexidade**: Alta (L).
-- **Riscos**: quebra do catálogo/contrato JSON-RPC exposto ao harness (mitigado por contract test de `get_capabilities()` antes/depois).
-- **Critérios de Aceite**: catálogo de tools idêntico (contagem e nomes); envelope/dispatch validados; alcance de runtime preservado (`LIVE_MCP`); suíte verde.
+- **Riscos**: quebra do cat├ílogo/contrato JSON-RPC exposto ao harness (mitigado por contract test de `get_capabilities()` antes/depois).
+- **Crit├®rios de Aceite**: cat├ílogo de tools id├¬ntico (contagem e nomes); envelope/dispatch validados; alcance de runtime preservado (`LIVE_MCP`); su├¡te verde.
 
 ---
 
-### 🔹 IMP-0072: Decomposição do `models.py` em pacote `models/` por domínio (re-export retrocompatível)
+### ­ƒö╣ IMP-0072: Decomposi├º├úo do `models.py` em pacote `models/` por dom├¡nio (re-export retrocompat├¡vel)
 - **Categoria**: `ARCHITECTURE` | `MAINTAINABILITY`
-- **Status**: `VERIFIED` (Ref: `ADR-061`, [PR #88](https://github.com/jonatanciamarro/corporate-engineer/pull/88) / merge `c63ade6`; `models.py` 1549 LOC → pacote `models/` com 10 domínios, maior submódulo 459 LOC, superfície pública congelada por golden [122 nomes]. Pre-Flight 2026-12-12: `audit --strict` PASS [785 coletados], Ruff `0`, Mypy `0` [175], secrets `0`, wiring **PASS**, reachability `64` módulos `0` órfãos)
+- **Status**: `VERIFIED` (Ref: `ADR-061`, [PR #88](https://github.com/jonatanciamarro/corporate-engineer/pull/88) / merge `c63ade6`; `models.py` 1549 LOC ÔåÆ pacote `models/` com 10 dom├¡nios, maior subm├│dulo 459 LOC, superf├¡cie p├║blica congelada por golden [122 nomes]. Pre-Flight 2026-12-12: `audit --strict` PASS [785 coletados], Ruff `0`, Mypy `0` [175], secrets `0`, wiring **PASS**, reachability `64` m├│dulos `0` ├│rf├úos)
 - **Data de Descoberta**: 2026-12-10
-- **Problema / Limitação Atual**: 1.492 LOC e 117 classes DTO num único módulo importado por 48 módulos. Qualquer extensão de DTO mexe no arquivo de maior fan-in do repo (god module kernel).
-- **Solução Proposta**: criar o pacote `models/` com submódulos por domínio (`orchestration`, `mcp`, `system_one`, `quality`, `telemetry`, `lora`, `eval`) e re-export integral no `__init__.py`, preservando todos os imports existentes (`from corporate_engineer.models import X`).
-- **Benefícios Esperados**: menores conflitos de merge e blast radius de mudança; localização por domínio; sem quebra de importadores.
-- **Componentes Afetados**: `src/corporate_engineer/models.py` → `src/corporate_engineer/models/`, `tests/`.
-- **Complexidade**: Média-Alta (M-L).
-- **Riscos**: ciclo de import entre submódulos ou perda de símbolo no re-export (mitigado por teste que compara `__all__` e `dir()` antes/depois).
-- **Critérios de Aceite**: conjunto de símbolos públicos idêntico ao atual; zero ciclo de import; `RuntimeReachabilityAudit` sem órfãos; suíte verde.
+- **Problema / Limita├º├úo Atual**: 1.492 LOC e 117 classes DTO num ├║nico m├│dulo importado por 48 m├│dulos. Qualquer extens├úo de DTO mexe no arquivo de maior fan-in do repo (god module kernel).
+- **Solu├º├úo Proposta**: criar o pacote `models/` com subm├│dulos por dom├¡nio (`orchestration`, `mcp`, `system_one`, `quality`, `telemetry`, `lora`, `eval`) e re-export integral no `__init__.py`, preservando todos os imports existentes (`from corporate_engineer.models import X`).
+- **Benef├¡cios Esperados**: menores conflitos de merge e blast radius de mudan├ºa; localiza├º├úo por dom├¡nio; sem quebra de importadores.
+- **Componentes Afetados**: `src/corporate_engineer/models.py` ÔåÆ `src/corporate_engineer/models/`, `tests/`.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Riscos**: ciclo de import entre subm├│dulos ou perda de s├¡mbolo no re-export (mitigado por teste que compara `__all__` e `dir()` antes/depois).
+- **Crit├®rios de Aceite**: conjunto de s├¡mbolos p├║blicos id├¬ntico ao atual; zero ciclo de import; `RuntimeReachabilityAudit` sem ├│rf├úos; su├¡te verde.
 
 ---
 
-### 🔹 IMP-0073: Decomposição do `adversarial.py` (estágios) e do `nli_engine.py` (runtime ONNX × decisão)
+### ­ƒö╣ IMP-0073: Decomposi├º├úo do `adversarial.py` (est├ígios) e do `nli_engine.py` (runtime ONNX ├ù decis├úo)
 - **Categoria**: `MAINTAINABILITY` | `ARCHITECTURE`
-- **Status**: `VERIFIED` (Ref: `ADR-061`, [PR #92](https://github.com/jonatanciamarro/corporate-engineer/pull/92) / merge `6478e21`; ambas as metades entregues: `adversarial.py` → 4 módulos por estágio + fachada e `nli_engine.py` 988→522 + `nli_runtime.py` 515 com runtime ONNX em mixin. Pre-Flight 2026-12-12: `audit --strict` PASS [791 coletados], Ruff `0`, Mypy `0` [181], secrets `0`, wiring **PASS**, reachability `68` módulos `0` órfãos)
+- **Status**: `VERIFIED` (Ref: `ADR-061`, [PR #92](https://github.com/jonatanciamarro/corporate-engineer/pull/92) / merge `6478e21`; ambas as metades entregues: `adversarial.py` ÔåÆ 4 m├│dulos por est├ígio + fachada e `nli_engine.py` 988ÔåÆ522 + `nli_runtime.py` 515 com runtime ONNX em mixin. Pre-Flight 2026-12-12: `audit --strict` PASS [791 coletados], Ruff `0`, Mypy `0` [181], secrets `0`, wiring **PASS**, reachability `68` m├│dulos `0` ├│rf├úos)
 - **Data de Descoberta**: 2026-12-10
-- **Problema / Limitação Atual**: `orchestrator/adversarial.py` tem 1.672 LOC com regras/AST, red team, transcendência, coordenação dialética e Chaos Matrix no mesmo arquivo; `system_one/nli_engine.py` tem 28 métodos misturando sessão/cache/feed ONNX com lógica de decisão.
-- **Solução Proposta**: dividir o adversarial em 3 módulos por estágio (regras/AST, red team, coordenação/chaos) mantendo os exports atuais; separar o runtime ONNX (sessão, cache, feed dict) da camada de decisão no NLI. Meta: nenhum arquivo > 800 LOC.
-- **Benefícios Esperados**: módulos com responsabilidade única; testes de decisão independentes do runtime ONNX; menor tempo de leitura.
+- **Problema / Limita├º├úo Atual**: `orchestrator/adversarial.py` tem 1.672 LOC com regras/AST, red team, transcend├¬ncia, coordena├º├úo dial├®tica e Chaos Matrix no mesmo arquivo; `system_one/nli_engine.py` tem 28 m├®todos misturando sess├úo/cache/feed ONNX com l├│gica de decis├úo.
+- **Solu├º├úo Proposta**: dividir o adversarial em 3 m├│dulos por est├ígio (regras/AST, red team, coordena├º├úo/chaos) mantendo os exports atuais; separar o runtime ONNX (sess├úo, cache, feed dict) da camada de decis├úo no NLI. Meta: nenhum arquivo > 800 LOC.
+- **Benef├¡cios Esperados**: m├│dulos com responsabilidade ├║nica; testes de decis├úo independentes do runtime ONNX; menor tempo de leitura.
 - **Componentes Afetados**: `src/corporate_engineer/orchestrator/adversarial.py`, `src/corporate_engineer/system_one/nli_engine.py`, `tests/`.
-- **Complexidade**: Média-Alta (M-L).
-- **Riscos**: quebra de imports internos (mitigado por re-export nos módulos originais); regressão no probe RED/GREEN.
-- **Critérios de Aceite**: imports existentes preservados; probes da dialética e suíte `tests/test_evidence_driven_dialectic.py` verdes; budget estrutural verde.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Riscos**: quebra de imports internos (mitigado por re-export nos m├│dulos originais); regress├úo no probe RED/GREEN.
+- **Crit├®rios de Aceite**: imports existentes preservados; probes da dial├®tica e su├¡te `tests/test_evidence_driven_dialectic.py` verdes; budget estrutural verde.
 
 ---
 
-### 🔹 IMP-0074: Rigor Estatístico do Holdout do Sistema 1 (bootstrap CI, McNemar exato, `SealVerdict`) (`ADR-062`)
+### ­ƒö╣ IMP-0074: Rigor Estat├¡stico do Holdout do Sistema 1 (bootstrap CI, McNemar exato, `SealVerdict`) (`ADR-062`)
 - **Categoria**: `QUALITY` | `EVALUATION`
 - **Status**: `VERIFIED` (Ref: `ADR-062`, [PR #94](https://github.com/jonatanciamarro/corporate-engineer/pull/94) / merge `ca06a85`; Pre-Flight 2026-12-12: `audit --strict` PASS [798 coletados], Ruff `0`, Mypy `0` [182], secrets `0`, wiring **PASS**)
 - **Data de Descoberta**: 2026-12-12
-- **Problema / Limitação Atual**: o holdout congelado (n=20 respondíveis) reportava só o ponto de acurácia: sem intervalo de confiança, sem teste pareado e com o selo de 70% do `ADR-042` declarado sem incerteza (ONNX 85% vs maioria 60% → p=0.179, não significativo). O `state.md` ainda citava os números pré-`ADR-048` (`42.5%` vs `30%`).
-- **Solução Proposta**: `PairedComparison` + `SealVerdict` como DTOs aditivos; `EngineEvalStats.accuracy_ci_low/high` (bootstrap percentil com seed fixa) e `EvalReport.comparisons/seal`; McNemar exato bilateral (stdlib) de cada engine contra `majority_baseline`; veredito conservador do selo (`ci_low > target`).
-- **Benefícios Esperados**: claims do Sistema 1 passam a ter incerteza e significância explícitas; regressão vira teste pareado determinístico.
+- **Problema / Limita├º├úo Atual**: o holdout congelado (n=20 respond├¡veis) reportava s├│ o ponto de acur├ícia: sem intervalo de confian├ºa, sem teste pareado e com o selo de 70% do `ADR-042` declarado sem incerteza (ONNX 85% vs maioria 60% ÔåÆ p=0.179, n├úo significativo). O `state.md` ainda citava os n├║meros pr├®-`ADR-048` (`42.5%` vs `30%`).
+- **Solu├º├úo Proposta**: `PairedComparison` + `SealVerdict` como DTOs aditivos; `EngineEvalStats.accuracy_ci_low/high` (bootstrap percentil com seed fixa) e `EvalReport.comparisons/seal`; McNemar exato bilateral (stdlib) de cada engine contra `majority_baseline`; veredito conservador do selo (`ci_low > target`).
+- **Benef├¡cios Esperados**: claims do Sistema 1 passam a ter incerteza e signific├óncia expl├¡citas; regress├úo vira teste pareado determin├¡stico.
 - **Componentes Afetados**: `src/corporate_engineer/models/eval.py`, `src/corporate_engineer/eval/holdout.py`, `src/corporate_engineer/cli/commands/evaluation.py`, `tests/`.
-- **Complexidade**: Média (M).
-- **Riscos**: bootstrap sensível a seed/iterações (fixados e testados); n=20 continua pequeno (o veredito diz "não" honestamente).
-- **Critérios de Aceite**: CI determinístico e coerente; McNemar exato conferido contra tabela binomial; `SealVerdict` distingue claimed de suportado; DTOs retrocompatíveis; split congelado e threshold inalterados.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: bootstrap sens├¡vel a seed/itera├º├Áes (fixados e testados); n=20 continua pequeno (o veredito diz "n├úo" honestamente).
+- **Crit├®rios de Aceite**: CI determin├¡stico e coerente; McNemar exato conferido contra tabela binomial; `SealVerdict` distingue claimed de suportado; DTOs retrocompat├¡veis; split congelado e threshold inalterados.
 
 ---
 
-### 🔹 IMP-0075: Split v2 selado do holdout do Sistema 1 (corpus maior com caveat de contaminação) (`ADR-062 §8`)
+### ­ƒö╣ IMP-0075: Split v2 selado do holdout do Sistema 1 (corpus maior com caveat de contamina├º├úo) (`ADR-062 ┬º8`)
 - **Categoria**: `QUALITY` | `EVALUATION`
-- **Status**: `VERIFIED` (Ref: `ADR-062 §8`, [PR #96](https://github.com/jonatanciamarro/corporate-engineer/pull/96) / merge `a54b743`; Pre-Flight 2026-12-12: `audit --strict` PASS [803 coletados], Ruff `0`, Mypy `0` [182], secrets `0`, wiring **PASS**)
+- **Status**: `VERIFIED` (Ref: `ADR-062 ┬º8`, [PR #96](https://github.com/jonatanciamarro/corporate-engineer/pull/96) / merge `a54b743`; Pre-Flight 2026-12-12: `audit --strict` PASS [803 coletados], Ruff `0`, Mypy `0` [182], secrets `0`, wiring **PASS**)
 - **Data de Descoberta**: 2026-12-12
-- **Problema / Limitação Atual**: n=20 respondíveis no v1 deixava o CI largo (`[70%, 100%]`) e o McNemar ONNX×maioria não significativo (`p=0.179`) — dúvida de poder estatístico, não de sinal.
-- **Solução Proposta**: `test_v2.jsonl` = `val`+`test` deduplicados (84 casos, 41 respondíveis) com manifest selado (SHA-256, hashes das fontes, `v1_frozen_sha256`, caveat de contaminação) e teste-guarda que falha se o corpus ou o v1 drifarem.
-- **Benefícios Esperados**: medir ONNX vs maioria com poder real: `90.2%` `[80%, 98%]` vs `51.2%`, McNemar `p=0.0001` significativo, selo de 70% estatisticamente suportado.
+- **Problema / Limita├º├úo Atual**: n=20 respond├¡veis no v1 deixava o CI largo (`[70%, 100%]`) e o McNemar ONNX├ùmaioria n├úo significativo (`p=0.179`) ÔÇö d├║vida de poder estat├¡stico, n├úo de sinal.
+- **Solu├º├úo Proposta**: `test_v2.jsonl` = `val`+`test` deduplicados (84 casos, 41 respond├¡veis) com manifest selado (SHA-256, hashes das fontes, `v1_frozen_sha256`, caveat de contamina├º├úo) e teste-guarda que falha se o corpus ou o v1 drifarem.
+- **Benef├¡cios Esperados**: medir ONNX vs maioria com poder real: `90.2%` `[80%, 98%]` vs `51.2%`, McNemar `p=0.0001` significativo, selo de 70% estatisticamente suportado.
 - **Componentes Afetados**: `data/repo_splits/`, `tests/test_split_v2_manifest.py`, `docs/adr/ADR-062`.
-- **Complexidade**: Baixa-Média (S-M).
-- **Riscos**: `val` pode ter informado seleção/calibração (`ADR-048`) — mitigado pelo caveat explícito e pela preservação do v1 como holdout comparável.
-- **Critérios de Aceite**: v2 selado e estável; v1 intocado; v2 ⊇ v1; caveat declarado; harness roda no v2 com baseline de maioria.
+- **Complexidade**: Baixa-M├®dia (S-M).
+- **Riscos**: `val` pode ter informado sele├º├úo/calibra├º├úo (`ADR-048`) ÔÇö mitigado pelo caveat expl├¡cito e pela preserva├º├úo do v1 como holdout compar├ível.
+- **Crit├®rios de Aceite**: v2 selado e est├ível; v1 intocado; v2 Ôèç v1; caveat declarado; harness roda no v2 com baseline de maioria.
 
 ---
 
-### 🔹 IMP-0076: Calibração/Threshold do Sistema 1 -- Reavaliação com Evidência (`ADR-063`)
+### ­ƒö╣ IMP-0076: Calibra├º├úo/Threshold do Sistema 1 -- Reavalia├º├úo com Evid├¬ncia (`ADR-063`)
 - **Categoria**: `QUALITY` | `EVALUATION`
 - **Status**: `VERIFIED` (Ref: `ADR-063`, [PR #98](https://github.com/jonatanciamarro/corporate-engineer/pull/98) / merge `3fe384b`; Pre-Flight 2026-12-12: `audit --strict` PASS [803 coletados], Ruff `0`, Mypy `0` [182], secrets `0`, wiring **PASS**)
 - **Data de Descoberta**: 2026-12-12
-- **Problema / Limitação Atual**: `ADR-048 §7` avaliou calibração com `n=21` e deixou threshold pendente de aprovação; com o v2 (`n=41`, ECE `0.076`) a decisão podia ser reavaliada com poder real.
-- **Solução Proposta**: experimento determinístico (5-fold CV) comparando probabilidade bruta, Platt e isotônica em ECE/Brier/log-loss/AUC, mais varredura de threshold; decisão registrada em ADR.
-- **Resultado**: bruto vence todas as proper scoring rules no v2 (ECE `0.076`, Brier `0.092`, log-loss `0.292`, AUC `0.941`); Platt/isotônica pioram out-of-fold; `t=0.5` é o ótimo de accuracy (`0.902`). **Decisão: não alterar.**
-- **Benefícios Esperados**: fecha a pendência de calibração/threshold com evidência em duas amostras; zero risco na semântica viva.
-- **Componentes Afetados**: `docs/adr/ADR-063`, `state.md`, backlog (nenhum código).
+- **Problema / Limita├º├úo Atual**: `ADR-048 ┬º7` avaliou calibra├º├úo com `n=21` e deixou threshold pendente de aprova├º├úo; com o v2 (`n=41`, ECE `0.076`) a decis├úo podia ser reavaliada com poder real.
+- **Solu├º├úo Proposta**: experimento determin├¡stico (5-fold CV) comparando probabilidade bruta, Platt e isot├┤nica em ECE/Brier/log-loss/AUC, mais varredura de threshold; decis├úo registrada em ADR.
+- **Resultado**: bruto vence todas as proper scoring rules no v2 (ECE `0.076`, Brier `0.092`, log-loss `0.292`, AUC `0.941`); Platt/isot├┤nica pioram out-of-fold; `t=0.5` ├® o ├│timo de accuracy (`0.902`). **Decis├úo: n├úo alterar.**
+- **Benef├¡cios Esperados**: fecha a pend├¬ncia de calibra├º├úo/threshold com evid├¬ncia em duas amostras; zero risco na sem├óntica viva.
+- **Componentes Afetados**: `docs/adr/ADR-063`, `state.md`, backlog (nenhum c├│digo).
 - **Complexidade**: Baixa (S).
 - **Riscos**: ECE do v1 (`0.148`) permanece; revisitar se houver retreino.
-- **Critérios de Aceite**: decisão documentada com números reproduzíveis; modelo/threshold inalterados; sem regressão na suíte.
+- **Crit├®rios de Aceite**: decis├úo documentada com n├║meros reproduz├¡veis; modelo/threshold inalterados; sem regress├úo na su├¡te.
 
 ---
 
-### 🔹 IMP-0077: Limpeza de artefatos ONNX residuais do Sistema 1 (`ADR-062 §6`)
+### ­ƒö╣ IMP-0077: Limpeza de artefatos ONNX residuais do Sistema 1 (`ADR-062 ┬º6`)
 - **Categoria**: `CLEANUP` | `RELIABILITY`
-- **Status**: `VERIFIED` (Ref: `ADR-062 §6`/`§9`, `IMP-0077`, [PR-CORP-080](docs/pull_requests/PR-CORP-080.md), [PR #104](https://github.com/jonatanciamarro/corporate-engineer/pull/104) / merge `c01bd4b`, branch `chore/IMP-0077-onnx-artifact-cleanup`; evidência 2026-12-12: `doctor` HEALTHY 5/5, eval v2 **92.68%** (38/41) / v1 **95%** (19/20), limpeza neutra comprovada com a lista antiga de candidatos, golden de caracterização regenerado e hermetizado (`sysinit` → `skills`, falha pré-existente desde `4861dd0`), Ruff/Mypy/Secrets/Wiring no gate final; Pre-Flight final 2026-12-12: `audit --strict` PASS (811 passed), smoke 588 PASS, Ruff 0 [347], Mypy 0 [186], secrets 0, wiring PASS; CI: `.gitattributes` fixa `eol=crlf` dos splits selados (hash CRLF preservado, falha pré-existente na `main`))
+- **Status**: `VERIFIED` (Ref: `ADR-062 ┬º6`/`┬º9`, `IMP-0077`, [PR-CORP-080](docs/pull_requests/PR-CORP-080.md), [PR #104](https://github.com/jonatanciamarro/corporate-engineer/pull/104) / merge `c01bd4b`, branch `chore/IMP-0077-onnx-artifact-cleanup`; evid├¬ncia 2026-12-12: `doctor` HEALTHY 5/5, eval v2 **92.68%** (38/41) / v1 **95%** (19/20), limpeza neutra comprovada com a lista antiga de candidatos, golden de caracteriza├º├úo regenerado e hermetizado (`sysinit` ÔåÆ `skills`, falha pr├®-existente desde `4861dd0`), Ruff/Mypy/Secrets/Wiring no gate final; Pre-Flight final 2026-12-12: `audit --strict` PASS (811 passed), smoke 588 PASS, Ruff 0 [347], Mypy 0 [186], secrets 0, wiring PASS; CI: `.gitattributes` fixa `eol=crlf` dos splits selados (hash CRLF preservado, falha pr├®-existente na `main`))
 - **Data de Descoberta**: 2026-12-12
-- **Problema / Limitação Atual**: a revisão do artefato ([PR-CORP-079](docs/pull_requests/PR-CORP-079.md)) mostrou que `models/model.onnx` (632 MB) é um Qwen2 CausalLM inutilizável para o NLI (rejeitado em `41/41` casos), mas é o 2º candidato de `_DEFAULT_MODEL_CANDIDATES`; `models/generation_config.json` é resíduo Qwen2 enganoso e `system_one_nli_onnx_v2.zip` duplica o Int8 com `config.json` divergente.
-- **Solução Proposta**: remover `models/model.onnx` da lista de candidatos; apagar localmente `model.onnx`, `generation_config.json` e o zip; revalidar `doctor` e `eval-holdout`.
-- **Benefícios Esperados**: ~750 MB liberados, zero caminho de fallback garantido e nenhum artefato enganoso no diretório de modelos.
+- **Problema / Limita├º├úo Atual**: a revis├úo do artefato ([PR-CORP-079](docs/pull_requests/PR-CORP-079.md)) mostrou que `models/model.onnx` (632 MB) ├® um Qwen2 CausalLM inutiliz├ível para o NLI (rejeitado em `41/41` casos), mas ├® o 2┬║ candidato de `_DEFAULT_MODEL_CANDIDATES`; `models/generation_config.json` ├® res├¡duo Qwen2 enganoso e `system_one_nli_onnx_v2.zip` duplica o Int8 com `config.json` divergente.
+- **Solu├º├úo Proposta**: remover `models/model.onnx` da lista de candidatos; apagar localmente `model.onnx`, `generation_config.json` e o zip; revalidar `doctor` e `eval-holdout`.
+- **Benef├¡cios Esperados**: ~750 MB liberados, zero caminho de fallback garantido e nenhum artefato enganoso no diret├│rio de modelos.
 - **Componentes Afetados**: `src/corporate_engineer/system_one/nli_runtime.py`, `models/`.
 - **Complexidade**: Baixa (S).
-- **Riscos**: perda do zip/backup (mitigado: o Int8 vivo é idêntico ao do zip; `model.onnx` pode ser reobtido da origem Qwen externa, se necessário).
-- **Critérios de Aceite**: `doctor` HEALTHY e `eval-holdout` idêntico com a lista antiga de candidatos (limpeza neutra; o drift histórico vs `ADR-062 §8` está registrado em `§9` e não é atribuído à limpeza); nenhuma referência remanescente ao CausalLM na lista de candidatos.
+- **Riscos**: perda do zip/backup (mitigado: o Int8 vivo ├® id├¬ntico ao do zip; `model.onnx` pode ser reobtido da origem Qwen externa, se necess├írio).
+- **Crit├®rios de Aceite**: `doctor` HEALTHY e `eval-holdout` id├¬ntico com a lista antiga de candidatos (limpeza neutra; o drift hist├│rico vs `ADR-062 ┬º8` est├í registrado em `┬º9` e n├úo ├® atribu├¡do ├á limpeza); nenhuma refer├¬ncia remanescente ao CausalLM na lista de candidatos.
 
 ---
 
-### 🔹 IMP-0078: Executor LLM do Swarm via Servidor Local do OpenCode (`ADR-064`, supersede `IMP-0053`)
+### ­ƒö╣ IMP-0078: Executor LLM do Swarm via Servidor Local do OpenCode (`ADR-064`, supersede `IMP-0053`)
 - **Categoria**: `ORCHESTRATION` | `CAPABILITY`
-- **Status**: `VERIFIED` (MERGED [PR #106](https://github.com/jonatanciamarro/corporate-engineer/pull/106) / `4f5844c`; Ref: `ADR-064`, branch `feat/IMP-0078-swarm-llm-opencode-gates`; evidência 2026-12-13: sondas ao vivo no servidor local v2.5.1 provaram `POST /api/experimental/generate/text` até o provedor -- `deepseek-v4.1-flash-free` resolve só com `variant:"low"`, demais free resolvem com 429 de quota compartilhada no momento da sonda; TDD `tests/test_swarm_llm_executor.py` RED→GREEN, transporte falso injetável, zero rede nos testes; Pre-Flight 2026-12-13: smoke serial **606 passed** (1 falha pré-existente do golden não-hermético ao artefato ONNX, provada por A/B com/sem artefato), Ruff `0` [351], Mypy `0` [188], secrets `0`, wiring/structure/contracts PASS; sonda CLI `--llm` ao vivo degradou por 429 com fallback rotulado `STATIC_PROXY`)
-- **Data de Descoberta**: 2026-12-13 (decisão de Gate 1 com o usuário; `IMP-0053` Coarena registrado como `SUPERSEDED` por este item -- ver `ADR-064 §2`)
-- **Problema / Limitação Atual**: o `SwarmCoordinator` já disparava nos Gates 1/2, MCP e CLI, mas só com analisadores determinísticos (`STATIC_PROXY`); não existia cliente LLM em `src/` (o `IMP-0053` aguardava aprovação desde 2026-12-03). O usuário usa o plano free do OpenCode: modelo free-tier só responde dentro do OpenCode (Inference API direta com chave retorna 403), logo "ligar uma LLM" exigia o transporte pelo servidor local do harness, não uma chave no Python.
-- **Solução Proposta**: `orchestrator/swarm_llm.py` -- settings resolvidas por env (auto dentro da sessão do harness via `OPENCODE_SESSION_ID`, nunca sob pytest; `CORP_SWARM_LLM=1/off` força/mata; `CORP_SWARM_MODEL` default `opencode/deepseek-v4.1-flash-free#low`), transporte `opencode api post /api/experimental/generate/text` via descoberta do CLI empacotado (`shell=False`, timeout clamp 5..120 s), prompt de egress redigido pelo `CanonicalSecretScanner` e limitado (contrato 1200/target 800/evidência 800/tools 800 chars), veredito estruturado com veto determinístico e fallback `STATIC_PROXY` rotulado com `FallbackEvent`; marcadores `LLM:APPROVED|REJECTED` / `FALLBACK_DETERMINISTIC:OK|FAIL` interpretados no `dispatch_task` (retrocompatível com executores legados).
-- **Benefícios Esperados**: Gates 1/2 com pareceres LLM reais dentro do harness (plano free, sem credencial no processo), proveniência honesta por tarefa no relatório e no `swarm_outcome` do gate; degradação graciosa para determinístico em 429/404/timeout.
-- **Componentes Afetados**: `src/corporate_engineer/orchestrator/swarm_llm.py` (novo), `swarm.py`, `graph.py` (extração de `_run_swarm_review`: 1015→981 LOC no baseline), `mcp/tool_handlers.py`, `mcp/tool_specs.py` (`use_llm`), `cli/commands/orchestrator.py` (`--llm/--no-llm`), `models/orchestration.py` (`SwarmLLMSettings`, `SwarmLLMVerdict`), `prompt/refiner.py` (domínio orchestrator).
-- **Complexidade**: Média-Alta (M-L).
-- **Riscos**: quota free compartilhada com a sessão (429 degrada rotulado, nunca trava); `generate/text` é API experimental V2 (mudança de schema cai no fallback); cada gate paga até 3 chamadas paralelas limitadas por timeout.
-- **Critérios de Aceite**: Gate 1/2 automático com LLM quando na sessão do harness; `REJECTED` derruba o consenso; falha de transporte vira `STATIC_PROXY` com evento; sucesso de conteúdo ao vivo retestado após a janela de quota (follow-up do `ADR-064 §5`); suíte verde com transporte falso (zero rede), Ruff/Mypy/Secrets/Wiring 0.
+- **Status**: `VERIFIED` (MERGED [PR #106](https://github.com/jonatanciamarro/corporate-engineer/pull/106) / `4f5844c`; Ref: `ADR-064`, branch `feat/IMP-0078-swarm-llm-opencode-gates`; evid├¬ncia 2026-12-13: sondas ao vivo no servidor local v2.5.1 provaram `POST /api/experimental/generate/text` at├® o provedor -- `deepseek-v4.1-flash-free` resolve s├│ com `variant:"low"`, demais free resolvem com 429 de quota compartilhada no momento da sonda; TDD `tests/test_swarm_llm_executor.py` REDÔåÆGREEN, transporte falso injet├ível, zero rede nos testes; Pre-Flight 2026-12-13: smoke serial **606 passed** (1 falha pr├®-existente do golden n├úo-herm├®tico ao artefato ONNX, provada por A/B com/sem artefato), Ruff `0` [351], Mypy `0` [188], secrets `0`, wiring/structure/contracts PASS; sonda CLI `--llm` ao vivo degradou por 429 com fallback rotulado `STATIC_PROXY`)
+- **Data de Descoberta**: 2026-12-13 (decis├úo de Gate 1 com o usu├írio; `IMP-0053` Coarena registrado como `SUPERSEDED` por este item -- ver `ADR-064 ┬º2`)
+- **Problema / Limita├º├úo Atual**: o `SwarmCoordinator` j├í disparava nos Gates 1/2, MCP e CLI, mas s├│ com analisadores determin├¡sticos (`STATIC_PROXY`); n├úo existia cliente LLM em `src/` (o `IMP-0053` aguardava aprova├º├úo desde 2026-12-03). O usu├írio usa o plano free do OpenCode: modelo free-tier s├│ responde dentro do OpenCode (Inference API direta com chave retorna 403), logo "ligar uma LLM" exigia o transporte pelo servidor local do harness, n├úo uma chave no Python.
+- **Solu├º├úo Proposta**: `orchestrator/swarm_llm.py` -- settings resolvidas por env (auto dentro da sess├úo do harness via `OPENCODE_SESSION_ID`, nunca sob pytest; `CORP_SWARM_LLM=1/off` for├ºa/mata; `CORP_SWARM_MODEL` default `opencode/deepseek-v4.1-flash-free#low`), transporte `opencode api post /api/experimental/generate/text` via descoberta do CLI empacotado (`shell=False`, timeout clamp 5..120 s), prompt de egress redigido pelo `CanonicalSecretScanner` e limitado (contrato 1200/target 800/evid├¬ncia 800/tools 800 chars), veredito estruturado com veto determin├¡stico e fallback `STATIC_PROXY` rotulado com `FallbackEvent`; marcadores `LLM:APPROVED|REJECTED` / `FALLBACK_DETERMINISTIC:OK|FAIL` interpretados no `dispatch_task` (retrocompat├¡vel com executores legados).
+- **Benef├¡cios Esperados**: Gates 1/2 com pareceres LLM reais dentro do harness (plano free, sem credencial no processo), proveni├¬ncia honesta por tarefa no relat├│rio e no `swarm_outcome` do gate; degrada├º├úo graciosa para determin├¡stico em 429/404/timeout.
+- **Componentes Afetados**: `src/corporate_engineer/orchestrator/swarm_llm.py` (novo), `swarm.py`, `graph.py` (extra├º├úo de `_run_swarm_review`: 1015ÔåÆ981 LOC no baseline), `mcp/tool_handlers.py`, `mcp/tool_specs.py` (`use_llm`), `cli/commands/orchestrator.py` (`--llm/--no-llm`), `models/orchestration.py` (`SwarmLLMSettings`, `SwarmLLMVerdict`), `prompt/refiner.py` (dom├¡nio orchestrator).
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Riscos**: quota free compartilhada com a sess├úo (429 degrada rotulado, nunca trava); `generate/text` ├® API experimental V2 (mudan├ºa de schema cai no fallback); cada gate paga at├® 3 chamadas paralelas limitadas por timeout.
+- **Crit├®rios de Aceite**: Gate 1/2 autom├ítico com LLM quando na sess├úo do harness; `REJECTED` derruba o consenso; falha de transporte vira `STATIC_PROXY` com evento; sucesso de conte├║do ao vivo retestado ap├│s a janela de quota (follow-up do `ADR-064 ┬º5`); su├¡te verde com transporte falso (zero rede), Ruff/Mypy/Secrets/Wiring 0.
 
 ---
 
-### 🔹 IMP-0079: Transporte OpenRouter (opt-in) para o Executor LLM do Swarm (`ADR-064` follow-up)
+### ­ƒö╣ IMP-0079: Transporte OpenRouter (opt-in) para o Executor LLM do Swarm (`ADR-064` follow-up)
 - **Categoria**: `ORCHESTRATION` | `CAPABILITY`
-- **Status**: `VERIFIED` (MERGED [PR #107](https://github.com/jonatanciamarro/corporate-engineer/pull/107) / `b8da755`; branch `feat/IMP-0079-swarm-llm-openrouter`, PR separado após o merge do [PR #106](https://github.com/jonatanciamarro/corporate-engineer/pull/106) `4f5844c`, conforme decisão do usuário em 2026-12-13; Ref: `ADR-065`, [PR-CORP-082](docs/pull_requests/PR-CORP-082.md); evidência 2026-12-13: `tests/test_swarm_llm_openrouter_transport.py` 12 testes RED→GREEN com opener fake (zero rede), executor pré-existente 19/19 no mesmo arquivo, suítes vizinhas verdes; smoke ao vivo pendente de chave no `.env` do usuário; Pre-Flight 2026-12-13: smoke serial **621 passed** (1 falha pré-existente do golden, provada por A/B no PR #106), Ruff `0` [354], Mypy `0` [189], secrets/wiring/structure/contracts PASS)
+- **Status**: `VERIFIED` (MERGED [PR #107](https://github.com/jonatanciamarro/corporate-engineer/pull/107) / `b8da755`; branch `feat/IMP-0079-swarm-llm-openrouter`, PR separado ap├│s o merge do [PR #106](https://github.com/jonatanciamarro/corporate-engineer/pull/106) `4f5844c`, conforme decis├úo do usu├írio em 2026-12-13; Ref: `ADR-065`, [PR-CORP-082](docs/pull_requests/PR-CORP-082.md); evid├¬ncia 2026-12-13: `tests/test_swarm_llm_openrouter_transport.py` 12 testes REDÔåÆGREEN com opener fake (zero rede), executor pr├®-existente 19/19 no mesmo arquivo, su├¡tes vizinhas verdes; smoke ao vivo pendente de chave no `.env` do usu├írio; Pre-Flight 2026-12-13: smoke serial **621 passed** (1 falha pr├®-existente do golden, provada por A/B no PR #106), Ruff `0` [354], Mypy `0` [189], secrets/wiring/structure/contracts PASS)
 - **Data de Descoberta**: 2026-12-13
-- **Problema / Limitação Atual**: o executor LLM do `IMP-0078` só tem o transporte pelo servidor local do OpenCode, cuja quota free é compartilhada com a sessão do harness (esgotada nas sondas de 2026-12-13). O usuário possui chave de API do OpenRouter, cujo catálogo `:free` (20 req/min; 50 req/dia total no free, 1000/dia com ≥$10 de créditos já comprados) é independente dessa quota.
-- **Solução Proposta**: segundo perfil de transporte em `orchestrator/swarm_llm.py`, sem tocar no protocolo de marcadores/veredito/fallback: (1) `SwarmLLMSettings.provider: str = "opencode"` resolvido de `CORP_SWARM_PROVIDER` (valores `opencode|openrouter`; desconhecido -> `opencode`, fail-safe local); (2) chave **nunca no DTO nem em log**: resolvida pelo transporte de `OPENROUTER_API_KEY` do ambiente com fallback para o `.env` do workspace (parse simples `KEY=VALUE`, git-ignored; ambiente tem precedência); (3) `POST https://openrouter.ai/api/v1/chat/completions` via `urllib` stdlib (`shell=False`, sem dependência nova), headers `Authorization: Bearer`, `User-Agent: corporate-engineer-swarm/0.1`, `X-OpenRouter-Title: corporate-engineer`; payload `{model, messages:[{role:"user",content:<prompt>}]}` -- o `_extract_text` atual já entende `choices[0].message.content`; (4) `model` = slug após o prefixo do `model_ref` (ex.: `CORP_SWARM_MODEL=openrouter/meta/muse-ember-1.1:free`; default do perfil `openrouter`: o slug `:free` revalidado no catálogo público `GET /api/v1/models` no momento da implementação -- catálogo rotaciona; em 2026-12-13 havia 11 `:free`, incl. `meta/muse-ember-1.1:free` e `nvidia/nemotron-3.5-*:free`); (5) HTTP 401/402/404/429 viram `SwarmLLMTransportError` (só código/motivo curto, sem corpo com chave) e caem no fallback `STATIC_PROXY` já existente; sem chave com o provedor opt-in, cada chamada falha rotulada (nunca troca de provedor em silêncio).
-- **Benefícios Esperados**: segunda quota free independente (OpenRouter) para os pareceres dos gates, sem depender da janela do plano free do OpenCode; egress externo somente com opt-in explícito registrado em env.
-- **Componentes Afetados**: `src/corporate_engineer/orchestrator/swarm_llm.py`, `src/corporate_engineer/models/orchestration.py` (`SwarmLLMSettings.provider`), atualização pontual da asserção de payload em `tests/test_swarm_llm_executor.py` (modelo passa a viajar como `model_ref` string), `tests/test_swarm_llm_openrouter_transport.py` (novo), `.env.example`, novo ADR (`ADR-065`), `state.md`, doc de PR própria.
-- **Complexidade**: Baixa-Média (S-M) (um transporte HTTP stdlib + resolução de chave; protocolo intacto).
-- **Riscos**: cota free do OpenRouter é **global por conta** (50 req/dia ≈ 8 runs completos de pipeline com Gate 1+2 × 3 papéis no free sem créditos); churn do catálogo `:free` (slugs aposentados -> `ModelNotFound` -> fallback rotulado); egress para provedor externo só deve ocorrer com o opt-in (privacidade: prompt redigido/limitado como no transporte local).
-- **Critérios de Aceite**: sem `CORP_SWARM_PROVIDER=openrouter` o comportamento é byte-idêntico ao `IMP-0078`; com opt-in + chave (env ou `.env`), pareceres vêm do OpenRouter com o mesmo veredito/fallback; ausência de chave/429 degrada rotulado com `FallbackEvent`; testes RED→GREEN com opener/transporte fake (zero rede), chave fictícia montada por concatenação (nunca literal no fonte); Pre-Flight completo; smoke ao vivo somente com a chave do usuário no `.env` dele.
+- **Problema / Limita├º├úo Atual**: o executor LLM do `IMP-0078` s├│ tem o transporte pelo servidor local do OpenCode, cuja quota free ├® compartilhada com a sess├úo do harness (esgotada nas sondas de 2026-12-13). O usu├írio possui chave de API do OpenRouter, cujo cat├ílogo `:free` (20 req/min; 50 req/dia total no free, 1000/dia com ÔëÑ$10 de cr├®ditos j├í comprados) ├® independente dessa quota.
+- **Solu├º├úo Proposta**: segundo perfil de transporte em `orchestrator/swarm_llm.py`, sem tocar no protocolo de marcadores/veredito/fallback: (1) `SwarmLLMSettings.provider: str = "opencode"` resolvido de `CORP_SWARM_PROVIDER` (valores `opencode|openrouter`; desconhecido -> `opencode`, fail-safe local); (2) chave **nunca no DTO nem em log**: resolvida pelo transporte de `OPENROUTER_API_KEY` do ambiente com fallback para o `.env` do workspace (parse simples `KEY=VALUE`, git-ignored; ambiente tem preced├¬ncia); (3) `POST https://openrouter.ai/api/v1/chat/completions` via `urllib` stdlib (`shell=False`, sem depend├¬ncia nova), headers `Authorization: Bearer`, `User-Agent: corporate-engineer-swarm/0.1`, `X-OpenRouter-Title: corporate-engineer`; payload `{model, messages:[{role:"user",content:<prompt>}]}` -- o `_extract_text` atual j├í entende `choices[0].message.content`; (4) `model` = slug ap├│s o prefixo do `model_ref` (ex.: `CORP_SWARM_MODEL=openrouter/meta/muse-ember-1.1:free`; default do perfil `openrouter`: o slug `:free` revalidado no cat├ílogo p├║blico `GET /api/v1/models` no momento da implementa├º├úo -- cat├ílogo rotaciona; em 2026-12-13 havia 11 `:free`, incl. `meta/muse-ember-1.1:free` e `nvidia/nemotron-3.5-*:free`); (5) HTTP 401/402/404/429 viram `SwarmLLMTransportError` (s├│ c├│digo/motivo curto, sem corpo com chave) e caem no fallback `STATIC_PROXY` j├í existente; sem chave com o provedor opt-in, cada chamada falha rotulada (nunca troca de provedor em sil├¬ncio).
+- **Benef├¡cios Esperados**: segunda quota free independente (OpenRouter) para os pareceres dos gates, sem depender da janela do plano free do OpenCode; egress externo somente com opt-in expl├¡cito registrado em env.
+- **Componentes Afetados**: `src/corporate_engineer/orchestrator/swarm_llm.py`, `src/corporate_engineer/models/orchestration.py` (`SwarmLLMSettings.provider`), atualiza├º├úo pontual da asser├º├úo de payload em `tests/test_swarm_llm_executor.py` (modelo passa a viajar como `model_ref` string), `tests/test_swarm_llm_openrouter_transport.py` (novo), `.env.example`, novo ADR (`ADR-065`), `state.md`, doc de PR pr├│pria.
+- **Complexidade**: Baixa-M├®dia (S-M) (um transporte HTTP stdlib + resolu├º├úo de chave; protocolo intacto).
+- **Riscos**: cota free do OpenRouter ├® **global por conta** (50 req/dia Ôëê 8 runs completos de pipeline com Gate 1+2 ├ù 3 pap├®is no free sem cr├®ditos); churn do cat├ílogo `:free` (slugs aposentados -> `ModelNotFound` -> fallback rotulado); egress para provedor externo s├│ deve ocorrer com o opt-in (privacidade: prompt redigido/limitado como no transporte local).
+- **Crit├®rios de Aceite**: sem `CORP_SWARM_PROVIDER=openrouter` o comportamento ├® byte-id├¬ntico ao `IMP-0078`; com opt-in + chave (env ou `.env`), pareceres v├¬m do OpenRouter com o mesmo veredito/fallback; aus├¬ncia de chave/429 degrada rotulado com `FallbackEvent`; testes REDÔåÆGREEN com opener/transporte fake (zero rede), chave fict├¡cia montada por concatena├º├úo (nunca literal no fonte); Pre-Flight completo; smoke ao vivo somente com a chave do usu├írio no `.env` dele.
 
 ---
 
-### 🔹 IMP-0080: Provedor Genérico OpenAI-Compatible (Coarena) para o Executor LLM do Swarm
+### ­ƒö╣ IMP-0080: Provedor Gen├®rico OpenAI-Compatible (Coarena) para o Executor LLM do Swarm
 - **Categoria**: `ORCHESTRATION` | `CAPABILITY`
-- **Status**: `VERIFIED` (MERGED [PR #109](https://github.com/jonatanciamarro/corporate-engineer/pull/109) / `3f24442`; branch `feat/IMP-0080-generic-provider`, após o merge do `IMP-0079`/PR #107; Ref: `ADR-066`, [PR-CORP-084](docs/pull_requests/PR-CORP-084.md); evidência 2026-12-13: `tests/test_swarm_llm_coarena_transport.py` 13 testes RED→GREEN com opener fake (zero rede), suítes do executor 47 passed; auditoria completa prévia verde (hooks 5/5, MCP 24 tools, plugin `node --check`, sysinit/doctor, fases com contratos PASS) e Fase 0 refeita na ordem refiner→contexto→o-que-voce-faria→mentor; Coarena ao vivo retornou HTTP 503 integral (catálogo + chat, 2 tentativas) com fallback rotulado correto -- conteúdo pendente de disponibilidade do provedor, ver `ADR-066 §1`; Pre-Flight 2026-12-13: smoke serial **638 passed** (1 falha pré-existente do golden, provada por A/B no PR #106), Ruff `0` [359], Mypy `0` [191], secrets/wiring/structure/contracts PASS)
+- **Status**: `VERIFIED` (MERGED [PR #109](https://github.com/jonatanciamarro/corporate-engineer/pull/109) / `3f24442`; branch `feat/IMP-0080-generic-provider`, ap├│s o merge do `IMP-0079`/PR #107; Ref: `ADR-066`, [PR-CORP-084](docs/pull_requests/PR-CORP-084.md); evid├¬ncia 2026-12-13: `tests/test_swarm_llm_coarena_transport.py` 13 testes REDÔåÆGREEN com opener fake (zero rede), su├¡tes do executor 47 passed; auditoria completa pr├®via verde (hooks 5/5, MCP 24 tools, plugin `node --check`, sysinit/doctor, fases com contratos PASS) e Fase 0 refeita na ordem refinerÔåÆcontextoÔåÆo-que-voce-fariaÔåÆmentor; Coarena ao vivo retornou HTTP 503 integral (cat├ílogo + chat, 2 tentativas) com fallback rotulado correto -- conte├║do pendente de disponibilidade do provedor, ver `ADR-066 ┬º1`; Pre-Flight 2026-12-13: smoke serial **638 passed** (1 falha pr├®-existente do golden, provada por A/B no PR #106), Ruff `0` [359], Mypy `0` [191], secrets/wiring/structure/contracts PASS)
 - **Data de Descoberta**: 2026-12-13
-- **Problema / Limitação Atual**: o `.env` do workspace já contém credenciais Coarena válidas desde 2026-12-03 (`COARENA_API_KEY`, `COARENA_OPENAI_BASE_URL=https://coarena.ai/api/v1`, `COARENA_MODEL=deepseek-v4-1-flash-1017`, validadas nos dois protocolos à época), mas **não existe transporte para elas no código**: o executor LLM do swarm só fala com o servidor local do OpenCode (default) e com o OpenRouter (opt-in do `IMP-0079`). O que falta para a chave Coarena funcionar é um perfil de provedor, não a credencial.
-- **Solução Proposta**: generalizar o transporte HTTP do `IMP-0079` para um perfil OpenAI-compatible configurável (sem duplicar a lógica): aceitar `CORP_SWARM_PROVIDER=coarena` (e/ou `openai-compatible` com `CORP_SWARM_BASE_URL` explícita); base URL resolvida de `CORP_SWARM_BASE_URL` > `COARENA_OPENAI_BASE_URL` (env/`.env`, como as demais settings do `IMP-0079`) com default `https://coarena.ai/api/v1` para o perfil coarena; chave `COARENA_API_KEY` resolvida ambiente > `.env` (mesmo helper do `IMP-0079`, fora do DTO/logs); endpoint `POST {base}/chat/completions`, payload `{model, messages:[user]}` com slug = resto do `model_ref` após o prefixo do provedor (defaults a revalidar na implementação: modelo `deepseek-v4-1-flash-1017` do `.env` atual); erros tipados `coarena:http-<code>` caindo no fallback determinístico rotulado já existente (`primary=coarena_generate_text`). Refatoração sugerida: extrair de `default_openrouter_transport` um núcleo `_openai_compatible_transport(payload, settings, *, base_url, api_key, opener)` reutilizado pelos dois perfis.
-- **Benefícios Esperados**: a credencial Coarena já presente no `.env` passa a servir aos gates (terceira quota independente); o mesmo perfil cobre qualquer endpoint OpenAI-compatible futuro sem código novo por provedor.
-- **Componentes Afetados**: `src/corporate_engineer/orchestrator/swarm_llm.py` (generalização do transporte HTTP + resolução de provedor/base/chave), `tests/test_swarm_llm_openrouter_transport.py` (ou arquivo irmão para o perfil coarena), `.env.example`, novo ADR (`ADR-066`) ou adendo ao `ADR-065`, `state.md`, doc de PR própria.
+- **Problema / Limita├º├úo Atual**: o `.env` do workspace j├í cont├®m credenciais Coarena v├ílidas desde 2026-12-03 (`COARENA_API_KEY`, `COARENA_OPENAI_BASE_URL=https://coarena.ai/api/v1`, `COARENA_MODEL=deepseek-v4-1-flash-1017`, validadas nos dois protocolos ├á ├®poca), mas **n├úo existe transporte para elas no c├│digo**: o executor LLM do swarm s├│ fala com o servidor local do OpenCode (default) e com o OpenRouter (opt-in do `IMP-0079`). O que falta para a chave Coarena funcionar ├® um perfil de provedor, n├úo a credencial.
+- **Solu├º├úo Proposta**: generalizar o transporte HTTP do `IMP-0079` para um perfil OpenAI-compatible configur├ível (sem duplicar a l├│gica): aceitar `CORP_SWARM_PROVIDER=coarena` (e/ou `openai-compatible` com `CORP_SWARM_BASE_URL` expl├¡cita); base URL resolvida de `CORP_SWARM_BASE_URL` > `COARENA_OPENAI_BASE_URL` (env/`.env`, como as demais settings do `IMP-0079`) com default `https://coarena.ai/api/v1` para o perfil coarena; chave `COARENA_API_KEY` resolvida ambiente > `.env` (mesmo helper do `IMP-0079`, fora do DTO/logs); endpoint `POST {base}/chat/completions`, payload `{model, messages:[user]}` com slug = resto do `model_ref` ap├│s o prefixo do provedor (defaults a revalidar na implementa├º├úo: modelo `deepseek-v4-1-flash-1017` do `.env` atual); erros tipados `coarena:http-<code>` caindo no fallback determin├¡stico rotulado j├í existente (`primary=coarena_generate_text`). Refatora├º├úo sugerida: extrair de `default_openrouter_transport` um n├║cleo `_openai_compatible_transport(payload, settings, *, base_url, api_key, opener)` reutilizado pelos dois perfis.
+- **Benef├¡cios Esperados**: a credencial Coarena j├í presente no `.env` passa a servir aos gates (terceira quota independente); o mesmo perfil cobre qualquer endpoint OpenAI-compatible futuro sem c├│digo novo por provedor.
+- **Componentes Afetados**: `src/corporate_engineer/orchestrator/swarm_llm.py` (generaliza├º├úo do transporte HTTP + resolu├º├úo de provedor/base/chave), `tests/test_swarm_llm_openrouter_transport.py` (ou arquivo irm├úo para o perfil coarena), `.env.example`, novo ADR (`ADR-066`) ou adendo ao `ADR-065`, `state.md`, doc de PR pr├│pria.
 - **Complexidade**: Baixa (S-M) (reuso do transporte do `IMP-0079`; protocolo de veredito/fallback intacto).
-- **Riscos**: egress externo somente sob opt-in explícito (mesma regra do `IMP-0079`); limites/catálogo da Coarena podem ter mudado desde a validação de 2026-12-03 -- revalidar endpoint/modelo na implementação (a chave já está no `.env` local, o smoke ao vivo não exige nova credencial); slugs de modelo diferem por provedor (sem prefixo `vendor/` neste caso) -- o parse deve tratar o resto do `model_ref` como slug opaco.
-- **Critérios de Aceite**: sem opt-in, comportamento byte-idêntico aos `IMP-0078`/`IMP-0079`; com `CORP_SWARM_PROVIDER=coarena` + chave no `.env`, pareceres vêm da Coarena com o mesmo veredito/fallback; ausência de chave/erro de rede degrada rotulado com `FallbackEvent`; testes RED→GREEN com opener fake (zero rede), chave fictícia montada por concatenação (nunca literal no fonte); Pre-Flight completo; smoke ao vivo usando somente a chave já presente no `.env` do workspace.
+- **Riscos**: egress externo somente sob opt-in expl├¡cito (mesma regra do `IMP-0079`); limites/cat├ílogo da Coarena podem ter mudado desde a valida├º├úo de 2026-12-03 -- revalidar endpoint/modelo na implementa├º├úo (a chave j├í est├í no `.env` local, o smoke ao vivo n├úo exige nova credencial); slugs de modelo diferem por provedor (sem prefixo `vendor/` neste caso) -- o parse deve tratar o resto do `model_ref` como slug opaco.
+- **Crit├®rios de Aceite**: sem opt-in, comportamento byte-id├¬ntico aos `IMP-0078`/`IMP-0079`; com `CORP_SWARM_PROVIDER=coarena` + chave no `.env`, pareceres v├¬m da Coarena com o mesmo veredito/fallback; aus├¬ncia de chave/erro de rede degrada rotulado com `FallbackEvent`; testes REDÔåÆGREEN com opener fake (zero rede), chave fict├¡cia montada por concatena├º├úo (nunca literal no fonte); Pre-Flight completo; smoke ao vivo usando somente a chave j├í presente no `.env` do workspace.
 
 ---
 
-### 🔹 IMP-0081: Exclusão de `.env` Locais do Secret Scan de Diretório
+### ­ƒö╣ IMP-0081: Exclus├úo de `.env` Locais do Secret Scan de Diret├│rio
 - **Categoria**: `SECURITY` | `QUALITY`
-- **Status**: `VERIFIED` (MERGED [PR #108](https://github.com/jonatanciamarro/corporate-engineer/pull/108) / `f609f2b`; branch `docs/IMP-0080-generic-provider-registry` -- junto do registro do `IMP-0080`, por necessidade imediata: com a chave OpenRouter no `.env` (configuração do `IMP-0079`), todo pre-flight/hook passou a reprovar o workspace; evidência 2026-12-13: `tests/test_secret_scanner_dotenv_exclusion.py` 4 testes RED→GREEN, script standalone PASS com a chave real presente, smoke ao vivo do swarm `LLM:APPROVED`/`AGENT_EXECUTED` via OpenRouter; Pre-Flight 2026-12-13: smoke serial **625 passed** (1 falha pré-existente do golden, provada por A/B no PR #106), Ruff `0` [356], Mypy `0` [190], secrets/wiring/structure/contracts PASS com a chave real presente)
+- **Status**: `VERIFIED` (MERGED [PR #108](https://github.com/jonatanciamarro/corporate-engineer/pull/108) / `f609f2b`; branch `docs/IMP-0080-generic-provider-registry` -- junto do registro do `IMP-0080`, por necessidade imediata: com a chave OpenRouter no `.env` (configura├º├úo do `IMP-0079`), todo pre-flight/hook passou a reprovar o workspace; evid├¬ncia 2026-12-13: `tests/test_secret_scanner_dotenv_exclusion.py` 4 testes REDÔåÆGREEN, script standalone PASS com a chave real presente, smoke ao vivo do swarm `LLM:APPROVED`/`AGENT_EXECUTED` via OpenRouter; Pre-Flight 2026-12-13: smoke serial **625 passed** (1 falha pr├®-existente do golden, provada por A/B no PR #106), Ruff `0` [356], Mypy `0` [190], secrets/wiring/structure/contracts PASS com a chave real presente)
 - **Data de Descoberta**: 2026-12-13
-- **Problema / Limitação Atual**: `CanonicalSecretScanner.scan_directory` ignorava diretórios ocultos, mas varria **arquivos** dotfile como `.env`: a chave OpenRouter (`sk-or-…`) casa o padrão `OpenAI API Key` e todo hook/audit local reprovava um workspace corretamente configurado (a `.env` é git-ignored e é o lugar sancionado das credenciais locais). O mesmo falso positivo derrubava o parecer determinístico do `security-reviewer` no swarm.
-- **Solução Proposta**: `scan_directory` pula arquivos `.env`/`.env.*` locais, **exceto** os templates commitáveis (`.env.example`, `.env.sample`, `.env.template`), que continuam escaneáveis -- um segredo real colado neles segue detectado. `scan_file` explícito não muda (quem aponta para um `.env` específico quer escaneá-lo).
-- **Benefícios Esperados**: workspace com credenciais locais (Coarena/OpenRouter/etc.) volta a passar nos gates sem enfraquecer a detecção no código versionado; o swarm volta a aprovar evidência limpa.
+- **Problema / Limita├º├úo Atual**: `CanonicalSecretScanner.scan_directory` ignorava diret├│rios ocultos, mas varria **arquivos** dotfile como `.env`: a chave OpenRouter (`sk-or-ÔÇª`) casa o padr├úo `OpenAI API Key` e todo hook/audit local reprovava um workspace corretamente configurado (a `.env` ├® git-ignored e ├® o lugar sancionado das credenciais locais). O mesmo falso positivo derrubava o parecer determin├¡stico do `security-reviewer` no swarm.
+- **Solu├º├úo Proposta**: `scan_directory` pula arquivos `.env`/`.env.*` locais, **exceto** os templates commit├íveis (`.env.example`, `.env.sample`, `.env.template`), que continuam escane├íveis -- um segredo real colado neles segue detectado. `scan_file` expl├¡cito n├úo muda (quem aponta para um `.env` espec├¡fico quer escane├í-lo).
+- **Benef├¡cios Esperados**: workspace com credenciais locais (Coarena/OpenRouter/etc.) volta a passar nos gates sem enfraquecer a detec├º├úo no c├│digo versionado; o swarm volta a aprovar evid├¬ncia limpa.
 - **Componentes Afetados**: `src/corporate_engineer/quality/secret_scanner.py`, `tests/test_secret_scanner_dotenv_exclusion.py` (novo).
 - **Complexidade**: Baixa (S).
-- **Riscos**: um `.env` versionado por engano (fora do `.gitignore`) deixaria de ser varrido pelo scan de diretório -- mitigado por: templates continuarem escaneáveis, o scan explícito de arquivo continuar funcionando e o `.gitignore` do repo já cobrir `.env`.
-- **Critérios de Aceite**: `.env`/`.env.local`/`.env.production` ignorados no scan de diretório; `.env.example` e arquivos comuns com segredo seguem detectados; scan explícito de `.env` detecta; suíte do scanner verde; pre-flight local verde com chave real presente no `.env`.
+- **Riscos**: um `.env` versionado por engano (fora do `.gitignore`) deixaria de ser varrido pelo scan de diret├│rio -- mitigado por: templates continuarem escane├íveis, o scan expl├¡cito de arquivo continuar funcionando e o `.gitignore` do repo j├í cobrir `.env`.
+- **Crit├®rios de Aceite**: `.env`/`.env.local`/`.env.production` ignorados no scan de diret├│rio; `.env.example` e arquivos comuns com segredo seguem detectados; scan expl├¡cito de `.env` detecta; su├¡te do scanner verde; pre-flight local verde com chave real presente no `.env`.
 
 ---
 
-### 🔹 IMP-0082: Paridade com o Contrato de Hooks do Claude Code (`ADR-067`)
+### ­ƒö╣ IMP-0082: Paridade com o Contrato de Hooks do Claude Code (`ADR-067`)
 - **Categoria**: `AUTOMATION` | `SECURITY`
-- **Status**: `VERIFIED` (MERGED [PR #110](https://github.com/jonatanciamarro/corporate-engineer/pull/110)..[PR #115](https://github.com/jonatanciamarro/corporate-engineer/pull/115) / `79adbe4`..`5b3ed32`; branch `feat/IMP-0082-claude-hooks-parity-onda1`; Ref: `ADR-067`, [PR-CORP-085](docs/pull_requests/PR-CORP-085.md), análise [ANALYSIS-CLAUDE-HOOKS-PARITY](docs/plans/ANALYSIS-CLAUDE-HOOKS-PARITY.md); evidência 2026-12-14: `tests/test_claude_hook_parity.py` 9 RED→GREEN, adapters 31 passed, comando do settings provado via bash real `rc=0`; Fase 0 na ordem com contratos PASS e Gate 1 aprovado; Pre-Flight 2026-12-14: smoke serial **647 passed** [1 falha pré-existente do golden, provada por A/B no PR #106], Ruff `0` [363], Mypy `0` [192], wiring/structure/contracts PASS. Onda 2 (branch `feat/IMP-0082-claude-hooks-parity-onda2`, [PR-CORP-086](docs/pull_requests/PR-CORP-086.md)): campos de entrada repassados, `PermissionRequest` e `PostToolUseFailure` mapeados, `PreToolUse` com `ask`/`additionalContext`; `tests/test_claude_hook_parity_wave2.py` 10 RED→GREEN (41 no conjunto dos adapters). Onda 3 (branch `feat/IMP-0082-claude-hooks-parity-onda3`, [PR-CORP-087](docs/pull_requests/PR-CORP-087.md)): `async` nos hooks pós-execução e `terminalSequence` no `Notification` (local, sem dispatch); `tests/test_claude_hook_parity_wave3.py` 5 RED→GREEN (46 no conjunto das três ondas + adapters); follow-ups restantes registrados no `ADR-067 §5`)
+- **Status**: `VERIFIED` (MERGED [PR #110](https://github.com/jonatanciamarro/corporate-engineer/pull/110)..[PR #115](https://github.com/jonatanciamarro/corporate-engineer/pull/115) / `79adbe4`..`5b3ed32`; branch `feat/IMP-0082-claude-hooks-parity-onda1`; Ref: `ADR-067`, [PR-CORP-085](docs/pull_requests/PR-CORP-085.md), an├ílise [ANALYSIS-CLAUDE-HOOKS-PARITY](docs/plans/ANALYSIS-CLAUDE-HOOKS-PARITY.md); evid├¬ncia 2026-12-14: `tests/test_claude_hook_parity.py` 9 REDÔåÆGREEN, adapters 31 passed, comando do settings provado via bash real `rc=0`; Fase 0 na ordem com contratos PASS e Gate 1 aprovado; Pre-Flight 2026-12-14: smoke serial **647 passed** [1 falha pr├®-existente do golden, provada por A/B no PR #106], Ruff `0` [363], Mypy `0` [192], wiring/structure/contracts PASS. Onda 2 (branch `feat/IMP-0082-claude-hooks-parity-onda2`, [PR-CORP-086](docs/pull_requests/PR-CORP-086.md)): campos de entrada repassados, `PermissionRequest` e `PostToolUseFailure` mapeados, `PreToolUse` com `ask`/`additionalContext`; `tests/test_claude_hook_parity_wave2.py` 10 REDÔåÆGREEN (41 no conjunto dos adapters). Onda 3 (branch `feat/IMP-0082-claude-hooks-parity-onda3`, [PR-CORP-087](docs/pull_requests/PR-CORP-087.md)): `async` nos hooks p├│s-execu├º├úo e `terminalSequence` no `Notification` (local, sem dispatch); `tests/test_claude_hook_parity_wave3.py` 5 REDÔåÆGREEN (46 no conjunto das tr├¬s ondas + adapters); follow-ups restantes registrados no `ADR-067 ┬º5`)
 
 ---
 
-### 🔹 IMP-0083: Golden de Caracterização do Pipeline Hermético ao Ambiente
+### ­ƒö╣ IMP-0083: Golden de Caracteriza├º├úo do Pipeline Herm├®tico ao Ambiente
 - **Categoria**: `QUALITY` | `RELIABILITY`
-- **Status**: `VERIFIED` (MERGED [PR #116](https://github.com/jonatanciamarro/corporate-engineer/pull/116) / `fdba300`; branch `fix/IMP-0083-hermetic-pipeline-golden`; Ref: [PR-CORP-091](docs/pull_requests/PR-CORP-091.md); contexto `ADR-062 §9` / [PR-CORP-080 §5.5](docs/pull_requests/PR-CORP-080.md); evidência 2026-12-14: A/B `4 passed` com e sem `models/model_int8.onnx`)
+- **Status**: `VERIFIED` (MERGED [PR #116](https://github.com/jonatanciamarro/corporate-engineer/pull/116) / `fdba300`; branch `fix/IMP-0083-hermetic-pipeline-golden`; Ref: [PR-CORP-091](docs/pull_requests/PR-CORP-091.md); contexto `ADR-062 ┬º9` / [PR-CORP-080 ┬º5.5](docs/pull_requests/PR-CORP-080.md); evid├¬ncia 2026-12-14: A/B `4 passed` com e sem `models/model_int8.onnx`)
 - **Data de Descoberta**: 2026-12-14
-- **Problema / Limitação Atual**: `test_golden_dry_run_pipeline_snapshot` alternava entre `test_sysinit_happy_path` (ONNX presente) e `test_skills_happy_path` (heurística) conforme o artefato gitignored existisse no workspace -- falhava localmente e passava no CI. Ocasionalmente já registrado no PR-CORP-080 §5.5 como "provável resíduo de máquina", mas a causa real é a detecção semântica de domínio do `ProactiveAnticipator` (ONNX vs heurística).
-- **Solução Proposta**: `_force_heuristic_router(monkeypatch)` no teste fixa `anticipator.SystemOneRouter` no `HeuristicDecisionEngine` determinístico; golden commitado inalterado (heurística é o valor persistido).
-- **Benefícios Esperados**: primeira execução de smoke 100% verde no workspace; o golden deixa de depender de artefato local e vale igual em CI/local.
+- **Problema / Limita├º├úo Atual**: `test_golden_dry_run_pipeline_snapshot` alternava entre `test_sysinit_happy_path` (ONNX presente) e `test_skills_happy_path` (heur├¡stica) conforme o artefato gitignored existisse no workspace -- falhava localmente e passava no CI. Ocasionalmente j├í registrado no PR-CORP-080 ┬º5.5 como "prov├ível res├¡duo de m├íquina", mas a causa real ├® a detec├º├úo sem├óntica de dom├¡nio do `ProactiveAnticipator` (ONNX vs heur├¡stica).
+- **Solu├º├úo Proposta**: `_force_heuristic_router(monkeypatch)` no teste fixa `anticipator.SystemOneRouter` no `HeuristicDecisionEngine` determin├¡stico; golden commitado inalterado (heur├¡stica ├® o valor persistido).
+- **Benef├¡cios Esperados**: primeira execu├º├úo de smoke 100% verde no workspace; o golden deixa de depender de artefato local e vale igual em CI/local.
 - **Componentes Afetados**: `tests/test_graph_decomposition.py` (apenas o teste).
 - **Complexidade**: Baixa (S).
-- **Riscos**: mínimo (monkeypatch restrito ao teste; nenhum código de produção alterado).
-- **Critérios de Aceite**: passa com e sem o artefato; nenhum outro teste afetado; pre-flight verde.
+- **Riscos**: m├¡nimo (monkeypatch restrito ao teste; nenhum c├│digo de produ├º├úo alterado).
+- **Crit├®rios de Aceite**: passa com e sem o artefato; nenhum outro teste afetado; pre-flight verde.
 
 ---
 
-### 🔹 IMP-0084: Contrato `state-branch` Aceita Drift Pós-Merge
+### ­ƒö╣ IMP-0084: Contrato `state-branch` Aceita Drift P├│s-Merge
 - **Categoria**: `GOVERNANCE` | `RELIABILITY`
-- **Status**: `VERIFIED` (MERGED [PR #117](https://github.com/jonatanciamarro/corporate-engineer/pull/117) / `b467ddf`; branch `fix/IMP-0084-state-branch-merged-drift`; Ref: [PR-CORP-092](docs/pull_requests/PR-CORP-092.md); evidência 2026-12-14: 2 testes RED→GREEN em `tests/test_contract_enforcer_auto_pipeline.py`, arquivo 18/18)
+- **Status**: `VERIFIED` (MERGED [PR #117](https://github.com/jonatanciamarro/corporate-engineer/pull/117) / `b467ddf`; branch `fix/IMP-0084-state-branch-merged-drift`; Ref: [PR-CORP-092](docs/pull_requests/PR-CORP-092.md); evid├¬ncia 2026-12-14: 2 testes REDÔåÆGREEN em `tests/test_contract_enforcer_auto_pipeline.py`, arquivo 18/18)
 - **Data de Descoberta**: 2026-12-14
-- **Problema / Limitação Atual**: após cada merge, a `main` carrega um `state.md` que lista a branch recém-mergeada; o contrato `state-branch` comparava estritamente com o HEAD e passava a acusar drift em todo hook/audit subsequente, mesmo sem divergência real de trabalho.
-- **Solução Proposta**: checagem inline em `_check_state_sync` -- só reprova quando a branch registrada difere do HEAD **e não é ancestral** dele (`git merge-base --is-ancestor`); branch desconhecida ou não mergeada continua `BLOCK`.
-- **Benefícios Esperados**: fim do falso bloqueio pós-merge sem afrouxar a disciplina para divergência real.
+- **Problema / Limita├º├úo Atual**: ap├│s cada merge, a `main` carrega um `state.md` que lista a branch rec├®m-mergeada; o contrato `state-branch` comparava estritamente com o HEAD e passava a acusar drift em todo hook/audit subsequente, mesmo sem diverg├¬ncia real de trabalho.
+- **Solu├º├úo Proposta**: checagem inline em `_check_state_sync` -- s├│ reprova quando a branch registrada difere do HEAD **e n├úo ├® ancestral** dele (`git merge-base --is-ancestor`); branch desconhecida ou n├úo mergeada continua `BLOCK`.
+- **Benef├¡cios Esperados**: fim do falso bloqueio p├│s-merge sem afrouxar a disciplina para diverg├¬ncia real.
 - **Componentes Afetados**: `src/corporate_engineer/quality/contract_enforcer.py`, `tests/test_contract_enforcer_auto_pipeline.py`.
 - **Complexidade**: Baixa (S).
-- **Riscos**: mínimo (repo sem git ou branch inexistente caem no comportamento anterior de bloquear).
-- **Critérios de Aceite**: drift mergeado não bloqueia; drift não mergeado bloqueia; suíte de contratos verde; pre-flight completo.
+- **Riscos**: m├¡nimo (repo sem git ou branch inexistente caem no comportamento anterior de bloquear).
+- **Crit├®rios de Aceite**: drift mergeado n├úo bloqueia; drift n├úo mergeado bloqueia; su├¡te de contratos verde; pre-flight completo.
 
 ---
 
-### 🔹 IMP-0085: Teste CHAOS do Launcher Hermético ao `PATH`
+### ­ƒö╣ IMP-0085: Teste CHAOS do Launcher Herm├®tico ao `PATH`
 - **Categoria**: `QUALITY` | `RELIABILITY`
-- **Status**: `VERIFIED` (MERGED [PR #122](https://github.com/jonatanciamarro/corporate-engineer/pull/122) / `c04f6df`; branch `fix/IMP-0085-path-hermetic-launcher-chaos`; Ref: [PR-CORP-093](docs/pull_requests/PR-CORP-093.md); evidência 2026-12-22: RED já observado no pre-push de 2026-12-21 (`spawnSync python ENOENT`); GREEN A/B no mesmo teste -- `1 passed` com e sem `.venv\Scripts` no PATH ambiente, arquivo 8/8, smoke **675 passed**, Ruff 0, Mypy 0)
+- **Status**: `VERIFIED` (MERGED [PR #122](https://github.com/jonatanciamarro/corporate-engineer/pull/122) / `c04f6df`; branch `fix/IMP-0085-path-hermetic-launcher-chaos`; Ref: [PR-CORP-093](docs/pull_requests/PR-CORP-093.md); evid├¬ncia 2026-12-22: RED j├í observado no pre-push de 2026-12-21 (`spawnSync python ENOENT`); GREEN A/B no mesmo teste -- `1 passed` com e sem `.venv\Scripts` no PATH ambiente, arquivo 8/8, smoke **675 passed**, Ruff 0, Mypy 0)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: `tests/test_fallback_telemetry_and_onnx_default.py::test_mcp_wrapper_launch_mcp_mjs_and_hooks_json_prioritize_venv` copia o `launch_mcp.mjs` para um diretório temporário sem `.venv`, cai no fallback `python` do `PATH` e falha com `spawnSync python ENOENT` onde `python` não está no `PATH` (caso deste sandbox Windows). O pre-push strict audit reprova por fator de ambiente, não por regressão de código -- evidência 2026-12-21/22: o push só passou com `.venv\Scripts` injetado no `PATH`; o teste isolado passa (`1 passed`) com o `PATH` corrigido.
-- **Solução Proposta**: tornar o subprocesso hermético -- injetar um `PATH` controlado (venv do projeto ou stub de `python` no diretório temporário) via `env=` no `subprocess.run`, como o `IMP-0083` fez com o golden do pipeline; opcionalmente skip estruturado quando o interpretador de fallback não existir.
-- **Benefícios Esperados**: pre-push determinístico em qualquer máquina, fim da flake dependente de `PATH`, sem afrouxar a cobertura do launcher.
+- **Problema / Limita├º├úo Atual**: `tests/test_fallback_telemetry_and_onnx_default.py::test_mcp_wrapper_launch_mcp_mjs_and_hooks_json_prioritize_venv` copia o `launch_mcp.mjs` para um diret├│rio tempor├írio sem `.venv`, cai no fallback `python` do `PATH` e falha com `spawnSync python ENOENT` onde `python` n├úo est├í no `PATH` (caso deste sandbox Windows). O pre-push strict audit reprova por fator de ambiente, n├úo por regress├úo de c├│digo -- evid├¬ncia 2026-12-21/22: o push s├│ passou com `.venv\Scripts` injetado no `PATH`; o teste isolado passa (`1 passed`) com o `PATH` corrigido.
+- **Solu├º├úo Proposta**: tornar o subprocesso herm├®tico -- injetar um `PATH` controlado (venv do projeto ou stub de `python` no diret├│rio tempor├írio) via `env=` no `subprocess.run`, como o `IMP-0083` fez com o golden do pipeline; opcionalmente skip estruturado quando o interpretador de fallback n├úo existir.
+- **Benef├¡cios Esperados**: pre-push determin├¡stico em qualquer m├íquina, fim da flake dependente de `PATH`, sem afrouxar a cobertura do launcher.
 - **Componentes Afetados**: `tests/test_fallback_telemetry_and_onnx_default.py`.
 - **Complexidade**: Baixa (S).
-- **Riscos**: mínimo (o CHAOS continua exercitando o fallback; apenas o ambiente do subprocesso fica controlado).
-- **Critérios de Aceite**: teste passa com e sem `python` no `PATH` (A/B como no `IMP-0083`); pre-push strict audit verde sem workaround de `PATH`; suíte smoke verde.
+- **Riscos**: m├¡nimo (o CHAOS continua exercitando o fallback; apenas o ambiente do subprocesso fica controlado).
+- **Crit├®rios de Aceite**: teste passa com e sem `python` no `PATH` (A/B como no `IMP-0083`); pre-push strict audit verde sem workaround de `PATH`; su├¡te smoke verde.
 
 ---
 
-### 🔹 IMP-0086: Audit com Motivo da Falha de Testes
+### ­ƒö╣ IMP-0086: Audit com Motivo da Falha de Testes
 - **Categoria**: `QUALITY` | `DEVELOPER_EXPERIENCE`
-- **Status**: `VERIFIED` (MERGED [PR #126](https://github.com/jonatanciamarro/corporate-engineer/pull/126); branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: `_test_failure_excerpt` imprime os nodeids `FAILED`/`ERROR` (ou último trecho) no modo texto; teste em `tests/test_sprint2_harness_reliability.py`)
+- **Status**: `VERIFIED` (MERGED [PR #126](https://github.com/jonatanciamarro/corporate-engineer/pull/126); branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evid├¬ncia 2026-12-22: `_test_failure_excerpt` imprime os nodeids `FAILED`/`ERROR` (ou ├║ltimo trecho) no modo texto; teste em `tests/test_sprint2_harness_reliability.py`)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: `audit --strict` imprime só `❌ Strict Test Verification FAIL.` (`cli/commands/quality.py:331`), descartando o `stdout`/`stderr` que `QualityGateRunner.run_tests` já retorna (`quality/gate.py:148-154`). Em 2026-12-21, diagnosticar o pre-push reprovado exigiu reexecutar a suíte manualmente.
-- **Solução Proposta**: no modo texto, imprimir o resumo do pytest (`short test summary info`, truncado) ou gravar o output completo em log e apontar o caminho; `--format json` mantém o payload integral.
-- **Benefícios Esperados**: diagnóstico direto da falha, menos reexecuções de 100–600 s.
+- **Problema / Limita├º├úo Atual**: `audit --strict` imprime s├│ `ÔØî Strict Test Verification FAIL.` (`cli/commands/quality.py:331`), descartando o `stdout`/`stderr` que `QualityGateRunner.run_tests` j├í retorna (`quality/gate.py:148-154`). Em 2026-12-21, diagnosticar o pre-push reprovado exigiu reexecutar a su├¡te manualmente.
+- **Solu├º├úo Proposta**: no modo texto, imprimir o resumo do pytest (`short test summary info`, truncado) ou gravar o output completo em log e apontar o caminho; `--format json` mant├®m o payload integral.
+- **Benef├¡cios Esperados**: diagn├│stico direto da falha, menos reexecu├º├Áes de 100ÔÇô600 s.
 - **Componentes Afetados**: `src/corporate_engineer/cli/commands/quality.py`, `tests/`.
-- **Complexidade**: Baixa-Média (S-M).
-- **Riscos**: output gigante no terminal → truncar.
-- **Critérios de Aceite**: falha de teste no audit imprime os nodeids que falharam (ou caminho do log); teste unitário cobre; smoke verde.
+- **Complexidade**: Baixa-M├®dia (S-M).
+- **Riscos**: output gigante no terminal ÔåÆ truncar.
+- **Crit├®rios de Aceite**: falha de teste no audit imprime os nodeids que falharam (ou caminho do log); teste unit├írio cobre; smoke verde.
 
 ---
 
-### 🔹 IMP-0087: Workers do Pre-Push Configuráveis por Ambiente
+### ­ƒö╣ IMP-0087: Workers do Pre-Push Configur├íveis por Ambiente
 - **Categoria**: `AUTOMATION` | `RELIABILITY`
-- **Status**: `VERIFIED` (MERGED [PR #126](https://github.com/jonatanciamarro/corporate-engineer/pull/126); branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: template do pre-push usa `--workers "${CORP_PREPUSH_WORKERS:-auto}"`; teste em `tests/test_sprint2_harness_reliability.py`)
+- **Status**: `VERIFIED` (MERGED [PR #126](https://github.com/jonatanciamarro/corporate-engineer/pull/126); branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evid├¬ncia 2026-12-22: template do pre-push usa `--workers "${CORP_PREPUSH_WORKERS:-auto}"`; teste em `tests/test_sprint2_harness_reliability.py`)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: `quality/git_hooks_installer.py:100` fixa `--workers auto` no hook gerado. No sandbox de 8 GB / 12 CPUs, `-n auto` derrubou o servidor por pressão de memória em 2026-12-21/22; o workaround (`--workers 2`) é sobrescrito sempre que o instalador regenera o hook.
-- **Solução Proposta**: gerar `--workers "${CORP_PREPUSH_WORKERS:-auto}"` (ou ler config do workspace) e documentar em `AGENTS.md`.
-- **Benefícios Esperados**: funciona em máquinas com pouca RAM sem editar hook.
+- **Problema / Limita├º├úo Atual**: `quality/git_hooks_installer.py:100` fixa `--workers auto` no hook gerado. No sandbox de 8 GB / 12 CPUs, `-n auto` derrubou o servidor por press├úo de mem├│ria em 2026-12-21/22; o workaround (`--workers 2`) ├® sobrescrito sempre que o instalador regenera o hook.
+- **Solu├º├úo Proposta**: gerar `--workers "${CORP_PREPUSH_WORKERS:-auto}"` (ou ler config do workspace) e documentar em `AGENTS.md`.
+- **Benef├¡cios Esperados**: funciona em m├íquinas com pouca RAM sem editar hook.
 - **Componentes Afetados**: `quality/git_hooks_installer.py`, `tests/`, docs.
 - **Complexidade**: Baixa (S).
-- **Riscos**: valor inválido → validar/ignorar no audit.
-- **Critérios de Aceite**: hook gerado respeita a variável; default `auto` preservado; teste cobre.
+- **Riscos**: valor inv├ílido ÔåÆ validar/ignorar no audit.
+- **Crit├®rios de Aceite**: hook gerado respeita a vari├ível; default `auto` preservado; teste cobre.
 
 ---
 
-### 🔹 IMP-0088: Auditoria de Drift de Registro do Backlog
+### ­ƒö╣ IMP-0088: Auditoria de Drift de Registro do Backlog
 - **Categoria**: `GOVERNANCE`
-- **Status**: `VERIFIED` (MERGED [PR #128](https://github.com/jonatanciamarro/corporate-engineer/pull/128); branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: contrato `registry-truth` sinaliza `backlog-drift` (WARN) para item `IMPLEMENTED` com branch já mergeada, usando `git merge-base --is-ancestor`; WARN visível no modo texto; 3 testes em `tests/test_sprint4_governance_eval.py`; os 12 itens dos Sprints 1–3 promovidos a `VERIFIED`)
+- **Status**: `VERIFIED` (MERGED [PR #128](https://github.com/jonatanciamarro/corporate-engineer/pull/128); branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evid├¬ncia 2026-12-22: contrato `registry-truth` sinaliza `backlog-drift` (WARN) para item `IMPLEMENTED` com branch j├í mergeada, usando `git merge-base --is-ancestor`; WARN vis├¡vel no modo texto; 3 testes em `tests/test_sprint4_governance_eval.py`; os 12 itens dos Sprints 1ÔÇô3 promovidos a `VERIFIED`)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: em 2026-12-22, 7 itens estavam `IMPLEMENTED` no backlog mesmo com branches mergeadas; descoberto manualmente. O `contract_enforcer.py` já lê o backlog (linha 319) mas não valida status contra merges.
-- **Solução Proposta**: contrato em `audit --contracts` que sinaliza item `IMPLEMENTED` cuja branch registrada já é ancestral de `main` (sugerindo promoção a `VERIFIED`), com a mesma checagem inline `git merge-base --is-ancestor` do `IMP-0084`.
-- **Benefícios Esperados**: registro sempre fiel ao git.
+- **Problema / Limita├º├úo Atual**: em 2026-12-22, 7 itens estavam `IMPLEMENTED` no backlog mesmo com branches mergeadas; descoberto manualmente. O `contract_enforcer.py` j├í l├¬ o backlog (linha 319) mas n├úo valida status contra merges.
+- **Solu├º├úo Proposta**: contrato em `audit --contracts` que sinaliza item `IMPLEMENTED` cuja branch registrada j├í ├® ancestral de `main` (sugerindo promo├º├úo a `VERIFIED`), com a mesma checagem inline `git merge-base --is-ancestor` do `IMP-0084`.
+- **Benef├¡cios Esperados**: registro sempre fiel ao git.
 - **Componentes Afetados**: `quality/contract_enforcer.py`, `tests/test_contract_enforcer_auto_pipeline.py`.
-- **Complexidade**: Baixa-Média (S-M).
-- **Riscos**: parsing do markdown frágil → tolerar formatos ausentes.
-- **Critérios de Aceite**: mergeado sinaliza; não mergeado não; zero falso positivo no repo real; testes RED→GREEN.
+- **Complexidade**: Baixa-M├®dia (S-M).
+- **Riscos**: parsing do markdown fr├ígil ÔåÆ tolerar formatos ausentes.
+- **Crit├®rios de Aceite**: mergeado sinaliza; n├úo mergeado n├úo; zero falso positivo no repo real; testes REDÔåÆGREEN.
 
 ---
 
-### 🔹 IMP-0089: Ignorar Logs de Sessão no Git
+### ­ƒö╣ IMP-0089: Ignorar Logs de Sess├úo no Git
 - **Categoria**: `MAINTAINABILITY`
-- **Status**: `VERIFIED` (MERGED [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125); branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: regra `/*.log` no `.gitignore`, os logs de sessão saem do `git status`)
+- **Status**: `VERIFIED` (MERGED [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125); branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evid├¬ncia 2026-12-22: regra `/*.log` no `.gitignore`, os logs de sess├úo saem do `git status`)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: 11 `*.log` de sessões acumulados na raiz sem regra no `.gitignore`, poluindo o `git status`.
-- **Solução Proposta**: regra `/*.log` (raiz) no `.gitignore`.
-- **Benefícios Esperados**: workspace limpo.
+- **Problema / Limita├º├úo Atual**: 11 `*.log` de sess├Áes acumulados na raiz sem regra no `.gitignore`, poluindo o `git status`.
+- **Solu├º├úo Proposta**: regra `/*.log` (raiz) no `.gitignore`.
+- **Benef├¡cios Esperados**: workspace limpo.
 - **Componentes Afetados**: `.gitignore`.
 - **Complexidade**: Baixa (S).
 - **Riscos**: nenhum (logs nunca versionados).
-- **Critérios de Aceite**: logs somem do `git status`; nenhum arquivo versionado afetado.
+- **Crit├®rios de Aceite**: logs somem do `git status`; nenhum arquivo versionado afetado.
 
 ---
 
-### 🔹 IMP-0090: Hermeticidade Sistemática dos Testes de Subprocesso
+### ­ƒö╣ IMP-0090: Hermeticidade Sistem├ítica dos Testes de Subprocesso
 - **Categoria**: `QUALITY`
-- **Status**: `VERIFIED` (MERGED [PR #129](https://github.com/jonatanciamarro/corporate-engineer/pull/129); branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evidência 2026-12-22: `tests/test_subprocess_hermeticity.py` trava mecanicamente subprocessos de binário nu sem `env=` com allowlist justificada (git); auditoria encontrou 10 chamadas, todas git)
+- **Status**: `VERIFIED` (MERGED [PR #129](https://github.com/jonatanciamarro/corporate-engineer/pull/129); branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evid├¬ncia 2026-12-22: `tests/test_subprocess_hermeticity.py` trava mecanicamente subprocessos de bin├írio nu sem `env=` com allowlist justificada (git); auditoria encontrou 10 chamadas, todas git)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: testes que disparam subprocessos herdando o ambiente podem flakear por `PATH`/recursos da máquina (caso real do `IMP-0085`; no mesmo arquivo, os `subprocess.run` das linhas 260/372/400 ainda herdam o ambiente).
-- **Solução Proposta**: varredura dos `subprocess.run`/`Popen` em `tests/` sem `env=`; injetar ambiente controlado onde o binário externo é o objeto; `skipif` explícito quando a ferramenta externa não existir.
-- **Benefícios Esperados**: pre-push determinístico entre máquinas.
+- **Problema / Limita├º├úo Atual**: testes que disparam subprocessos herdando o ambiente podem flakear por `PATH`/recursos da m├íquina (caso real do `IMP-0085`; no mesmo arquivo, os `subprocess.run` das linhas 260/372/400 ainda herdam o ambiente).
+- **Solu├º├úo Proposta**: varredura dos `subprocess.run`/`Popen` em `tests/` sem `env=`; injetar ambiente controlado onde o bin├írio externo ├® o objeto; `skipif` expl├¡cito quando a ferramenta externa n├úo existir.
+- **Benef├¡cios Esperados**: pre-push determin├¡stico entre m├íquinas.
 - **Componentes Afetados**: `tests/`.
-- **Complexidade**: Média (M).
-- **Riscos**: excesso de isolamento esconder bugs reais → manter o binário real.
-- **Critérios de Aceite**: lista auditada documentada; testes passam com `PATH` mínimo; smoke verde.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: excesso de isolamento esconder bugs reais ÔåÆ manter o bin├írio real.
+- **Crit├®rios de Aceite**: lista auditada documentada; testes passam com `PATH` m├¡nimo; smoke verde.
 
 ---
 
-### 🔹 IMP-0091: CI Não Roda o Tier Slow Duas Vezes
+### ­ƒö╣ IMP-0091: CI N├úo Roda o Tier Slow Duas Vezes
 - **Categoria**: `EFFICIENCY` | `QUALITY`
-- **Status**: `VERIFIED` (MERGED [PR #127](https://github.com/jonatanciamarro/corporate-engineer/pull/127); branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: job rápido com `-m "not slow"`, slow-tier mantém `-m slow`; teste em `tests/test_sprint3_ci_coverage.py`)
+- **Status**: `VERIFIED` (MERGED [PR #127](https://github.com/jonatanciamarro/corporate-engineer/pull/127); branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evid├¬ncia 2026-12-22: job r├ípido com `-m "not slow"`, slow-tier mant├®m `-m slow`; teste em `tests/test_sprint3_ci_coverage.py`)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: o job rápido roda `pytest tests/ -n auto` sem `-m "not slow"` (`.github/workflows/ci.yml:44`) e o job `slow-tier` roda `-m slow` de novo (`ci.yml:68`) — ~223 testes duplicados por PR.
-- **Solução Proposta**: adicionar `-m "not slow"` ao job rápido.
-- **Benefícios Esperados**: CI mais rápido/barato, sem perda de cobertura.
+- **Problema / Limita├º├úo Atual**: o job r├ípido roda `pytest tests/ -n auto` sem `-m "not slow"` (`.github/workflows/ci.yml:44`) e o job `slow-tier` roda `-m slow` de novo (`ci.yml:68`) ÔÇö ~223 testes duplicados por PR.
+- **Solu├º├úo Proposta**: adicionar `-m "not slow"` ao job r├ípido.
+- **Benef├¡cios Esperados**: CI mais r├ípido/barato, sem perda de cobertura.
 - **Componentes Afetados**: `.github/workflows/ci.yml`.
 - **Complexidade**: Baixa (S).
 - **Riscos**: nenhum (o slow continua coberto no job espelho).
-- **Critérios de Aceite**: os dois jobs somam a suíte completa sem sobreposição.
+- **Crit├®rios de Aceite**: os dois jobs somam a su├¡te completa sem sobreposi├º├úo.
 
 ---
 
-### 🔹 IMP-0092: Gate de Cobertura Mínima
+### ­ƒö╣ IMP-0092: Gate de Cobertura M├¡nima
 - **Categoria**: `QUALITY`
-- **Status**: `VERIFIED` (MERGED [PR #127](https://github.com/jonatanciamarro/corporate-engineer/pull/127); branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: baseline medido **87%** na suíte completa (904 passed) → `[tool.coverage.report] fail_under = 85`; gate no CI combina os tiers)
+- **Status**: `VERIFIED` (MERGED [PR #127](https://github.com/jonatanciamarro/corporate-engineer/pull/127); branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evid├¬ncia 2026-12-22: baseline medido **87%** na su├¡te completa (904 passed) ÔåÆ `[tool.coverage.report] fail_under = 85`; gate no CI combina os tiers)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: `pytest-cov` instalado, mas sem `--cov-fail-under` nem config de coverage; o baseline medido foi 87% (2026-12-08) e pode cair sem aviso.
-- **Solução Proposta**: configurar `[tool.coverage]` + `--cov-fail-under` (ex.: 85) no CI e, opcionalmente, no `audit --strict`.
-- **Benefícios Esperados**: regressão de cobertura vira falha explícita.
+- **Problema / Limita├º├úo Atual**: `pytest-cov` instalado, mas sem `--cov-fail-under` nem config de coverage; o baseline medido foi 87% (2026-12-08) e pode cair sem aviso.
+- **Solu├º├úo Proposta**: configurar `[tool.coverage]` + `--cov-fail-under` (ex.: 85) no CI e, opcionalmente, no `audit --strict`.
+- **Benef├¡cios Esperados**: regress├úo de cobertura vira falha expl├¡cita.
 - **Componentes Afetados**: `pyproject.toml`, `.github/workflows/ci.yml`.
 - **Complexidade**: Baixa (S).
-- **Riscos**: piso alto demais travar PRs → começar no baseline com folga.
-- **Critérios de Aceite**: CI falha abaixo do piso; piso documentado.
+- **Riscos**: piso alto demais travar PRs ÔåÆ come├ºar no baseline com folga.
+- **Crit├®rios de Aceite**: CI falha abaixo do piso; piso documentado.
 
 ---
 
-### 🔹 IMP-0093: `state.md` com Dashboard Compacto e Métricas Mais-Recentes-Primeiro
+### ­ƒö╣ IMP-0093: `state.md` com Dashboard Compacto e M├®tricas Mais-Recentes-Primeiro
 - **Categoria**: `MAINTAINABILITY`
-- **Status**: `VERIFIED` (MERGED [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125); branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: linha de Testes compactada com o resultado mais recente primeiro e histórico movido para a Seção 5 sem perda de conteúdo)
+- **Status**: `VERIFIED` (MERGED [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125); branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evid├¬ncia 2026-12-22: linha de Testes compactada com o resultado mais recente primeiro e hist├│rico movido para a Se├º├úo 5 sem perda de conte├║do)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: a célula de Testes da Seção 1 tem 1000+ palavras e começa com `538/538 ... (2026-12-10)`; o `session_start.py:109` exibe esse prefixo como snapshot (real em 2026-12-22: smoke 675 passed).
-- **Solução Proposta**: encurtar a linha para o último resultado + link para a Seção 5; mover o histórico para a Seção 5/arquivo.
-- **Benefícios Esperados**: snapshot de sessão correto; leitura humana do estado.
+- **Problema / Limita├º├úo Atual**: a c├®lula de Testes da Se├º├úo 1 tem 1000+ palavras e come├ºa com `538/538 ... (2026-12-10)`; o `session_start.py:109` exibe esse prefixo como snapshot (real em 2026-12-22: smoke 675 passed).
+- **Solu├º├úo Proposta**: encurtar a linha para o ├║ltimo resultado + link para a Se├º├úo 5; mover o hist├│rico para a Se├º├úo 5/arquivo.
+- **Benef├¡cios Esperados**: snapshot de sess├úo correto; leitura humana do estado.
 - **Componentes Afetados**: `state.md`.
-- **Complexidade**: Baixa-Média (S-M).
-- **Riscos**: perder histórico → mover, não apagar.
-- **Critérios de Aceite**: snapshot mostra o resultado mais recente; histórico preservado na Seção 5.
+- **Complexidade**: Baixa-M├®dia (S-M).
+- **Riscos**: perder hist├│rico ÔåÆ mover, n├úo apagar.
+- **Crit├®rios de Aceite**: snapshot mostra o resultado mais recente; hist├│rico preservado na Se├º├úo 5.
 
 ---
 
-### 🔹 IMP-0094: Reconciliação da Tabela Resumo do Backlog
+### ­ƒö╣ IMP-0094: Reconcilia├º├úo da Tabela Resumo do Backlog
 - **Categoria**: `GOVERNANCE`
-- **Status**: `VERIFIED` (MERGED [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125); branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: tabela resumo aposentada com nota de fonte única nas seções detalhadas, eliminando o drift tabela × seções)
+- **Status**: `VERIFIED` (MERGED [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125); branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evid├¬ncia 2026-12-22: tabela resumo aposentada com nota de fonte ├║nica nas se├º├Áes detalhadas, eliminando o drift tabela ├ù se├º├Áes)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: a tabela resumo para no `IMP-0054` (linha 81) enquanto as seções detalhadas vão até o `IMP-0085` (~linha 1290).
-- **Solução Proposta**: completar as linhas faltantes ou aposentar a tabela em favor das seções (decidir no item).
-- **Benefícios Esperados**: registro sem item faltante nem duplicação de fonte de verdade.
+- **Problema / Limita├º├úo Atual**: a tabela resumo para no `IMP-0054` (linha 81) enquanto as se├º├Áes detalhadas v├úo at├® o `IMP-0085` (~linha 1290).
+- **Solu├º├úo Proposta**: completar as linhas faltantes ou aposentar a tabela em favor das se├º├Áes (decidir no item).
+- **Benef├¡cios Esperados**: registro sem item faltante nem duplica├º├úo de fonte de verdade.
 - **Componentes Afetados**: `.agents/orchestration/improvement-backlog.md`.
 - **Complexidade**: Baixa (S).
-- **Riscos**: duplicação de fonte de verdade → preferir aposentar a tabela.
-- **Critérios de Aceite**: registro sem item faltante.
+- **Riscos**: duplica├º├úo de fonte de verdade ÔåÆ preferir aposentar a tabela.
+- **Crit├®rios de Aceite**: registro sem item faltante.
 
 ---
 
-### 🔹 IMP-0095: Calibração do NLI (Platt/Isotônica) e Decisão de Threshold
+### ­ƒö╣ IMP-0095: Calibra├º├úo do NLI (Platt/Isot├┤nica) e Decis├úo de Threshold
 - **Categoria**: `QUALITY` | `AI`
-- **Status**: `VERIFIED` (MERGED [PR #128](https://github.com/jonatanciamarro/corporate-engineer/pull/128); branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: `system_one/calibration.py` com Platt + isotônica (PAVA) + ECE/Brier e DTO `CalibrationReport`; CLI `dataset calibration --input`; 2 testes. Decisão de threshold sobre a semântica viva continua pendente de aprovação do resultado)
+- **Status**: `VERIFIED` (MERGED [PR #128](https://github.com/jonatanciamarro/corporate-engineer/pull/128); branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evid├¬ncia 2026-12-22: `system_one/calibration.py` com Platt + isot├┤nica (PAVA) + ECE/Brier e DTO `CalibrationReport`; CLI `dataset calibration --input`; 2 testes. Decis├úo de threshold sobre a sem├óntica viva continua pendente de aprova├º├úo do resultado)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: accuracy alta com ECE 0.596 no holdout (`IMP-0056`/`ADR-062`); a calibração foi adiada por exigir aprovação.
-- **Solução Proposta**: ajustar o calibrador no split de validação, avaliar no holdout selado e decidir o threshold com o scorecard; mudança da semântica viva só após aprovação do resultado.
-- **Benefícios Esperados**: probabilidades confiáveis para decisões e gates.
+- **Problema / Limita├º├úo Atual**: accuracy alta com ECE 0.596 no holdout (`IMP-0056`/`ADR-062`); a calibra├º├úo foi adiada por exigir aprova├º├úo.
+- **Solu├º├úo Proposta**: ajustar o calibrador no split de valida├º├úo, avaliar no holdout selado e decidir o threshold com o scorecard; mudan├ºa da sem├óntica viva s├│ ap├│s aprova├º├úo do resultado.
+- **Benef├¡cios Esperados**: probabilidades confi├íveis para decis├Áes e gates.
 - **Componentes Afetados**: `system_one/`, `eval/`, `models/`.
-- **Complexidade**: Média (M).
-- **Riscos**: overfit no holdout → calibrar só na validação.
-- **Critérios de Aceite**: ECE reduzido sem perder accuracy; decisão registrada em ADR.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: overfit no holdout ÔåÆ calibrar s├│ na valida├º├úo.
+- **Crit├®rios de Aceite**: ECE reduzido sem perder accuracy; decis├úo registrada em ADR.
 
 ---
 
-### 🔹 IMP-0096: Check Automático de Drift do Eval vs `ADR-062 §8`
+### ­ƒö╣ IMP-0096: Check Autom├ítico de Drift do Eval vs `ADR-062 ┬º8`
 - **Categoria**: `GOVERNANCE`
-- **Status**: `VERIFIED` (MERGED [PR #128](https://github.com/jonatanciamarro/corporate-engineer/pull/128); branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: `parse_adr_baseline_accuracy` + `latest_eval_report` + `check_eval_drift` em `eval/holdout.py`, CLI `eval-drift` (tolerância 2 pp) e refiner mapeado; 2 testes)
+- **Status**: `VERIFIED` (MERGED [PR #128](https://github.com/jonatanciamarro/corporate-engineer/pull/128); branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evid├¬ncia 2026-12-22: `parse_adr_baseline_accuracy` + `latest_eval_report` + `check_eval_drift` em `eval/holdout.py`, CLI `eval-drift` (toler├óncia 2 pp) e refiner mapeado; 2 testes)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: o drift dos números do holdout foi registrado à mão em `ADR-062 §9`.
-- **Solução Proposta**: comparar a tabela do ADR com o último relatório persistido em `data/evals/` e alertar quando divergir.
-- **Benefícios Esperados**: números documentados sempre conferem com a execução real.
+- **Problema / Limita├º├úo Atual**: o drift dos n├║meros do holdout foi registrado ├á m├úo em `ADR-062 ┬º9`.
+- **Solu├º├úo Proposta**: comparar a tabela do ADR com o ├║ltimo relat├│rio persistido em `data/evals/` e alertar quando divergir.
+- **Benef├¡cios Esperados**: n├║meros documentados sempre conferem com a execu├º├úo real.
 - **Componentes Afetados**: `eval/`, `cli/commands/evaluation.py`, testes.
 - **Complexidade**: Baixa (S).
-- **Riscos**: relatórios ausentes → skip estruturado.
-- **Critérios de Aceite**: divergência detectada com mensagem; sem relatório não falha.
+- **Riscos**: relat├│rios ausentes ÔåÆ skip estruturado.
+- **Crit├®rios de Aceite**: diverg├¬ncia detectada com mensagem; sem relat├│rio n├úo falha.
 
 ---
 
-### 🔹 IMP-0097: Backoff/Cache Consciente de Quota no Swarm LLM (429)
+### ­ƒö╣ IMP-0097: Backoff/Cache Consciente de Quota no Swarm LLM (429)
 - **Categoria**: `RELIABILITY`
-- **Status**: `VERIFIED` (MERGED [PR #129](https://github.com/jonatanciamarro/corporate-engineer/pull/129); branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evidência 2026-12-22: `_generate_text_with_quota_backoff` com cache TTL de 60 s (chave modelo+transporte+prompt) e backoff exponencial só em `http-429`; 2 testes com transporte fake e relógio injetado)
+- **Status**: `VERIFIED` (MERGED [PR #129](https://github.com/jonatanciamarro/corporate-engineer/pull/129); branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evid├¬ncia 2026-12-22: `_generate_text_with_quota_backoff` com cache TTL de 60 s (chave modelo+transporte+prompt) e backoff exponencial s├│ em `http-429`; 2 testes com transporte fake e rel├│gio injetado)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: sondas de 2026-12-13 com 429 de quota free compartilhada; sem retry/cache, cada tentativa gasta quota e degrada o fluxo.
-- **Solução Proposta**: respeitar `Retry-After`, backoff limitado, cache de resposta por (model, prompt) com TTL curto e marcador de degradação explícito.
-- **Benefícios Esperados**: uso diário previsível do plano free.
+- **Problema / Limita├º├úo Atual**: sondas de 2026-12-13 com 429 de quota free compartilhada; sem retry/cache, cada tentativa gasta quota e degrada o fluxo.
+- **Solu├º├úo Proposta**: respeitar `Retry-After`, backoff limitado, cache de resposta por (model, prompt) com TTL curto e marcador de degrada├º├úo expl├¡cito.
+- **Benef├¡cios Esperados**: uso di├írio previs├¡vel do plano free.
 - **Componentes Afetados**: `orchestrator/swarm_llm.py`, testes.
-- **Complexidade**: Média (M).
-- **Riscos**: cache mascarar resposta velha → TTL curto.
-- **Critérios de Aceite**: 429 não derruba a tarefa; fallback rotulado preservado; testes com transporte fake.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: cache mascarar resposta velha ÔåÆ TTL curto.
+- **Crit├®rios de Aceite**: 429 n├úo derruba a tarefa; fallback rotulado preservado; testes com transporte fake.
 
 ---
 
-### 🔹 IMP-0098: Smoke ao Vivo do Swarm com Skip Sem Chave + Fixture
+### ­ƒö╣ IMP-0098: Smoke ao Vivo do Swarm com Skip Sem Chave + Fixture
 - **Categoria**: `QUALITY`
-- **Status**: `VERIFIED` (MERGED [PR #128](https://github.com/jonatanciamarro/corporate-engineer/pull/128); branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evidência 2026-12-22: fixture sanitizada `tests/fixtures/openrouter_chat_completion.json` replayada offline + smoke ao vivo marcado `slow` com skip duplo (`CORP_SWARM_LIVE_SMOKE!=1` ou sem chave); 2 testes)
+- **Status**: `VERIFIED` (MERGED [PR #128](https://github.com/jonatanciamarro/corporate-engineer/pull/128); branch `feat/IMP-0088-sprint4-governance-eval`; Ref: [PR-CORP-097](docs/pull_requests/PR-CORP-097.md); evid├¬ncia 2026-12-22: fixture sanitizada `tests/fixtures/openrouter_chat_completion.json` replayada offline + smoke ao vivo marcado `slow` com skip duplo (`CORP_SWARM_LIVE_SMOKE!=1` ou sem chave); 2 testes)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: o smoke ao vivo do OpenRouter ficou pendente de chave no `.env` (`IMP-0079 §5`).
-- **Solução Proposta**: teste que pula sem chave e, quando houver, grava fixture sanitizada para regressão offline.
-- **Benefícios Esperados**: fecha o buraco do transporte vivo sem custo em CI.
+- **Problema / Limita├º├úo Atual**: o smoke ao vivo do OpenRouter ficou pendente de chave no `.env` (`IMP-0079 ┬º5`).
+- **Solu├º├úo Proposta**: teste que pula sem chave e, quando houver, grava fixture sanitizada para regress├úo offline.
+- **Benef├¡cios Esperados**: fecha o buraco do transporte vivo sem custo em CI.
 - **Componentes Afetados**: `tests/`, `data/`.
-- **Complexidade**: Baixa-Média (S-M).
-- **Riscos**: fixture conter conteúdo sensível → sanitizar.
-- **Critérios de Aceite**: skip limpo sem chave; fixture sanitizada versionada.
+- **Complexidade**: Baixa-M├®dia (S-M).
+- **Riscos**: fixture conter conte├║do sens├¡vel ÔåÆ sanitizar.
+- **Crit├®rios de Aceite**: skip limpo sem chave; fixture sanitizada versionada.
 
 ---
 
-### 🔹 IMP-0099: Mutation Testing Agendado (Nightly)
+### ­ƒö╣ IMP-0099: Mutation Testing Agendado (Nightly)
 - **Categoria**: `QUALITY`
-- **Status**: `VERIFIED` (MERGED [PR #127](https://github.com/jonatanciamarro/corporate-engineer/pull/127); branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: `.github/workflows/mutation-nightly.yml` com `schedule` + `workflow_dispatch`, `--max-mutants 30`, resumo do score e artifact do relatório)
+- **Status**: `VERIFIED` (MERGED [PR #127](https://github.com/jonatanciamarro/corporate-engineer/pull/127); branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evid├¬ncia 2026-12-22: `.github/workflows/mutation-nightly.yml` com `schedule` + `workflow_dispatch`, `--max-mutants 30`, resumo do score e artifact do relat├│rio)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: `--mutation` existe mas nada o executa periodicamente.
-- **Solução Proposta**: job noturno (ou workflow manual) nos módulos alterados recentemente, com relatório publicado.
-- **Benefícios Esperados**: pega testes fracos que o smoke não pega.
+- **Problema / Limita├º├úo Atual**: `--mutation` existe mas nada o executa periodicamente.
+- **Solu├º├úo Proposta**: job noturno (ou workflow manual) nos m├│dulos alterados recentemente, com relat├│rio publicado.
+- **Benef├¡cios Esperados**: pega testes fracos que o smoke n├úo pega.
 - **Componentes Afetados**: `.github/workflows/`, `quality/mutation.py`.
-- **Complexidade**: Média (M).
-- **Riscos**: custo de CI → limitar a arquivos alterados e `--max-mutants`.
-- **Critérios de Aceite**: relatório gerado; mutantes sobreviventes listados.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: custo de CI ÔåÆ limitar a arquivos alterados e `--max-mutants`.
+- **Crit├®rios de Aceite**: relat├│rio gerado; mutantes sobreviventes listados.
 
 ---
 
-### 🔹 IMP-0100: Descoberta de Interpretador no `launch_mcp.mjs` em Paridade com o `doctor`
+### ­ƒö╣ IMP-0100: Descoberta de Interpretador no `launch_mcp.mjs` em Paridade com o `doctor`
 - **Categoria**: `RELIABILITY`
-- **Status**: `VERIFIED` (MERGED [PR #126](https://github.com/jonatanciamarro/corporate-engineer/pull/126); branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: `launch_mcp.mjs` resolve `CORP_PYTHON_BIN` e locais conhecidos (uv/Python local) via glob mínimo; teste CHAOS com `PATH` vazio passa)
+- **Status**: `VERIFIED` (MERGED [PR #126](https://github.com/jonatanciamarro/corporate-engineer/pull/126); branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evid├¬ncia 2026-12-22: `launch_mcp.mjs` resolve `CORP_PYTHON_BIN` e locais conhecidos (uv/Python local) via glob m├¡nimo; teste CHAOS com `PATH` vazio passa)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: o launcher tenta `.venv` e depois `python` nu; quando a `.venv` some (3× nesta semana), o MCP não sobe se não houver `python` no `PATH`.
-- **Solução Proposta**: reaproveitar a cadeia de descoberta do `doctor` (uv, py launcher, locais conhecidos) no `launch_mcp.mjs`.
-- **Benefícios Esperados**: MCP sobe mesmo com ambiente degradado.
+- **Problema / Limita├º├úo Atual**: o launcher tenta `.venv` e depois `python` nu; quando a `.venv` some (3├ù nesta semana), o MCP n├úo sobe se n├úo houver `python` no `PATH`.
+- **Solu├º├úo Proposta**: reaproveitar a cadeia de descoberta do `doctor` (uv, py launcher, locais conhecidos) no `launch_mcp.mjs`.
+- **Benef├¡cios Esperados**: MCP sobe mesmo com ambiente degradado.
 - **Componentes Afetados**: `.agents/plugins/corporate-engineer/launch_mcp.mjs`, `tests/`.
-- **Complexidade**: Baixa-Média (S-M).
-- **Riscos**: ordem de precedência → manter `.venv` primeiro.
-- **Critérios de Aceite**: sem `.venv` e sem `python` no `PATH` o MCP sobe via descoberta alternativa; fallback JSON preservado.
+- **Complexidade**: Baixa-M├®dia (S-M).
+- **Riscos**: ordem de preced├¬ncia ÔåÆ manter `.venv` primeiro.
+- **Crit├®rios de Aceite**: sem `.venv` e sem `python` no `PATH` o MCP sobe via descoberta alternativa; fallback JSON preservado.
 
 ---
 
-### 🔹 IMP-0101: Mensagem de Bloqueio do `pre_tool_security_guard` com Remediação Exata
+### ­ƒö╣ IMP-0101: Mensagem de Bloqueio do `pre_tool_security_guard` com Remedia├º├úo Exata
 - **Categoria**: `AUTOMATION` | `UX`
-- **Status**: `VERIFIED` (MERGED [PR #126](https://github.com/jonatanciamarro/corporate-engineer/pull/126); branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evidência 2026-12-22: `_internal_error_reason` anexa `uv python install 3.11.9` + `uv pip install -e ".[dev,onnx]"` ao deny fail-closed; teste em `tests/test_sprint2_harness_reliability.py`)
+- **Status**: `VERIFIED` (MERGED [PR #126](https://github.com/jonatanciamarro/corporate-engineer/pull/126); branch `feat/IMP-0086-sprint2-harness-reliability`; Ref: [PR-CORP-095](docs/pull_requests/PR-CORP-095.md); evid├¬ncia 2026-12-22: `_internal_error_reason` anexa `uv python install 3.11.9` + `uv pip install -e ".[dev,onnx]"` ao deny fail-closed; teste em `tests/test_sprint2_harness_reliability.py`)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: com a `.venv` quebrada, o guard fail-closed bloqueia `shell`/`write`/`edit` com texto genérico; a recuperação foi manual 3× nesta semana.
-- **Solução Proposta**: incluir no bloqueio o comando exato de remediação (`uv python install 3.11.9` + `uv pip install -e ".[dev,onnx]"`).
-- **Benefícios Esperados**: recuperação em um passo.
+- **Problema / Limita├º├úo Atual**: com a `.venv` quebrada, o guard fail-closed bloqueia `shell`/`write`/`edit` com texto gen├®rico; a recupera├º├úo foi manual 3├ù nesta semana.
+- **Solu├º├úo Proposta**: incluir no bloqueio o comando exato de remedia├º├úo (`uv python install 3.11.9` + `uv pip install -e ".[dev,onnx]"`).
+- **Benef├¡cios Esperados**: recupera├º├úo em um passo.
 - **Componentes Afetados**: hook `pre_tool_security_guard`, testes de hooks.
 - **Complexidade**: Baixa (S).
-- **Riscos**: mensagem longa → truncar.
-- **Critérios de Aceite**: bloqueio traz o comando; teste cobre.
+- **Riscos**: mensagem longa ÔåÆ truncar.
+- **Crit├®rios de Aceite**: bloqueio traz o comando; teste cobre.
 
 ---
 
-### 🔹 IMP-0102: Restantes do `ADR-067 §5` (Plugin, HTTP, Locais Extras)
+### ­ƒö╣ IMP-0102: Restantes do `ADR-067 ┬º5` (Plugin, HTTP, Locais Extras)
 - **Categoria**: `INTEGRATION`
-- **Status**: `VERIFIED` (branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evidência 2026-12-22: decisão registrada por item no `ADR-067 §5` -- `http`/plugin/locais extras sem consumidor real, mantidos fora com justificativa; `.claude/settings.local.json` git-ignored)
+- **Status**: `VERIFIED` (branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evid├¬ncia 2026-12-22: decis├úo registrada por item no `ADR-067 ┬º5` -- `http`/plugin/locais extras sem consumidor real, mantidos fora com justificativa; `.claude/settings.local.json` git-ignored)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: follow-ups deliberadamente fora de escopo: empacotamento dos hooks em plugin, handler `http` e locais de config extras.
-- **Solução Proposta**: avaliar cada um com o custo/benefício do `ADR-067 §5` e implementar os aprovados.
-- **Benefícios Esperados**: paridade completa com o contrato de hooks do Claude Code.
+- **Problema / Limita├º├úo Atual**: follow-ups deliberadamente fora de escopo: empacotamento dos hooks em plugin, handler `http` e locais de config extras.
+- **Solu├º├úo Proposta**: avaliar cada um com o custo/benef├¡cio do `ADR-067 ┬º5` e implementar os aprovados.
+- **Benef├¡cios Esperados**: paridade completa com o contrato de hooks do Claude Code.
 - **Componentes Afetados**: `.claude/settings.json`, `.codex/hooks.json`, `harness_hook.py`, plugin OpenCode.
-- **Complexidade**: Média-Alta (M-L).
-- **Riscos**: orçamento de 1,5 s do harness.
-- **Critérios de Aceite**: decisão registrada por item; paridade `hooks.json`×plugin preservada.
+- **Complexidade**: M├®dia-Alta (M-L).
+- **Riscos**: or├ºamento de 1,5 s do harness.
+- **Crit├®rios de Aceite**: decis├úo registrada por item; paridade `hooks.json`├ùplugin preservada.
 
 ---
 
-### 🔹 IMP-0103: Classificar Drift de Branch como "Mergeado" no Resumo de Sessão
+### ­ƒö╣ IMP-0103: Classificar Drift de Branch como "Mergeado" no Resumo de Sess├úo
 - **Categoria**: `GOVERNANCE`
-- **Status**: `VERIFIED` (MERGED [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125); branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evidência 2026-12-22: `session_start.py` classifica drift já mergeado como `merged` via `git merge-base --is-ancestor` (falha de git mantém `drift`); 2 testes novos em `tests/test_runtime_honesty_and_wiring.py`)
+- **Status**: `VERIFIED` (MERGED [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125); branch `feat/IMP-0089-sprint1-registry-session-signal`; Ref: [PR-CORP-094](docs/pull_requests/PR-CORP-094.md); evid├¬ncia 2026-12-22: `session_start.py` classifica drift j├í mergeado como `merged` via `git merge-base --is-ancestor` (falha de git mant├®m `drift`); 2 testes novos em `tests/test_runtime_honesty_and_wiring.py`)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: o resumo exibe `State.md lists: docs/turnover-118 (drift)` para branch já mergeada; o `IMP-0084` já aceita esse caso no contrato.
-- **Solução Proposta**: na exibição, classificar com `git merge-base --is-ancestor`: "merged" vs "drift".
-- **Benefícios Esperados**: fim do alarme falso no início de cada sessão.
+- **Problema / Limita├º├úo Atual**: o resumo exibe `State.md lists: docs/turnover-118 (drift)` para branch j├í mergeada; o `IMP-0084` j├í aceita esse caso no contrato.
+- **Solu├º├úo Proposta**: na exibi├º├úo, classificar com `git merge-base --is-ancestor`: "merged" vs "drift".
+- **Benef├¡cios Esperados**: fim do alarme falso no in├¡cio de cada sess├úo.
 - **Componentes Afetados**: componente que gera o resumo (hook/plugin), testes.
 - **Complexidade**: Baixa (S).
 - **Riscos**: nenhum.
-- **Critérios de Aceite**: branch mergeada aparece como merged; não mergeada continua drift.
+- **Crit├®rios de Aceite**: branch mergeada aparece como merged; n├úo mergeada continua drift.
 
 ---
 
-### 🔹 IMP-0104: Cobertura Combinada Fast+Slow
+### ­ƒö╣ IMP-0104: Cobertura Combinada Fast+Slow
 - **Categoria**: `QUALITY`
-- **Status**: `VERIFIED` (MERGED [PR #127](https://github.com/jonatanciamarro/corporate-engineer/pull/127); branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evidência 2026-12-22: jobs publicam `.coverage.fast`/`.coverage.slow` (artifacts) e o job `coverage-gate` roda `coverage combine` + `coverage report` com o piso do `pyproject.toml`)
+- **Status**: `VERIFIED` (MERGED [PR #127](https://github.com/jonatanciamarro/corporate-engineer/pull/127); branch `feat/IMP-0091-sprint3-ci-coverage`; Ref: [PR-CORP-096](docs/pull_requests/PR-CORP-096.md); evid├¬ncia 2026-12-22: jobs publicam `.coverage.fast`/`.coverage.slow` (artifacts) e o job `coverage-gate` roda `coverage combine` + `coverage report` com o piso do `pyproject.toml`)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: os tiers rodam em jobs separados no CI; nenhum agrega a cobertura dos dois.
-- **Solução Proposta**: publicar `coverage.xml` por job e combinar (artifact + `coverage combine`).
-- **Benefícios Esperados**: visão real da cobertura no CI.
+- **Problema / Limita├º├úo Atual**: os tiers rodam em jobs separados no CI; nenhum agrega a cobertura dos dois.
+- **Solu├º├úo Proposta**: publicar `coverage.xml` por job e combinar (artifact + `coverage combine`).
+- **Benef├¡cios Esperados**: vis├úo real da cobertura no CI.
 - **Componentes Afetados**: `.github/workflows/ci.yml`.
-- **Complexidade**: Média (M).
-- **Riscos**: combinação frágil → validar no próprio PR.
-- **Critérios de Aceite**: relatório combinado disponível no CI.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: combina├º├úo fr├ígil ÔåÆ validar no pr├│prio PR.
+- **Crit├®rios de Aceite**: relat├│rio combinado dispon├¡vel no CI.
 
 ---
 
-### 🔹 IMP-0105: `RUNBOOK` Operacional a Partir da Seção 7 da Análise E2E
+### ­ƒö╣ IMP-0105: `RUNBOOK` Operacional a Partir da Se├º├úo 7 da An├ílise E2E
 - **Categoria**: `DOCUMENTATION`
-- **Status**: `VERIFIED` (MERGED [PR #129](https://github.com/jonatanciamarro/corporate-engineer/pull/129); branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evidência 2026-12-22: `docs/RUNBOOK.md` com 7 seções acionáveis ancoradas em casos reais do repo)
+- **Status**: `VERIFIED` (MERGED [PR #129](https://github.com/jonatanciamarro/corporate-engineer/pull/129); branch `feat/IMP-0090-sprint5-ai-integration-docs`; Ref: [PR-CORP-098](docs/pull_requests/PR-CORP-098.md); evid├¬ncia 2026-12-22: `docs/RUNBOOK.md` com 7 se├º├Áes acion├íveis ancoradas em casos reais do repo)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: a análise E2E propôs o lado humano & operacional, mas não há runbook acionável.
-- **Solução Proposta**: `docs/RUNBOOK.md` com ambiente quebrado, ticket ruim, review político, on-call/incidente e legado.
-- **Benefícios Esperados**: operação previsível em situações reais.
+- **Problema / Limita├º├úo Atual**: a an├ílise E2E prop├┤s o lado humano & operacional, mas n├úo h├í runbook acion├ível.
+- **Solu├º├úo Proposta**: `docs/RUNBOOK.md` com ambiente quebrado, ticket ruim, review pol├¡tico, on-call/incidente e legado.
+- **Benef├¡cios Esperados**: opera├º├úo previs├¡vel em situa├º├Áes reais.
 - **Componentes Afetados**: `docs/`.
-- **Complexidade**: Média (M).
-- **Riscos**: virar texto decorativo → cada seção com passos acionáveis.
-- **Critérios de Aceite**: runbook revisado com casos reais do repo.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: virar texto decorativo ÔåÆ cada se├º├úo com passos acion├íveis.
+- **Crit├®rios de Aceite**: runbook revisado com casos reais do repo.
 - **Data de Descoberta**: 2026-12-14
-- **Problema / Limitação Atual**: os hooks dos harnesses usavam `python` nu (inexistente no PATH deste sandbox), não fechavam em timeout/crash do guard (`PreToolUse` do Claude segue em falha não-bloqueante), não cobriam `NotebookEdit`/tools MCP e tinham timeouts invertidos; `stop_hook_active` era descartado pelo adapter.
-- **Solução Proposta (Onda 1)**: `${CLAUDE_PROJECT_DIR}` + cadeia da `.venv` nos lançadores, `onFailure: block`, matcher `NotebookEdit|mcp__.*`, ordering 60 > 45 > 30 s, `stop_hook_active` repassado, Stop com `additionalContext` e `NotebookEdit` normalizado.
-- **Benefícios Esperados**: o guard passa a rodar de fato e a fechar em falha; sem bypass por tools MCP/notebooks; Stop sem loop de bloqueio.
-- **Componentes Afetados**: `.claude/settings.json`, `.codex/hooks.json`, `harness_hook.py`, `tests/test_claude_hook_parity.py`, governança.
-- **Complexidade**: Média (M) na Onda 1; Ondas 2/3 maiores (`ADR-067 §5`).
-- **Riscos**: matcher mais amplo custa mais por tool MCP; `onFailure: block` exige hook saudável; `stop_hook_active` mal tratado removeria a proteção do Stop.
-- **Critérios de Aceite**: Onda 1 verde em TDD + pre-flight; configuração declarativa sem `python` nu; hooks vivos `5/5 rc=0`; plugin OpenCode e `hooks.json`×plugin paridade preservadas.
+- **Problema / Limita├º├úo Atual**: os hooks dos harnesses usavam `python` nu (inexistente no PATH deste sandbox), n├úo fechavam em timeout/crash do guard (`PreToolUse` do Claude segue em falha n├úo-bloqueante), n├úo cobriam `NotebookEdit`/tools MCP e tinham timeouts invertidos; `stop_hook_active` era descartado pelo adapter.
+- **Solu├º├úo Proposta (Onda 1)**: `${CLAUDE_PROJECT_DIR}` + cadeia da `.venv` nos lan├ºadores, `onFailure: block`, matcher `NotebookEdit|mcp__.*`, ordering 60 > 45 > 30 s, `stop_hook_active` repassado, Stop com `additionalContext` e `NotebookEdit` normalizado.
+- **Benef├¡cios Esperados**: o guard passa a rodar de fato e a fechar em falha; sem bypass por tools MCP/notebooks; Stop sem loop de bloqueio.
+- **Componentes Afetados**: `.claude/settings.json`, `.codex/hooks.json`, `harness_hook.py`, `tests/test_claude_hook_parity.py`, governan├ºa.
+- **Complexidade**: M├®dia (M) na Onda 1; Ondas 2/3 maiores (`ADR-067 ┬º5`).
+- **Riscos**: matcher mais amplo custa mais por tool MCP; `onFailure: block` exige hook saud├ível; `stop_hook_active` mal tratado removeria a prote├º├úo do Stop.
+- **Crit├®rios de Aceite**: Onda 1 verde em TDD + pre-flight; configura├º├úo declarativa sem `python` nu; hooks vivos `5/5 rc=0`; plugin OpenCode e `hooks.json`├ùplugin paridade preservadas.
 
 
 ---
 
-### 🔹 IMP-0106: `state.md` -- Compactar a Célula "Ambiente Local"
+### ­ƒö╣ IMP-0106: `state.md` -- Compactar a C├®lula "Ambiente Local"
 - **Categoria**: `MAINTAINABILITY`
-- **Status**: `VERIFIED` (MERGED [PR #132](https://github.com/jonatanciamarro/corporate-engineer/pull/132); branch `feat/IMP-0106-sprint6-docs-registry`; Ref: [PR-CORP-099](docs/pull_requests/PR-CORP-099.md); evidência 2026-12-22: célula resumida ao estado atual e histórico (1.993 chars) movido para a Seção 5 sem perda)
+- **Status**: `VERIFIED` (MERGED [PR #132](https://github.com/jonatanciamarro/corporate-engineer/pull/132); branch `feat/IMP-0106-sprint6-docs-registry`; Ref: [PR-CORP-099](docs/pull_requests/PR-CORP-099.md); evid├¬ncia 2026-12-22: c├®lula resumida ao estado atual e hist├│rico (1.993 chars) movido para a Se├º├úo 5 sem perda)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: a célula "Ambiente Local" da Seção 1 acumula 1000+ palavras de histórico de recuperações; o `IMP-0093` resolveu o mesmo problema na linha de Testes.
-- **Solução Proposta**: resumir a célula ao estado atual + ponteiro, movendo o histórico para a Seção 5 (sem perda).
-- **Benefícios Esperados**: leitura humana e parse do `session_start` estáveis.
+- **Problema / Limita├º├úo Atual**: a c├®lula "Ambiente Local" da Se├º├úo 1 acumula 1000+ palavras de hist├│rico de recupera├º├Áes; o `IMP-0093` resolveu o mesmo problema na linha de Testes.
+- **Solu├º├úo Proposta**: resumir a c├®lula ao estado atual + ponteiro, movendo o hist├│rico para a Se├º├úo 5 (sem perda).
+- **Benef├¡cios Esperados**: leitura humana e parse do `session_start` est├íveis.
 - **Componentes Afetados**: `state.md`.
 - **Complexidade**: Baixa (S).
-- **Riscos**: perder histórico → mover, não apagar.
-- **Critérios de Aceite**: célula curta; histórico preservado na Seção 5.
+- **Riscos**: perder hist├│rico ÔåÆ mover, n├úo apagar.
+- **Crit├®rios de Aceite**: c├®lula curta; hist├│rico preservado na Se├º├úo 5.
 
 ---
 
-### 🔹 IMP-0107: Documentar `CORP_PREPUSH_WORKERS` no `AGENTS.md`
+### ­ƒö╣ IMP-0107: Documentar `CORP_PREPUSH_WORKERS` no `AGENTS.md`
 - **Categoria**: `DOCUMENTATION`
-- **Status**: `VERIFIED` (MERGED [PR #132](https://github.com/jonatanciamarro/corporate-engineer/pull/132); branch `feat/IMP-0106-sprint6-docs-registry`; Ref: [PR-CORP-099](docs/pull_requests/PR-CORP-099.md); evidência 2026-12-22: variável documentada nos Comandos do `AGENTS.md` com exemplo)
+- **Status**: `VERIFIED` (MERGED [PR #132](https://github.com/jonatanciamarro/corporate-engineer/pull/132); branch `feat/IMP-0106-sprint6-docs-registry`; Ref: [PR-CORP-099](docs/pull_requests/PR-CORP-099.md); evid├¬ncia 2026-12-22: vari├ível documentada nos Comandos do `AGENTS.md` com exemplo)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: o `IMP-0087` tornou os workers configuráveis, mas o `AGENTS.md` (guia operacional) não menciona a variável.
-- **Solução Proposta**: adicionar `CORP_PREPUSH_WORKERS` (default `auto`) às notas de comandos/ambiente do `AGENTS.md`.
-- **Benefícios Esperados**: workaround de memória documentado, sem edição manual do hook.
+- **Problema / Limita├º├úo Atual**: o `IMP-0087` tornou os workers configur├íveis, mas o `AGENTS.md` (guia operacional) n├úo menciona a vari├ível.
+- **Solu├º├úo Proposta**: adicionar `CORP_PREPUSH_WORKERS` (default `auto`) ├ás notas de comandos/ambiente do `AGENTS.md`.
+- **Benef├¡cios Esperados**: workaround de mem├│ria documentado, sem edi├º├úo manual do hook.
 - **Componentes Afetados**: `AGENTS.md`.
 - **Complexidade**: Baixa (S).
 - **Riscos**: nenhum.
-- **Critérios de Aceite**: variável documentada com exemplo (`CORP_PREPUSH_WORKERS=2`).
+- **Crit├®rios de Aceite**: vari├ível documentada com exemplo (`CORP_PREPUSH_WORKERS=2`).
 
 ---
 
-### 🔹 IMP-0108: Piso de Cobertura com Ratchet (85 → 87)
+### ­ƒö╣ IMP-0108: Piso de Cobertura com Ratchet (85 ÔåÆ 87)
 - **Categoria**: `QUALITY`
-- **Status**: `VERIFIED` (MERGED [PR #133](https://github.com/jonatanciamarro/corporate-engineer/pull/133); branch `feat/IMP-0108-sprint7-quality-ci`; Ref: [PR-CORP-100](docs/pull_requests/PR-CORP-100.md); evidência 2026-12-22: `fail_under = 87` no `pyproject.toml` (baseline medido 87%) e regra de ratchet documentada no `RUNBOOK`; teste em `tests/test_sprint7_quality_ci.py`)
+- **Status**: `VERIFIED` (MERGED [PR #133](https://github.com/jonatanciamarro/corporate-engineer/pull/133); branch `feat/IMP-0108-sprint7-quality-ci`; Ref: [PR-CORP-100](docs/pull_requests/PR-CORP-100.md); evid├¬ncia 2026-12-22: `fail_under = 87` no `pyproject.toml` (baseline medido 87%) e regra de ratchet documentada no `RUNBOOK`; teste em `tests/test_sprint7_quality_ci.py`)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: `fail_under = 85` com baseline medido de 87% (2026-12-22) deixa 2 pp de folga que permitem regressão silenciosa.
-- **Solução Proposta**: subir o piso para 87 e documentar a regra de ratchet (só sobe, nunca desce) no `RUNBOOK`.
-- **Benefícios Esperados**: regressões de cobertura capturadas imediatamente.
+- **Problema / Limita├º├úo Atual**: `fail_under = 85` com baseline medido de 87% (2026-12-22) deixa 2 pp de folga que permitem regress├úo silenciosa.
+- **Solu├º├úo Proposta**: subir o piso para 87 e documentar a regra de ratchet (s├│ sobe, nunca desce) no `RUNBOOK`.
+- **Benef├¡cios Esperados**: regress├Áes de cobertura capturadas imediatamente.
 - **Componentes Afetados**: `pyproject.toml`, `docs/RUNBOOK.md`.
 - **Complexidade**: Baixa (S).
-- **Riscos**: flutuação de cobertura entre ambientes → o piso é medido no job combinado do CI.
-- **Critérios de Aceite**: CI do PR verde com o novo piso; regra documentada.
+- **Riscos**: flutua├º├úo de cobertura entre ambientes ÔåÆ o piso ├® medido no job combinado do CI.
+- **Crit├®rios de Aceite**: CI do PR verde com o novo piso; regra documentada.
 
 ---
 
-### 🔹 IMP-0109: MCP Tools Read-Only `eval_drift` e `calibration_report`
+### ­ƒö╣ IMP-0109: MCP Tools Read-Only `eval_drift` e `calibration_report`
 - **Categoria**: `INTEGRATION`
-- **Status**: `VERIFIED` (MERGED [PR #134](https://github.com/jonatanciamarro/corporate-engineer/pull/134); branch `feat/IMP-0109-sprint8-ai-mcp`; Ref: [PR-CORP-101](docs/pull_requests/PR-CORP-101.md); evidência 2026-12-22: tools `eval_drift` e `calibration_report` registradas read-only (`mutating=False`) no `TOOL_SPECS` + handlers; catálogo 25 → 27 com golden regenerado)
+- **Status**: `VERIFIED` (MERGED [PR #134](https://github.com/jonatanciamarro/corporate-engineer/pull/134); branch `feat/IMP-0109-sprint8-ai-mcp`; Ref: [PR-CORP-101](docs/pull_requests/PR-CORP-101.md); evid├¬ncia 2026-12-22: tools `eval_drift` e `calibration_report` registradas read-only (`mutating=False`) no `TOOL_SPECS` + handlers; cat├ílogo 25 ÔåÆ 27 com golden regenerado)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: `eval-drift` (`IMP-0096`) e a calibração (`IMP-0095`) só são alcançáveis pela CLI; o 6º elo (tool MCP) fica na allowlist em vez de vivo.
-- **Solução Proposta**: adicionar tools read-only `eval_drift` e `calibration_report` ao `CorporateEngineerMCPServer` (catálogo 25 → 27, golden regenerado).
-- **Benefícios Esperados**: agentes consultam drift e calibração no loop vivo.
+- **Problema / Limita├º├úo Atual**: `eval-drift` (`IMP-0096`) e a calibra├º├úo (`IMP-0095`) s├│ s├úo alcan├º├íveis pela CLI; o 6┬║ elo (tool MCP) fica na allowlist em vez de vivo.
+- **Solu├º├úo Proposta**: adicionar tools read-only `eval_drift` e `calibration_report` ao `CorporateEngineerMCPServer` (cat├ílogo 25 ÔåÆ 27, golden regenerado).
+- **Benef├¡cios Esperados**: agentes consultam drift e calibra├º├úo no loop vivo.
 - **Componentes Afetados**: `mcp/server.py`, `tests/golden/mcp_tool_catalog.json`, testes.
-- **Complexidade**: Média (M).
-- **Riscos**: `mcp/server.py` no baseline estrutural → extrair handlers auxiliares se preciso.
-- **Critérios de Aceite**: tools listadas no handshake stdio, read-only, golden atualizado, wiring strict PASS.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: `mcp/server.py` no baseline estrutural ÔåÆ extrair handlers auxiliares se preciso.
+- **Crit├®rios de Aceite**: tools listadas no handshake stdio, read-only, golden atualizado, wiring strict PASS.
 
 ---
 
-### 🔹 IMP-0110: Tendência do Mutation Score (Nightly Persistida)
+### ­ƒö╣ IMP-0110: Tend├¬ncia do Mutation Score (Nightly Persistida)
 - **Categoria**: `QUALITY`
-- **Status**: `VERIFIED` (MERGED [PR #133](https://github.com/jonatanciamarro/corporate-engineer/pull/133); branch `feat/IMP-0108-sprint7-quality-ci`; Ref: [PR-CORP-100](docs/pull_requests/PR-CORP-100.md); evidência 2026-12-22: `mutation-nightly.yml` com cache rolante `mutation-trend.jsonl` (restore/save) e alerta `::warning::` quando o score cai > 5 pp)
+- **Status**: `VERIFIED` (MERGED [PR #133](https://github.com/jonatanciamarro/corporate-engineer/pull/133); branch `feat/IMP-0108-sprint7-quality-ci`; Ref: [PR-CORP-100](docs/pull_requests/PR-CORP-100.md); evid├¬ncia 2026-12-22: `mutation-nightly.yml` com cache rolante `mutation-trend.jsonl` (restore/save) e alerta `::warning::` quando o score cai > 5 pp)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: o relatório noturno (`IMP-0099`) é efêmero -- sem histórico não se vê degradação do score.
-- **Solução Proposta**: persistir o resumo por execução (artifact + linha no job summary) e comparar com o último valor, alertando se cair mais de 5 pp.
-- **Benefícios Esperados**: visibilidade da qualidade da suíte ao longo do tempo.
+- **Problema / Limita├º├úo Atual**: o relat├│rio noturno (`IMP-0099`) ├® ef├¬mero -- sem hist├│rico n├úo se v├¬ degrada├º├úo do score.
+- **Solu├º├úo Proposta**: persistir o resumo por execu├º├úo (artifact + linha no job summary) e comparar com o ├║ltimo valor, alertando se cair mais de 5 pp.
+- **Benef├¡cios Esperados**: visibilidade da qualidade da su├¡te ao longo do tempo.
 - **Componentes Afetados**: `.github/workflows/mutation-nightly.yml`.
-- **Complexidade**: Média (M).
-- **Riscos**: sem storage persistente entre runs → artifact + cache ou commit manual; decidir no item.
-- **Critérios de Aceite**: comparação publicada no log do workflow.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: sem storage persistente entre runs ÔåÆ artifact + cache ou commit manual; decidir no item.
+- **Crit├®rios de Aceite**: compara├º├úo publicada no log do workflow.
 
 ---
 
-### 🔹 IMP-0111: `eval-holdout --dump-pairs` para a Calibração
+### ­ƒö╣ IMP-0111: `eval-holdout --dump-pairs` para a Calibra├º├úo
 - **Categoria**: `AI` | `QUALITY`
-- **Status**: `VERIFIED` (MERGED [PR #134](https://github.com/jonatanciamarro/corporate-engineer/pull/134); branch `feat/IMP-0109-sprint8-ai-mcp`; Ref: [PR-CORP-101](docs/pull_requests/PR-CORP-101.md); evidência 2026-12-22: `--dump-pairs` coleta `ranking_pairs` por engine via `ranking_sink` e grava `{prefix}.{engine}.jsonl` consumível por `dataset calibration --input`; teste de roundtrip)
+- **Status**: `VERIFIED` (MERGED [PR #134](https://github.com/jonatanciamarro/corporate-engineer/pull/134); branch `feat/IMP-0109-sprint8-ai-mcp`; Ref: [PR-CORP-101](docs/pull_requests/PR-CORP-101.md); evid├¬ncia 2026-12-22: `--dump-pairs` coleta `ranking_pairs` por engine via `ranking_sink` e grava `{prefix}.{engine}.jsonl` consum├¡vel por `dataset calibration --input`; teste de roundtrip)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: a calibração (`IMP-0095`) lê pares `(prob, label)` de JSONL manual -- nada no pipeline gera esses pares do holdout real.
-- **Solução Proposta**: flag `--dump-pairs <path>` no `eval-holdout` gravando os pares do engine avaliado (sanitizados) para alimentar `dataset calibration --input`.
-- **Benefícios Esperados**: fecha o loop eval → calibração com dados reais.
+- **Problema / Limita├º├úo Atual**: a calibra├º├úo (`IMP-0095`) l├¬ pares `(prob, label)` de JSONL manual -- nada no pipeline gera esses pares do holdout real.
+- **Solu├º├úo Proposta**: flag `--dump-pairs <path>` no `eval-holdout` gravando os pares do engine avaliado (sanitizados) para alimentar `dataset calibration --input`.
+- **Benef├¡cios Esperados**: fecha o loop eval ÔåÆ calibra├º├úo com dados reais.
 - **Componentes Afetados**: `eval/holdout.py`, `cli/commands/evaluation.py`, testes.
-- **Complexidade**: Média (M).
-- **Riscos**: crescer `holdout.py` → extrair helper.
-- **Critérios de Aceite**: pares gravados e consumíveis pelo calibrador; teste RED→GREEN.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: crescer `holdout.py` ÔåÆ extrair helper.
+- **Crit├®rios de Aceite**: pares gravados e consum├¡veis pelo calibrador; teste REDÔåÆGREEN.
 
 ---
 
-### 🔹 IMP-0112: Linkar `RUNBOOK.md` no `AGENTS.md` e `README`
+### ­ƒö╣ IMP-0112: Linkar `RUNBOOK.md` no `AGENTS.md` e `README`
 - **Categoria**: `DOCUMENTATION`
-- **Status**: `VERIFIED` (MERGED [PR #132](https://github.com/jonatanciamarro/corporate-engineer/pull/132); branch `feat/IMP-0106-sprint6-docs-registry`; Ref: [PR-CORP-099](docs/pull_requests/PR-CORP-099.md); evidência 2026-12-22: links para `docs/RUNBOOK.md` nos Comandos do `AGENTS.md` e na seção 9 do `README.md`)
+- **Status**: `VERIFIED` (MERGED [PR #132](https://github.com/jonatanciamarro/corporate-engineer/pull/132); branch `feat/IMP-0106-sprint6-docs-registry`; Ref: [PR-CORP-099](docs/pull_requests/PR-CORP-099.md); evid├¬ncia 2026-12-22: links para `docs/RUNBOOK.md` nos Comandos do `AGENTS.md` e na se├º├úo 9 do `README.md`)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: o runbook (`IMP-0105`) não é descoberto por quem chega ao repo.
-- **Solução Proposta**: adicionar links para `docs/RUNBOOK.md` no `AGENTS.md` e no `README.md`.
-- **Benefícios Esperados**: operação acessível no momento do incidente.
+- **Problema / Limita├º├úo Atual**: o runbook (`IMP-0105`) n├úo ├® descoberto por quem chega ao repo.
+- **Solu├º├úo Proposta**: adicionar links para `docs/RUNBOOK.md` no `AGENTS.md` e no `README.md`.
+- **Benef├¡cios Esperados**: opera├º├úo acess├¡vel no momento do incidente.
 - **Componentes Afetados**: `AGENTS.md`, `README.md`.
 - **Complexidade**: Baixa (S).
 - **Riscos**: nenhum.
-- **Critérios de Aceite**: links presentes e válidos.
+- **Crit├®rios de Aceite**: links presentes e v├ílidos.
 
 ---
 
-### 🔹 IMP-0113: Workers do Pre-Push Conscientes da RAM Total
+### ­ƒö╣ IMP-0113: Workers do Pre-Push Conscientes da RAM Total
 - **Categoria**: `RELIABILITY`
-- **Status**: `VERIFIED` (MERGED [PR #133](https://github.com/jonatanciamarro/corporate-engineer/pull/133); branch `feat/IMP-0108-sprint7-quality-ci`; Ref: [PR-CORP-100](docs/pull_requests/PR-CORP-100.md); evidência 2026-12-22: `_total_ram_gb` (ctypes no Windows, sysconf no POSIX) + `_resolve_worker_count` capando `auto` a 4 workers com aviso em stderr quando RAM < 12 GB; teste com RAM simulada)
+- **Status**: `VERIFIED` (MERGED [PR #133](https://github.com/jonatanciamarro/corporate-engineer/pull/133); branch `feat/IMP-0108-sprint7-quality-ci`; Ref: [PR-CORP-100](docs/pull_requests/PR-CORP-100.md); evid├¬ncia 2026-12-22: `_total_ram_gb` (ctypes no Windows, sysconf no POSIX) + `_resolve_worker_count` capando `auto` a 4 workers com aviso em stderr quando RAM < 12 GB; teste com RAM simulada)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: `CORP_PREPUSH_WORKERS` é manual; máquinas com pouca RAM (8 GB) só descobrem o limite quando o processo é morto.
-- **Solução Proposta**: no `audit`, quando `--workers auto` e a RAM total < 12 GB, reduzir o paralelismo (ex.: min(4, cpu)) com aviso em stderr.
-- **Benefícios Esperados**: pre-push estável por padrão em máquinas pequenas.
+- **Problema / Limita├º├úo Atual**: `CORP_PREPUSH_WORKERS` ├® manual; m├íquinas com pouca RAM (8 GB) s├│ descobrem o limite quando o processo ├® morto.
+- **Solu├º├úo Proposta**: no `audit`, quando `--workers auto` e a RAM total < 12 GB, reduzir o paralelismo (ex.: min(4, cpu)) com aviso em stderr.
+- **Benef├¡cios Esperados**: pre-push est├ível por padr├úo em m├íquinas pequenas.
 - **Componentes Afetados**: `quality/gate.py`, `cli/commands/quality.py`, testes.
-- **Complexidade**: Baixa-Média (S-M).
-- **Riscos**: detecção de RAM varia por SO → best-effort com fallback para `auto`.
-- **Critérios de Aceite**: teste com RAM simulada; pre-push continua verde.
+- **Complexidade**: Baixa-M├®dia (S-M).
+- **Riscos**: detec├º├úo de RAM varia por SO ÔåÆ best-effort com fallback para `auto`.
+- **Crit├®rios de Aceite**: teste com RAM simulada; pre-push continua verde.
 
 ---
 
-### 🔹 IMP-0114: `state.md` -- Compactação Real e Ratchet de Tamanho
+### ­ƒö╣ IMP-0114: `state.md` -- Compacta├º├úo Real e Ratchet de Tamanho
 - **Categoria**: `MAINTAINABILITY`
-- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-102](docs/pull_requests/PR-CORP-102.md); evidência 2026-12-22: state.md 154.947 -> 31.845 bytes (archive v2 sem perda) + contrato `state-size` (BLOCK > 45 KB))
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-102](docs/pull_requests/PR-CORP-102.md); evid├¬ncia 2026-12-22: state.md 154.947 -> 31.845 bytes (archive v2 sem perda) + contrato `state-size` (BLOCK > 45 KB))
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: o `state.md` tem 154.394 bytes e a própria Seção 2 promete "(Últimas 3 Ondas + Onda Ativa)", mas contém dezenas de ondas concluídas; o arquivo é lido no início de toda sessão e pelos hooks, com custo de contexto recorrente e parse frágil.
-- **Solução Proposta**: mover as ondas concluídas para `docs/history/state_archive_v2.md` (sem perda), manter Seção 1 + onda ativa + últimas 3 e adicionar contrato/teto de tamanho no `ContractEnforcer` (ou teste) que falha acima do limite e orienta o turnover a arquivar.
-- **Benefícios Esperados**: contexto inicial previsível, sem perda de histórico.
+- **Problema / Limita├º├úo Atual**: o `state.md` tem 154.394 bytes e a pr├│pria Se├º├úo 2 promete "(├Ültimas 3 Ondas + Onda Ativa)", mas cont├®m dezenas de ondas conclu├¡das; o arquivo ├® lido no in├¡cio de toda sess├úo e pelos hooks, com custo de contexto recorrente e parse fr├ígil.
+- **Solu├º├úo Proposta**: mover as ondas conclu├¡das para `docs/history/state_archive_v2.md` (sem perda), manter Se├º├úo 1 + onda ativa + ├║ltimas 3 e adicionar contrato/teto de tamanho no `ContractEnforcer` (ou teste) que falha acima do limite e orienta o turnover a arquivar.
+- **Benef├¡cios Esperados**: contexto inicial previs├¡vel, sem perda de hist├│rico.
 - **Componentes Afetados**: `state.md`, `docs/history/`, `quality/contract_enforcer.py`, testes.
-- **Complexidade**: Média (M).
-- **Riscos**: remover histórico em vez de movê-lo → regra explícita de mover, nunca apagar.
-- **Critérios de Aceite**: `state.md` abaixo do teto acordado; conteúdo antigo preservado no arquivo; teste RED→GREEN do contrato.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: remover hist├│rico em vez de mov├¬-lo ÔåÆ regra expl├¡cita de mover, nunca apagar.
+- **Crit├®rios de Aceite**: `state.md` abaixo do teto acordado; conte├║do antigo preservado no arquivo; teste REDÔåÆGREEN do contrato.
 
 ---
 
-### 🔹 IMP-0115: Índice Auto-Gerado de ADRs
+### ­ƒö╣ IMP-0115: ├ìndice Auto-Gerado de ADRs
 - **Categoria**: `DOCUMENTATION` | `MAINTAINABILITY`
-- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-102](docs/pull_requests/PR-CORP-102.md); evidência 2026-12-22: docs/adr/INDEX.md com 67 ADRs + `scripts/generate_adr_index.py --check`)
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-102](docs/pull_requests/PR-CORP-102.md); evid├¬ncia 2026-12-22: docs/adr/INDEX.md com 67 ADRs + `scripts/generate_adr_index.py --check`)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: existem 67 arquivos `ADR-*.md` em `docs/adr/` e nenhum índice/README; descobrir a decisão vigente de um tema exige grep manual.
-- **Solução Proposta**: gerar `docs/adr/INDEX.md` (ID, título, status/tema) a partir dos títulos e de um frontmatter mínimo (ou convenção de nome), com teste-guarda que reprova índice desatualizado.
-- **Benefícios Esperados**: navegação imediata e trava mecânica contra drift.
+- **Problema / Limita├º├úo Atual**: existem 67 arquivos `ADR-*.md` em `docs/adr/` e nenhum ├¡ndice/README; descobrir a decis├úo vigente de um tema exige grep manual.
+- **Solu├º├úo Proposta**: gerar `docs/adr/INDEX.md` (ID, t├¡tulo, status/tema) a partir dos t├¡tulos e de um frontmatter m├¡nimo (ou conven├º├úo de nome), com teste-guarda que reprova ├¡ndice desatualizado.
+- **Benef├¡cios Esperados**: navega├º├úo imediata e trava mec├ónica contra drift.
 - **Componentes Afetados**: `docs/adr/INDEX.md`, gerador em `scripts/` ou CLI, teste.
 - **Complexidade**: Baixa (S).
-- **Riscos**: índice vira teatro se não houver guarda → teste de regeneração.
-- **Critérios de Aceite**: índice cobre 100% dos ADRs; teste falha se um ADR novo não for regenerado.
+- **Riscos**: ├¡ndice vira teatro se n├úo houver guarda ÔåÆ teste de regenera├º├úo.
+- **Crit├®rios de Aceite**: ├¡ndice cobre 100% dos ADRs; teste falha se um ADR novo n├úo for regenerado.
 
 ---
 
-### 🔹 IMP-0116: Contrato de Documentação das Variáveis de Ambiente
+### ­ƒö╣ IMP-0116: Contrato de Documenta├º├úo das Vari├íveis de Ambiente
 - **Categoria**: `DOCUMENTATION` | `QUALITY`
-- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-102](docs/pull_requests/PR-CORP-102.md); evidência 2026-12-22: 7 variáveis CORP_* documentadas no .env.example + contrato de drift no teste)
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-102](docs/pull_requests/PR-CORP-102.md); evid├¬ncia 2026-12-22: 7 vari├íveis CORP_* documentadas no .env.example + contrato de drift no teste)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: o código lê 10+ variáveis (`CORP_GIT_TIMEOUT`, `CORP_MCP_STDIO_TIMEOUT`, `CORP_TEST_TIMEOUT`, `CORP_PREPUSH_WORKERS`, `CORP_DISABLE_ONNX_CACHE`, `CORP_STRUCTURAL_BUDGET`, `CORP_S1_CONFIDENCE_FLOOR`, `CORP_SWARM_*`, `CORP_OPENCODE_BIN`...), mas o `.env.example` documenta apenas as do swarm LLM.
-- **Solução Proposta**: tabela única em `.env.example` (ou `docs/ENVIRONMENT.md`) + teste que varre `os.environ.get("CORP_...")`/constantes no `src/` e exige que toda variável esteja documentada (e vice-versa, sem entradas podres).
-- **Benefícios Esperados**: operação previsível e fim dos knobs "secretos".
+- **Problema / Limita├º├úo Atual**: o c├│digo l├¬ 10+ vari├íveis (`CORP_GIT_TIMEOUT`, `CORP_MCP_STDIO_TIMEOUT`, `CORP_TEST_TIMEOUT`, `CORP_PREPUSH_WORKERS`, `CORP_DISABLE_ONNX_CACHE`, `CORP_STRUCTURAL_BUDGET`, `CORP_S1_CONFIDENCE_FLOOR`, `CORP_SWARM_*`, `CORP_OPENCODE_BIN`...), mas o `.env.example` documenta apenas as do swarm LLM.
+- **Solu├º├úo Proposta**: tabela ├║nica em `.env.example` (ou `docs/ENVIRONMENT.md`) + teste que varre `os.environ.get("CORP_...")`/constantes no `src/` e exige que toda vari├ível esteja documentada (e vice-versa, sem entradas podres).
+- **Benef├¡cios Esperados**: opera├º├úo previs├¡vel e fim dos knobs "secretos".
 - **Componentes Afetados**: `.env.example`, teste novo.
-- **Complexidade**: Baixa-Média (S-M).
-- **Riscos**: variáveis dinâmicas/prefixadas → allowlist explícita.
-- **Critérios de Aceite**: contrato verde no repo inteiro; entrada nova sem doc reprova.
+- **Complexidade**: Baixa-M├®dia (S-M).
+- **Riscos**: vari├íveis din├ómicas/prefixadas ÔåÆ allowlist expl├¡cita.
+- **Crit├®rios de Aceite**: contrato verde no repo inteiro; entrada nova sem doc reprova.
 
 ---
 
-### 🔹 IMP-0117: Job Windows no CI
+### ­ƒö╣ IMP-0117: Job Windows no CI
 - **Categoria**: `RELIABILITY` | `CI/CD`
-- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-103](docs/pull_requests/PR-CORP-103.md); evidência 2026-12-22: job `windows-smoke` + `timeout-minutes` em todos os jobs + `concurrency` com cancelamento)
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-103](docs/pull_requests/PR-CORP-103.md); evid├¬ncia 2026-12-22: job `windows-smoke` + `timeout-minutes` em todos os jobs + `concurrency` com cancelamento)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: todos os jobs do CI principal rodam em `ubuntu-latest`, mas o alvo operacional real é Windows (registro de DLLs, `taskkill /T /F`, resolução de `.venv\Scripts`, ctypes de RAM, launchers PowerShell); regressões de plataforma só aparecem na máquina do usuário.
-- **Solução Proposta**: job `windows-smoke` (`windows-latest`, tier `not slow`, `-n auto`) + `timeout-minutes` e `concurrency` com cancelamento nos workflows.
-- **Benefícios Esperados**: regressão Windows capturada no PR e menos runs obsoletos.
+- **Problema / Limita├º├úo Atual**: todos os jobs do CI principal rodam em `ubuntu-latest`, mas o alvo operacional real ├® Windows (registro de DLLs, `taskkill /T /F`, resolu├º├úo de `.venv\Scripts`, ctypes de RAM, launchers PowerShell); regress├Áes de plataforma s├│ aparecem na m├íquina do usu├írio.
+- **Solu├º├úo Proposta**: job `windows-smoke` (`windows-latest`, tier `not slow`, `-n auto`) + `timeout-minutes` e `concurrency` com cancelamento nos workflows.
+- **Benef├¡cios Esperados**: regress├úo Windows capturada no PR e menos runs obsoletos.
 - **Componentes Afetados**: `.github/workflows/ci.yml`.
-- **Complexidade**: Média (M).
-- **Riscos**: runner Windows mais lento/caro → smoke tier e timeout curto.
-- **Critérios de Aceite**: job Windows verde em PR de prova, com duração aceitável.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: runner Windows mais lento/caro ÔåÆ smoke tier e timeout curto.
+- **Crit├®rios de Aceite**: job Windows verde em PR de prova, com dura├º├úo aceit├ível.
 
 ---
 
-### 🔹 IMP-0118: `pip-audit` no CI + Dependabot
+### ­ƒö╣ IMP-0118: `pip-audit` no CI + Dependabot
 - **Categoria**: `SECURITY` | `CI/CD`
-- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-103](docs/pull_requests/PR-CORP-103.md); evidência 2026-12-22: `pip-audit --skip-editable` no CI + `.github/dependabot.yml` (pip/Actions) + dev deps)
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-103](docs/pull_requests/PR-CORP-103.md); evid├¬ncia 2026-12-22: `pip-audit --skip-editable` no CI + `.github/dependabot.yml` (pip/Actions) + dev deps)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: não há varredura de vulnerabilidades em dependências nem `dependabot.yml`; o scanner de segredos cobre credenciais, não CVEs de pacotes, e Actions ficam presas em versões antigas.
-- **Solução Proposta**: passo `pip-audit` no CI (com allowlist justificada para falso-positivo) e Dependabot semanal para `pip` e `github-actions`.
-- **Benefícios Esperados**: CVEs e Actions desatualizadas visíveis e atualizáveis por PR.
+- **Problema / Limita├º├úo Atual**: n├úo h├í varredura de vulnerabilidades em depend├¬ncias nem `dependabot.yml`; o scanner de segredos cobre credenciais, n├úo CVEs de pacotes, e Actions ficam presas em vers├Áes antigas.
+- **Solu├º├úo Proposta**: passo `pip-audit` no CI (com allowlist justificada para falso-positivo) e Dependabot semanal para `pip` e `github-actions`.
+- **Benef├¡cios Esperados**: CVEs e Actions desatualizadas vis├¡veis e atualiz├íveis por PR.
 - **Componentes Afetados**: `.github/workflows/ci.yml`, `.github/dependabot.yml`, `pyproject.toml` (extra `dev`).
 - **Complexidade**: Baixa (S).
-- **Riscos**: advisory sem fix disponível quebra o CI → allowlist com justificativa e data.
-- **Critérios de Aceite**: CI executa `pip-audit`; Dependabot abre PR de teste.
+- **Riscos**: advisory sem fix dispon├¡vel quebra o CI ÔåÆ allowlist com justificativa e data.
+- **Crit├®rios de Aceite**: CI executa `pip-audit`; Dependabot abre PR de teste.
 
 ---
 
-### 🔹 IMP-0119: Detecção Noturna de Testes Flaky
+### ­ƒö╣ IMP-0119: Detec├º├úo Noturna de Testes Flaky
 - **Categoria**: `QUALITY` | `RELIABILITY`
-- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-103](docs/pull_requests/PR-CORP-103.md); evidência 2026-12-22: `.github/workflows/flaky-nightly.yml` (smoke 2x com ordem aleatória; candidatos em artifact))
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-103](docs/pull_requests/PR-CORP-103.md); evid├¬ncia 2026-12-22: `.github/workflows/flaky-nightly.yml` (smoke 2x com ordem aleat├│ria; candidatos em artifact))
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: já houve flake real (teste de hook estourando timeout sob carga paralela); não há repetição, ordem aleatória nem quarentena, então flakes reaparecem como falha intermitente no pre-push.
-- **Solução Proposta**: `pytest-randomly` (seed no log) + job noturno repetindo o tier smoke 2× e publicando como artifact a lista de testes intermitentes; nada bloqueia o CI principal.
-- **Benefícios Esperados**: evidência para consertar/quarentenar em vez de rerodar às cegas.
+- **Problema / Limita├º├úo Atual**: j├í houve flake real (teste de hook estourando timeout sob carga paralela); n├úo h├í repeti├º├úo, ordem aleat├│ria nem quarentena, ent├úo flakes reaparecem como falha intermitente no pre-push.
+- **Solu├º├úo Proposta**: `pytest-randomly` (seed no log) + job noturno repetindo o tier smoke 2├ù e publicando como artifact a lista de testes intermitentes; nada bloqueia o CI principal.
+- **Benef├¡cios Esperados**: evid├¬ncia para consertar/quarentenar em vez de rerodar ├ás cegas.
 - **Componentes Afetados**: `pyproject.toml`, workflow noturno, `tests/conftest.py`.
-- **Complexidade**: Média (M).
-- **Riscos**: ordem aleatória expõe dependências ocultas entre testes → ganho, não écart dividers.
-- **Critérios de Aceite**: relatório noturno publicado com seed e testes instáveis.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: ordem aleat├│ria exp├Áe depend├¬ncias ocultas entre testes ÔåÆ ganho, n├úo ├®cart dividers.
+- **Crit├®rios de Aceite**: relat├│rio noturno publicado com seed e testes inst├íveis.
 
 ---
 
-### 🔹 IMP-0120: Guarda de Rede na Suíte (Hermeticidade Mecânica)
+### ­ƒö╣ IMP-0120: Guarda de Rede na Su├¡te (Hermeticidade Mec├ónica)
 - **Categoria**: `RELIABILITY` | `QUALITY`
-- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evidência 2026-12-22: guarda de socket no conftest + marker `allow_network` (smoke ao vivo marcado))
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evid├¬ncia 2026-12-22: guarda de socket no conftest + marker `allow_network` (smoke ao vivo marcado))
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: o `IMP-0090` tornou os subprocessos herméticos ao binário nu, mas nada impede um teste de abrir socket real: não há fixture de rede no `conftest.py`.
-- **Solução Proposta**: fixture autouse de sessão bloqueando `socket.connect`/`create_connection` fora de `localhost`/pipes, com marker `allow_network` para smoke ao vivo (já skip sem chave).
-- **Benefícios Esperados**: fim do egress acidental e de testes dependentes de rede.
+- **Problema / Limita├º├úo Atual**: o `IMP-0090` tornou os subprocessos herm├®ticos ao bin├írio nu, mas nada impede um teste de abrir socket real: n├úo h├í fixture de rede no `conftest.py`.
+- **Solu├º├úo Proposta**: fixture autouse de sess├úo bloqueando `socket.connect`/`create_connection` fora de `localhost`/pipes, com marker `allow_network` para smoke ao vivo (j├í skip sem chave).
+- **Benef├¡cios Esperados**: fim do egress acidental e de testes dependentes de rede.
 - **Componentes Afetados**: `tests/conftest.py`, marcador no `pyproject.toml`, allowlist pontual.
-- **Complexidade**: Média (M).
-- **Riscos**: falso bloqueio de clientes legítimos (MCP local) → allowlist de loopback.
-- **Critérios de Aceite**: suíte verde com a guarda; teste de prova (conexão real) reprova sem o marker.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: falso bloqueio de clientes leg├¡timos (MCP local) ÔåÆ allowlist de loopback.
+- **Crit├®rios de Aceite**: su├¡te verde com a guarda; teste de prova (conex├úo real) reprova sem o marker.
 
 ---
 
-### 🔹 IMP-0121: Sonda `swarm_llm` no `/sysinit`
+### ­ƒö╣ IMP-0121: Sonda `swarm_llm` no `/sysinit`
 - **Categoria**: `INTEGRATION` | `OBSERVABILITY`
-- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evidência 2026-12-22: `probe_swarm_llm_readiness` (provider/modelo/timeout/chave booleana) como 7ª sonda do /sysinit)
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evid├¬ncia 2026-12-22: `probe_swarm_llm_readiness` (provider/modelo/timeout/chave booleana) como 7┬¬ sonda do /sysinit)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: o `/sysinit` cobre estado/git, doctor, ONNX, handshake MCP, fast gate e adapters, mas não o executor LLM dos Gates: provedor, modelo, presença de chave (sem valor) e timeout só aparecem quando o Gate roda e degrada.
-- **Solução Proposta**: 7ª sonda read-only reportando `provider`, `model_ref`, chave configurada (booleano), timeout e se está na sessão do harness; `WARN` quando incompleto, nunca `FAIL` (LLM é opcional).
-- **Benefícios Esperados**: prontidão do swarm visível no wake-up.
+- **Problema / Limita├º├úo Atual**: o `/sysinit` cobre estado/git, doctor, ONNX, handshake MCP, fast gate e adapters, mas n├úo o executor LLM dos Gates: provedor, modelo, presen├ºa de chave (sem valor) e timeout s├│ aparecem quando o Gate roda e degrada.
+- **Solu├º├úo Proposta**: 7┬¬ sonda read-only reportando `provider`, `model_ref`, chave configurada (booleano), timeout e se est├í na sess├úo do harness; `WARN` quando incompleto, nunca `FAIL` (LLM ├® opcional).
+- **Benef├¡cios Esperados**: prontid├úo do swarm vis├¡vel no wake-up.
 - **Componentes Afetados**: `orchestrator/sysinit.py`, DTOs em `models/`, testes, `.agents/workflows/sysinit.md`.
-- **Complexidade**: Baixa-Média (S-M).
-- **Riscos**: sonda fazer chamada de rede no wake-up → apenas leitura de configuração.
-- **Critérios de Aceite**: sonda no relatório (texto/JSON) e no MCP `sysinit_probe`; teste RED→GREEN.
+- **Complexidade**: Baixa-M├®dia (S-M).
+- **Riscos**: sonda fazer chamada de rede no wake-up ÔåÆ apenas leitura de configura├º├úo.
+- **Crit├®rios de Aceite**: sonda no relat├│rio (texto/JSON) e no MCP `sysinit_probe`; teste REDÔåÆGREEN.
 
 ---
 
-### 🔹 IMP-0122: Holdout v3 Selado e Não Contaminado
+### ­ƒö╣ IMP-0122: Holdout v3 Selado e N├úo Contaminado
 - **Categoria**: `AI` | `QUALITY`
-- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evidência 2026-12-22: `test_v3.jsonl` + `split_v3_manifest.json` (35 respondíveis, disjunto de v1/v2) + janela `--since/--no-merges` + ADR-062 §10)
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evid├¬ncia 2026-12-22: `test_v3.jsonl` + `split_v3_manifest.json` (35 respond├¡veis, disjunto de v1/v2) + janela `--since/--no-merges` + ADR-062 ┬º10)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: o `ADR-062` registra que o split v2 pode ter sido informado pela `val` na seleção (`ADR-048`); os números de 90–92% do ONNX dependem de um conjunto possivelmente contaminado.
-- **Solução Proposta**: selecionar casos de commits posteriores ao selo v2 (nunca usados em treino/inspeção), selar com manifesto SHA-256, avaliar ONNX/maioria/heurística com CI bootstrap e McNemar, e publicar o relatório.
-- **Benefícios Esperados**: número honesto e independente do Sistema 1.
-- **Componentes Afetados**: `data/repo_splits/`, `eval/holdout.py`, CLI `eval-holdout --split`, `ADR-062 §9`.
-- **Complexidade**: Média (M).
-- **Riscos**: `n` pequeno → reportar CI e não concluir além do suportado.
-- **Critérios de Aceite**: split v3 selado, relatório reproduzível, decisão documentada de manter/ajustar o selo de 70%.
+- **Problema / Limita├º├úo Atual**: o `ADR-062` registra que o split v2 pode ter sido informado pela `val` na sele├º├úo (`ADR-048`); os n├║meros de 90ÔÇô92% do ONNX dependem de um conjunto possivelmente contaminado.
+- **Solu├º├úo Proposta**: selecionar casos de commits posteriores ao selo v2 (nunca usados em treino/inspe├º├úo), selar com manifesto SHA-256, avaliar ONNX/maioria/heur├¡stica com CI bootstrap e McNemar, e publicar o relat├│rio.
+- **Benef├¡cios Esperados**: n├║mero honesto e independente do Sistema 1.
+- **Componentes Afetados**: `data/repo_splits/`, `eval/holdout.py`, CLI `eval-holdout --split`, `ADR-062 ┬º9`.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: `n` pequeno ÔåÆ reportar CI e n├úo concluir al├®m do suportado.
+- **Crit├®rios de Aceite**: split v3 selado, relat├│rio reproduz├¡vel, decis├úo documentada de manter/ajustar o selo de 70%.
 
 ---
 
-### 🔹 IMP-0123: Denylist `CLI_ONLY` Explícita no Reachability
+### ­ƒö╣ IMP-0123: Denylist `CLI_ONLY` Expl├¡cita no Reachability
 - **Categoria**: `GOVERNANCE` | `ARCHITECTURE`
-- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evidência 2026-12-22: `DEFAULT_CLI_ONLY_ALLOWLIST` (vazia) + detecção de entradas podres no reachability)
+- **Status**: `VERIFIED` (merged [PR #137](https://github.com/jonatanciamarro/corporate-engineer/pull/137); Ref: [PR-CORP-104](docs/pull_requests/PR-CORP-104.md); evid├¬ncia 2026-12-22: `DEFAULT_CLI_ONLY_ALLOWLIST` (vazia) + detec├º├úo de entradas podres no reachability)
 - **Data de Descoberta**: 2026-12-22
-- **Problema / Limitação Atual**: pendência registrada no `IMP-0054`: módulos novos que legitimamente só fazem sentido na CLI não têm allowlist explícita como existe para `OFFLINE_TOOL`, gerando pressão para "inventar" um elo vivo ou deixar prateleira.
-- **Solução Proposta**: `DEFAULT_CLI_ONLY_ALLOWLIST` versionada e justificada (com detecção de entrada podre), mantendo `--strict` reprovando qualquer CLI-only não declarado.
-- **Benefícios Esperados**: fecha a última brecha de governança do reachability sem enfraquecer a trava.
+- **Problema / Limita├º├úo Atual**: pend├¬ncia registrada no `IMP-0054`: m├│dulos novos que legitimamente s├│ fazem sentido na CLI n├úo t├¬m allowlist expl├¡cita como existe para `OFFLINE_TOOL`, gerando press├úo para "inventar" um elo vivo ou deixar prateleira.
+- **Solu├º├úo Proposta**: `DEFAULT_CLI_ONLY_ALLOWLIST` versionada e justificada (com detec├º├úo de entrada podre), mantendo `--strict` reprovando qualquer CLI-only n├úo declarado.
+- **Benef├¡cios Esperados**: fecha a ├║ltima brecha de governan├ºa do reachability sem enfraquecer a trava.
 - **Componentes Afetados**: `quality/wiring_auditor.py`, `tests/test_runtime_reachability_audit.py`.
 - **Complexidade**: Baixa (S).
-- **Riscos**: allowlist virar válvula de escape → entradas justificadas e auditoria de entradas podres.
-- **Critérios de Aceite**: teste RED→GREEN; repo real continua zero órfãos.
+- **Riscos**: allowlist virar v├ílvula de escape ÔåÆ entradas justificadas e auditoria de entradas podres.
+- **Crit├®rios de Aceite**: teste REDÔåÆGREEN; repo real continua zero ├│rf├úos.
 
 ---
 
-### 🔹 IMP-0124: BDD/ATDD — Critérios `Given/When/Then` Executáveis do `grill-me_v2`
+### ­ƒö╣ IMP-0124: BDD/ATDD ÔÇö Crit├®rios `Given/When/Then` Execut├íveis do `grill-me_v2`
 - **Categoria**: `QUALITY` | `GOVERNANCE`
-- **Status**: `VERIFIED` (merged [PR #140](https://github.com/jonatanciamarro/corporate-engineer/pull/140); Ref: [PR-CORP-106](docs/pull_requests/PR-CORP-106.md); evidência 2026-12-26: RED certificado na Fase 2, GREEN 7 passed na Fase 3, suíte completa **959 passed, 1 skipped** + ruff/mypy/secrets 0 + contracts PASS na Fase 4, CI 5/5 verde no PR)
+- **Status**: `VERIFIED` (merged [PR #140](https://github.com/jonatanciamarro/corporate-engineer/pull/140); Ref: [PR-CORP-106](docs/pull_requests/PR-CORP-106.md); evid├¬ncia 2026-12-26: RED certificado na Fase 2, GREEN 7 passed na Fase 3, su├¡te completa **959 passed, 1 skipped** + ruff/mypy/secrets 0 + contracts PASS na Fase 4, CI 5/5 verde no PR)
 - **Data de Descoberta**: 2026-12-26
-- **Problema / Limitação Atual**: a Fase 1.2 (`grill-me_v2`) extrai requisitos em linguagem natural e a Fase 2 exige TDD, mas não há ponte executável entre os critérios de aceite e os testes RED: nenhum artefato BDD/Gherkin (`pytest-bdd`) existe no pipeline vivo (apenas menção na skill `test-collaboration` da LIBRARY). O SDD atual é informal — ADR + plano + DTOs dispersos, sem rastreabilidade critério→teste→código.
-- **Solução Proposta**: converter os critérios de aceite de cada `IMP` em cenários `.feature` (Given/When/Then) gerados/aprovados na Fase 1.2, executados via `pytest-bdd` como o RED da Fase 2; testes de unidade/PBT/mutation existentes continuam como estão. Sem módulo novo órfão: wiring via skill `corp-pipeline` (Fases 1.2/2), workflow `.agents/workflows/pipeline.md` e, se houver checker, `audit --contracts` — módulo de domínio novo só com os 6 elos da Invariante 9 ou declarado `OFFLINE_TOOL` justificado.
-- **Benefícios Esperados**: requisito negociado com o humano vira teste executável na mesma linguagem; fecha a rastreabilidade spec→teste do SDD informal; RED honesto desde o aceite, não só da unidade.
-- **Componentes Afetados**: `.agents/skills/grill-me_v2/`, `.agents/skills/corp-pipeline/SKILL.md` (Fases 1.2/2), `.agents/workflows/pipeline.md`, `tests/` (cenários), possivelmente `pyproject.toml` (`pytest-bdd`).
-- **Complexidade**: Baixa-Média (S-M) — cerimônia, não motor novo.
-- **Riscos**: Gherkin virar burocracia/teatro → limitar a MEDIUM/HIGH e a critérios de aceite reais do ticket (fast-path LOW intocado); steps frágeis acoplados à implementação → steps testam comportamento público, nunca internals.
-- **Critérios de Aceite**: 1 `IMP` piloto com `.feature` → RED na Fase 2 → GREEN na Fase 3; `audit --contracts`/pre-flight verdes; nenhum módulo CLI-only/órfão novo.
+- **Problema / Limita├º├úo Atual**: a Fase 1.2 (`grill-me_v2`) extrai requisitos em linguagem natural e a Fase 2 exige TDD, mas n├úo h├í ponte execut├ível entre os crit├®rios de aceite e os testes RED: nenhum artefato BDD/Gherkin (`pytest-bdd`) existe no pipeline vivo (apenas men├º├úo na skill `test-collaboration` da LIBRARY). O SDD atual ├® informal ÔÇö ADR + plano + DTOs dispersos, sem rastreabilidade crit├®rioÔåÆtesteÔåÆc├│digo.
+- **Solu├º├úo Proposta**: converter os crit├®rios de aceite de cada `IMP` em cen├írios `.feature` (Given/When/Then) gerados/aprovados na Fase 1.2, executados via `pytest-bdd` como o RED da Fase 2; testes de unidade/PBT/mutation existentes continuam como est├úo. Sem m├│dulo novo ├│rf├úo: wiring via skill `corp-pipeline` (Fases 1.2/2), workflow `.agents/workflows/pipeline.md` e, se houver checker, `audit --contracts` ÔÇö m├│dulo de dom├¡nio novo s├│ com os 6 elos da Invariante 9 ou declarado `OFFLINE_TOOL` justificado.
+- **Benef├¡cios Esperados**: requisito negociado com o humano vira teste execut├ível na mesma linguagem; fecha a rastreabilidade specÔåÆteste do SDD informal; RED honesto desde o aceite, n├úo s├│ da unidade.
+- **Componentes Afetados**: `.agents/skills/grill-me_v2/`, `.agents/skills/corp-pipeline/SKILL.md` (Fases 1.2/2), `.agents/workflows/pipeline.md`, `tests/` (cen├írios), possivelmente `pyproject.toml` (`pytest-bdd`).
+- **Complexidade**: Baixa-M├®dia (S-M) ÔÇö cerim├┤nia, n├úo motor novo.
+- **Riscos**: Gherkin virar burocracia/teatro ÔåÆ limitar a MEDIUM/HIGH e a crit├®rios de aceite reais do ticket (fast-path LOW intocado); steps fr├ígeis acoplados ├á implementa├º├úo ÔåÆ steps testam comportamento p├║blico, nunca internals.
+- **Crit├®rios de Aceite**: 1 `IMP` piloto com `.feature` ÔåÆ RED na Fase 2 ÔåÆ GREEN na Fase 3; `audit --contracts`/pre-flight verdes; nenhum m├│dulo CLI-only/├│rf├úo novo.
 
 ---
 
-### 🔹 IMP-0125: SDD Formal — Artefactos `requirements/design/tasks` Versionáveis com Rastreabilidade
+### ­ƒö╣ IMP-0125: SDD Formal ÔÇö Artefactos `requirements/design/tasks` Version├íveis com Rastreabilidade
 - **Categoria**: `ARCHITECTURE` | `GOVERNANCE`
-- **Status**: `VERIFIED` (merged [PR #142](https://github.com/jonatanciamarro/corporate-engineer/pull/142), squash `5ed2714`; Ref: [PR-CORP-108](docs/pull_requests/PR-CORP-108.md); evidência 2026-12-26: grill-me_v2 5 níveis + plan_v2 + Gate 1 CONFIRM, RED 7 failed/1 passed, GREEN 8 passed + contratos-alvo 30 passed, ruff 0, mypy 0, secrets 0, `audit --wiring --strict` PASS, `audit --contracts` sem `spec-traceability`, CI 5/5 verde)
+- **Status**: `VERIFIED` (merged [PR #142](https://github.com/jonatanciamarro/corporate-engineer/pull/142), squash `5ed2714`; Ref: [PR-CORP-108](docs/pull_requests/PR-CORP-108.md); evid├¬ncia 2026-12-26: grill-me_v2 5 n├¡veis + plan_v2 + Gate 1 CONFIRM, RED 7 failed/1 passed, GREEN 8 passed + contratos-alvo 30 passed, ruff 0, mypy 0, secrets 0, `audit --wiring --strict` PASS, `audit --contracts` sem `spec-traceability`, CI 5/5 verde)
 - **Data de Descoberta**: 2026-12-26
-- **Problema / Limitação Atual**: o pipeline já é spec-driven na prática (`grill-me_v2` → ADR → `plan_v2` com DTOs `_FrozenDTO`, STRIDE e rollback), mas a spec não é um artefacto único versionável e conferível: plano é artefato de chat (`RequestFeedback`), ADR registra decisões e não requisitos/testes. Não há como auditar mecanicamente "este requisito foi coberto por este teste/código".
-- **Solução Proposta**: artefactos por `IMP` (ex.: `docs/specs/IMP-XXXX/{requirements,design,tasks}.md`) gerados a partir do ADR/`plan_v2` no Gate 1, com IDs estáveis de requisito; checker read-only em `audit --contracts` reportando requisito sem teste ou teste sem requisito (WARN inicialmente, BLOCK só após calibração). Deriva do `IMP-0124` (cenários BDD são a camada executável dos requisitos).
-- **Benefícios Esperados**: spec auditável e diffável no PR; Gate 1/Gate 2 passam a conferir cobertura de requisitos, não só suíte verde; base para futuro codegen MDD sem adotá-lo agora.
+- **Problema / Limita├º├úo Atual**: o pipeline j├í ├® spec-driven na pr├ítica (`grill-me_v2` ÔåÆ ADR ÔåÆ `plan_v2` com DTOs `_FrozenDTO`, STRIDE e rollback), mas a spec n├úo ├® um artefacto ├║nico version├ível e confer├¡vel: plano ├® artefato de chat (`RequestFeedback`), ADR registra decis├Áes e n├úo requisitos/testes. N├úo h├í como auditar mecanicamente "este requisito foi coberto por este teste/c├│digo".
+- **Solu├º├úo Proposta**: artefactos por `IMP` (ex.: `docs/specs/IMP-XXXX/{requirements,design,tasks}.md`) gerados a partir do ADR/`plan_v2` no Gate 1, com IDs est├íveis de requisito; checker read-only em `audit --contracts` reportando requisito sem teste ou teste sem requisito (WARN inicialmente, BLOCK s├│ ap├│s calibra├º├úo). Deriva do `IMP-0124` (cen├írios BDD s├úo a camada execut├ível dos requisitos).
+- **Benef├¡cios Esperados**: spec audit├ível e diff├ível no PR; Gate 1/Gate 2 passam a conferir cobertura de requisitos, n├úo s├│ su├¡te verde; base para futuro codegen MDD sem adot├í-lo agora.
 - **Componentes Afetados**: `.agents/skills/plan_v2/`, `.agents/skills/corp-pipeline/SKILL.md` (Fase 1.3/Gate 1), `quality/` (checker de contratos), `docs/specs/`, testes do checker.
-- **Complexidade**: Média (M) — artefactos + checker com paridade anti-teatro.
-- **Riscos**: spec virar segunda fonte de verdade divergente do ADR → ADR é a decisão, spec é o requisito testável, com link bidirecional obrigatório; custo em tarefas LOW → fast-path dispensado, como nas Fases 1.5–1.7.
-- **Critérios de Aceite**: piloto MEDIUM/HIGH com spec versionada e checker reportando órfãos nos dois sentidos; ADR continua fonte das decisões; pre-flight e wiring verdes.
+- **Complexidade**: M├®dia (M) ÔÇö artefactos + checker com paridade anti-teatro.
+- **Riscos**: spec virar segunda fonte de verdade divergente do ADR ÔåÆ ADR ├® a decis├úo, spec ├® o requisito test├ível, com link bidirecional obrigat├│rio; custo em tarefas LOW ÔåÆ fast-path dispensado, como nas Fases 1.5ÔÇô1.7.
+- **Crit├®rios de Aceite**: piloto MEDIUM/HIGH com spec versionada e checker reportando ├│rf├úos nos dois sentidos; ADR continua fonte das decis├Áes; pre-flight e wiring verdes.
 
 ---
 
-### 🔹 IMP-0126: Contract-Driven Externo — Contratos Consumer/Provider das Tools MCP e Hooks
+### ­ƒö╣ IMP-0126: Contract-Driven Externo ÔÇö Contratos Consumer/Provider das Tools MCP e Hooks
 - **Categoria**: `QUALITY` | `INTEGRATION` | `RELIABILITY`
-- **Status**: `VERIFIED` (merged [PR #144](https://github.com/jonatanciamarro/corporate-engineer/pull/144), squash `8c7a198`; Ref: [PR-CORP-110](docs/pull_requests/PR-CORP-110.md), turnover [PR-CORP-111](docs/pull_requests/PR-CORP-111.md); evidência 2026-12-27: grill-me_v2 5 níveis + plan_v2 + Gates 1/2 CONFIRM em 2026-12-26, RED fail-closed manifesto ausente 3 failed, GREEN 3 passed (re-verificado localmente pós-merge), ruff/mypy/secrets 0, `audit --wiring --strict` PASS, CI 5/5 verde; ADR-070)
+- **Status**: `VERIFIED` (merged [PR #144](https://github.com/jonatanciamarro/corporate-engineer/pull/144), squash `8c7a198`; Ref: [PR-CORP-110](docs/pull_requests/PR-CORP-110.md), turnover [PR-CORP-111](docs/pull_requests/PR-CORP-111.md); evid├¬ncia 2026-12-27: grill-me_v2 5 n├¡veis + plan_v2 + Gates 1/2 CONFIRM em 2026-12-26, RED fail-closed manifesto ausente 3 failed, GREEN 3 passed (re-verificado localmente p├│s-merge), ruff/mypy/secrets 0, `audit --wiring --strict` PASS, CI 5/5 verde; ADR-070)
 - **Data de Descoberta**: 2026-12-26
-- **Problema / Limitação Atual**: os contratos hoje são DTOs Pydantic internos (`_FrozenDTO`) e o `audit --wiring` (64/64) prova fiação, mas nada testa o contrato visto pelo consumidor externo: schemas publicados das 27 tools MCP (`CorporateEngineerMCPServer`), payloads de `.agents/hooks.json`/plugin V2 e paridade harness↔servidor. Um campo renomeado num DTO quebra o harness silenciosamente até o runtime.
-- **Solução Proposta**: testes de contrato consumer/provider no estilo Pact (ou equivalente stdlib/Pydantic sem dependência nova, a decidir no Gate 1): gerar/verificar o schema publicado de cada tool MCP e dos eventos de hook contra fixtures versionadas do consumidor; divergência = RED na Fase 4. Reusa `RuntimeReachabilityAudit`/registries como fonte dos consumidores declarados.
-- **Benefícios Esperados**: quebra de contrato MCP/hook detectada no pre-flight, não em sessão viva; proteção direta do invariante "100% wired + 100% reachable".
+- **Problema / Limita├º├úo Atual**: os contratos hoje s├úo DTOs Pydantic internos (`_FrozenDTO`) e o `audit --wiring` (64/64) prova fia├º├úo, mas nada testa o contrato visto pelo consumidor externo: schemas publicados das 27 tools MCP (`CorporateEngineerMCPServer`), payloads de `.agents/hooks.json`/plugin V2 e paridade harnessÔåöservidor. Um campo renomeado num DTO quebra o harness silenciosamente at├® o runtime.
+- **Solu├º├úo Proposta**: testes de contrato consumer/provider no estilo Pact (ou equivalente stdlib/Pydantic sem depend├¬ncia nova, a decidir no Gate 1): gerar/verificar o schema publicado de cada tool MCP e dos eventos de hook contra fixtures versionadas do consumidor; diverg├¬ncia = RED na Fase 4. Reusa `RuntimeReachabilityAudit`/registries como fonte dos consumidores declarados.
+- **Benef├¡cios Esperados**: quebra de contrato MCP/hook detectada no pre-flight, n├úo em sess├úo viva; prote├º├úo direta do invariante "100% wired + 100% reachable".
 - **Componentes Afetados**: `src/corporate_engineer/mcp/server.py` (registry de tools), `quality/wiring_auditor.py`, `.opencode/plugins/corp-pipeline/`, `.agents/hooks.json`, testes de contrato em `tests/`.
-- **Complexidade**: Média (M).
-- **Riscos**: fixtures virarem snapshot-teatro que só espelham o código → gerar fixtures de consumidores declarados nos registries, não do schema em si; escopo explodir → começar pelas 27 tools + 5 hooks vivos.
-- **Critérios de Aceite**: mutação deliberada de campo de DTO/tool é capturada por teste de contrato (RED→GREEN); pre-flight verde; zero órfãos novos.
+- **Complexidade**: M├®dia (M).
+- **Riscos**: fixtures virarem snapshot-teatro que s├│ espelham o c├│digo ÔåÆ gerar fixtures de consumidores declarados nos registries, n├úo do schema em si; escopo explodir ÔåÆ come├ºar pelas 27 tools + 5 hooks vivos.
+- **Crit├®rios de Aceite**: muta├º├úo deliberada de campo de DTO/tool ├® capturada por teste de contrato (REDÔåÆGREEN); pre-flight verde; zero ├│rf├úos novos.
 ---
 
 ### ?? IMP-0127: Taxonomia *DD + Matriz de Ado??o por Risco (consolida??o dos pilotos)
@@ -2032,7 +2032,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0141: Eliminar execucao duplicada do loop dialetico em MEDIUM/HIGH
 - **Categoria**: `EFFICIENCY` | `ORCHESTRATOR` | `RELIABILITY`
-- **Status**: `SAVED_NOT_APPROVED` (aprovado pelo usuario em 2026-12-29 apenas para registro; implementacao exige Gate 1)
+- **Status**: `IMPLEMENTED` (Gate 1 CONFIRM 2026-12-30; branch feat/IMP-0141-dedupe-dialectical; fonte unica via AnticipationPlan.dialectical_result) (aprovado pelo usuario em 2026-12-29 apenas para registro; implementacao exige Gate 1)
 - **Prioridade**: P1 (diagnostico arquitetural do pipeline Fase 0 -> Gate 2, 2026-12-29)
 - **Data de Descoberta**: 2026-12-29
 - **Problema / Limitacao Atual**: em MEDIUM/HIGH o loop adversarial roda duas vezes no mesmo run: `ProactiveAnticipator.anticipate_with_spec` (chamado por `run_planning_dialectic_phase`) executa `_run_dialectical_stress_test` -> `run_dialectical_loop` na Fase 0 (`orchestrator/anticipator.py`) e, em seguida, `run_planning_dialectic_phase` executa `AdversarialLoopCoordinator.run_dialectical_loop` de novo (`orchestrator/graph_phases.py`) sobre o mesmo plano/risco. Os vereditos podem divergir (um alimenta o resumo do hook/antecipacao e outro alimenta 1.5-1.7/Gate 1), custando tempo/probes/LLM duplicados.

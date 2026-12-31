@@ -134,12 +134,13 @@ class PipelinePhaseExecutor:
         graph.step_plan(plan_text, include_adversarial=True)
         checkpoints_created.append(graph.save_checkpoint().name)
 
-        dialectical_coord = AdversarialLoopCoordinator()
-        dialectical_res = dialectical_coord.run_dialectical_loop(
-            plan_id=graph.task.ticket_id,
-            plan_text=plan_text,
-            risk_level=getattr(anticipation_plan, "risk_level", "MEDIUM"),
-        )
+        dialectical_res = getattr(anticipation_plan, "dialectical_result", None)
+        if dialectical_res is None:
+            dialectical_res = AdversarialLoopCoordinator().run_dialectical_loop(
+                plan_id=graph.task.ticket_id,
+                plan_text=plan_text,
+                risk_level=getattr(anticipation_plan, "risk_level", "MEDIUM"),
+            )
         graph.step_red_team(attack_report=dialectical_res.initial_attack)
         checkpoints_created.append(graph.save_checkpoint().name)
 

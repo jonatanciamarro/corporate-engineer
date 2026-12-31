@@ -71,17 +71,18 @@ class PipelinePhaseExecutor:
             "affected_tests": affected_tests,
         }
 
-        if affected_tests:
-            test_target = affected_tests[0]
-        elif spec.tdd_test_scenarios:
-            test_target = spec.tdd_test_scenarios[0]
-        else:
-            test_target = f"tests/test_{graph.task.ticket_id.lower().replace('-', '_')}.py"
+        from corporate_engineer.quality.spec_scaffold import bdd_tdd_details
 
+        risk_level = str((details.get("anticipation_plan") or {}).get("risk_level", "LOW"))
+        bdd = bdd_tdd_details(graph.workspace_path, graph.task.ticket_id, risk_level)
+        details["bdd"], details["spec_scaffold"] = bdd, bdd["spec_scaffold"]
+        bdd_feats = bdd["features"]
+        fallback = [f"tests/test_{graph.task.ticket_id.lower().replace('-', '_')}.py"]
+        test_target = (bdd_feats or affected_tests or spec.tdd_test_scenarios or fallback)[0]
         graph.step_tdd(test_target, dry_run=dry_run)
-        if affected_tests:
-            merged_tests = list(dict.fromkeys([*graph.state.test_files, *affected_tests]))
-            graph.state = graph.state.model_copy(update={"test_files": merged_tests})
+        if affected_tests or bdd_feats:
+            merged = [*graph.state.test_files, *affected_tests, *bdd_feats]
+            graph.state = graph.state.model_copy(update={"test_files": list(dict.fromkeys(merged))})
         return graph.save_checkpoint().name
 
     # -- Phase 1 -> 1.7: planning & adversarial dialectic -------------------

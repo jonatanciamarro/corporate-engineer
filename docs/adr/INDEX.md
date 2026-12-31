@@ -80,3 +80,4 @@
 | ADR-073 | [Strict audit no grafo bloqueia contratos/estrutura/reachability (IMP-0137)](ADR-073-imp0137-strict-audit-contracts-structure-reachability.md) |
 | ADR-074 | [Phase-contract audit no run real (IMP-0138)](ADR-074-imp0138-phase-contract-runtime.md) |
 | ADR-075 | [Fonte ?nica do veredito adversarial por run (IMP-0141)](ADR-075-imp0141-dedupe-dialectical-loop.md) |
+| ADR-076 | [BDD/ATDD execut?vel na Fase 2 para MEDIUM/HIGH (IMP-0140)](ADR-076-imp0140-bdd-tdd-phase.md) |

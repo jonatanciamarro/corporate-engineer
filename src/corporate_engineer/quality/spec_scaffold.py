@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any
 
 from corporate_engineer.models import (
     SpecScaffoldEloStatus,
@@ -179,3 +180,37 @@ def write_scaffold_stub(report: SpecScaffoldReport, workspace_root: Path) -> Pat
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(report.suggested_test_stub, encoding="utf-8")
     return target
+
+
+def bdd_tdd_details(workspace: Path, ticket_id: str, risk_level: str) -> dict[str, Any]:
+    """BDD/ATDD discovery for Phase 2 (IMP-0140): scaffold read-only + feature match."""
+    required = risk_level in ("MEDIUM", "HIGH")
+    scaffold: dict[str, Any] = {"req_ids": [], "warnings": []}
+    features: list[str] = []
+    if required:
+        spec_dir = workspace / "docs" / "specs" / ticket_id
+        req_ids: list[str] = []
+        if spec_dir.is_dir():
+            report = scan_spec_scaffold(spec_dir, workspace)
+            req_ids = [r.req_id for r in report.requirements]
+            scaffold = {"req_ids": req_ids, "warnings": list(report.warnings)}
+        else:
+            scaffold["warnings"] = ["spec dir ausente"]
+        tokens = [ticket_id, *req_ids]
+        features_dir = workspace / "tests" / "features"
+        if features_dir.is_dir():
+            for feat in sorted(features_dir.glob("*.feature")):
+                text = feat.read_text(encoding="utf-8", errors="ignore")
+                if any(tok and tok in text for tok in tokens):
+                    features.append(feat.relative_to(workspace).as_posix())
+    satisfied = bool(features) if required else True
+    warning = ""
+    if required and not satisfied:
+        warning = f"BDD obrigatorio ({risk_level}) sem .feature aplicavel para {ticket_id}."
+    return {
+        "required": required,
+        "satisfied": satisfied,
+        "features": features,
+        "warning": warning,
+        "spec_scaffold": scaffold,
+    }

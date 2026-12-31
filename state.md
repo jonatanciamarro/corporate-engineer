@@ -11,7 +11,7 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `docs/turnover-reactivation-2026-12-31` | 🟡 Turnover 2026-12-31 (PR-CORP-119; `main` `d49f519`). Abertos: #166 (IMP-0138, conflito), #167 (IMP-0141), #168 (IMP-0140, draft). |
+| **Branch Ativa** | `feat/IMP-0138-phase-contract-runtime` | 🟡 IMP-0138 (phase-contract audit no run real; PR #166; base `main` `c8227d5`). Stack: IMP-0138 → IMP-0141 (#167) → IMP-0140 (#168, draft). |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ativo e verificado em 2026-12-31 (`doctor` HEALTHY); histórico de recuperações consolidado na Seção 5 |
 | **Armazenamento Total** | 🟢 **70.4 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.14.1`) |
 | **Testes (Pytest + Hypothesis)** | 🟢 **959 passed, 1 skipped (suíte completa, 2026-12-26)** | Histórico consolidado na Seção 5 (último: suíte completa **959 passed** em 2026-12-26, 490.41s, inclui piloto BDD do `IMP-0124`; smoke anterior **726 passed** em 2026-12-23) |
@@ -29,27 +29,7 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-> **Onda Ativa**: IMP-0139 (#164), IMP-0137 (#165) e fix de CI (#170, `d49f519`) mergeados; abertos: IMP-0138 (#166, conflito), IMP-0141 (#167), IMP-0140 (#168, draft). Ordem: IMP-0138 -> IMP-0141 -> IMP-0140.
-
-### Onda Concluída ✅ — Programa de Sprints `IMP-0086`–`IMP-0105` (20 melhorias aprovadas em 2026-12-22):
-- **Sprint 1** (registro & sinal de sessão, [PR #125](https://github.com/jonatanciamarro/corporate-engineer/pull/125)): `IMP-0089` logs no `.gitignore`; `IMP-0093` `state.md` compacto; `IMP-0094` tabela do backlog aposentada; `IMP-0103` drift "merged" no resumo.
-- **Sprint 2** (confiabilidade do harness, [PR #126](https://github.com/jonatanciamarro/corporate-engineer/pull/126)): `IMP-0086` motivo da falha no audit; `IMP-0087` workers do pre-push por env; `IMP-0100` descoberta de interpretador no launcher; `IMP-0101` remediação no bloqueio do guard.
-- **Sprint 3** (CI & cobertura, [PR #127](https://github.com/jonatanciamarro/corporate-engineer/pull/127)): `IMP-0091` sem slow duplicado; `IMP-0092` piso de cobertura (85, baseline 87%); `IMP-0099` mutation nightly; `IMP-0104` cobertura combinada.
-- **Sprint 4** (governança & eval, [PR #128](https://github.com/jonatanciamarro/corporate-engineer/pull/128)): `IMP-0088` drift de registro do backlog; `IMP-0095` calibração NLI; `IMP-0096` drift do eval vs `ADR-062`; `IMP-0098` smoke do swarm com fixture.
-- **Sprint 5** (IA, integração & docs, [PR #129](https://github.com/jonatanciamarro/corporate-engineer/pull/129)): `IMP-0090` hermeticidade dos subprocessos; `IMP-0097` backoff 429; `IMP-0102` restantes do `ADR-067 §5` decididos; `IMP-0105` `RUNBOOK` operacional.
-
-### Onda Concluída ✅ — `IMP-0085` (Teste CHAOS do launcher hermético ao `PATH`) — **VERIFIED (MERGED [PR #122](https://github.com/jonatanciamarro/corporate-engineer/pull/122) / `c04f6df`; turnover [PR #123](https://github.com/jonatanciamarro/corporate-engineer/pull/123) / `e128e17`; [PR-CORP-093](docs/pull_requests/PR-CORP-093.md))**:
-- **PATH hermético no subprocesso**: `tests/test_fallback_telemetry_and_onnx_default.py` injeta `env` com o diretório de `sys.executable` à frente do `PATH` ambiente no CHAOS do `launch_mcp.mjs` -- o fallback `python` sempre resolve, sem depender da máquina (mesmo padrão do `IMP-0083`).
-- **TDD A/B**: RED já observado no pre-push de 2026-12-21 (`spawnSync python ENOENT`); GREEN `1 passed` com e sem `.venv\Scripts` no `PATH`, arquivo **8 passed**, Ruff `0`, Mypy `0`.
-
-### Onda Concluída ✅ — Análise do Guia E2E de Engenharia Corporativa (docs-only) — **VERIFIED (MERGED [PR #118](https://github.com/jonatanciamarro/corporate-engineer/pull/118) / `0b16c9a`)**:
-- **Documento** `docs/plans/ANALYSIS-E2E-GUIDE-CORPORATE-REALITY.md`: mapeamento das 6 fases do guia do usuário contra o projeto, o que o guia acerta/simplifica (com evidências reais do repo) e a Seção 7 proposta (lado humano & operacional: ambiente que quebra, ticket ruim, review político, on-call/incidente, legado).
-- **Corp-Pipeline**: Fase 0 com refiner CLI; risco LOW (fast-path, sem dialética); Gates 1/2 aprovados pelo usuário; secret scan PASS; zero código alterado; CI 3/3 verde (Pre-Flight, Slow Tier, AST Self-Healing).
-
-### Onda Ativa 🟡 — `IMP-0084` (Contrato `state-branch` aceita drift pós-merge) — **IMPLEMENTED (branch `fix/IMP-0084-state-branch-merged-drift`; [PR-CORP-092](docs/pull_requests/PR-CORP-092.md))**:
-- **Drift pós-merge deixa de bloquear**: `_check_state_sync` só reprova quando a branch registrada no `state.md` difere do HEAD **e não foi mergeada** nele (checagem inline via `git merge-base --is-ancestor`, sem novo método na classe -- baseline estrutural respeitado). Depois de um merge a `main` lista legitimamente a branch recém-mergeada; divergência não mergeada (ou branch desconhecida) continua `BLOCK`.
-- **TDD**: 2 testes novos em `tests/test_contract_enforcer_auto_pipeline.py` (merged não bloqueia; unmerged continua bloqueando) RED→GREEN; arquivo 18/18.
-
+> **Onda Ativa**: IMP-0138 (PR #166) phase-contract audit no run real (captura de eventos + bloqueio antes do Gate 2), rebased sobre `main` `c8227d5`; empilhados IMP-0141 (#167) e IMP-0140 (#168, draft).
 
 > 📚 Conteúdo anterior arquivado em [docs/history/state_archive_v2.md](docs/history/state_archive_v2.md) (`IMP-0114`).
 
@@ -106,6 +86,7 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2026-12-31` | Corp-Pipeline (IMP-0138) | Phase-contract audit no run real: `run_pipeline` captura eventos e bloqueia antes do Gate 2; helpers em `phase_outcomes.py`; PR-CORP-121 (#166). |
 | `2026-12-31` | Corp-Pipeline (CI fix) | Teste legado de `code_executor` alinhado a REQ-IMP-0136-03 (live `dry_run=False`); outcomes em `phase_outcomes.py` (graph_phases <800 LOC). PR-CORP-120 (#170, `d49f519`). |
 | `2026-12-31` | Corp-Pipeline (Reativação) | Reset removeu `uv`/base 3.11.9; recuperado via automation (`uv.zip` + `uv python install 3.11.9`), `.venv` OK, PATH/`safe.directory`; `doctor` HEALTHY 5/5, **24 passed** hooks/wiring, `sysinit` 7/7; `main` `ad5de4b`. Turnover PR-CORP-119. |
 | `2026-12-29` | Corp-Pipeline Master Orchestrator (IMP-0136 Gate 1+RED/GREEN) | Gate 1 CONFIRM; ADR-071/plan/spec REQ-01..06; `code_executor.py` (OpenCode default, fail-closed path/segredo/timeout/binário ausente); CLI `--executor` + graph fail-closed precoce; 7+18 testes verdes; ruff/mypy/wiring PASS. |

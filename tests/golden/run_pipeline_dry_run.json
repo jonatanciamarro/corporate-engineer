@@ -61,6 +61,7 @@
     "gate_2_advisory",
     "gate_history",
     "is_simulated",
+    "phase_contract",
     "phase_history",
     "pr_url",
     "secret_scan",

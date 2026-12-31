@@ -36,6 +36,7 @@ from corporate_engineer.models import (
 from corporate_engineer.orchestrator.delivery_phases import DeliveryPhaseExecutor
 from corporate_engineer.orchestrator.frontier_advisor import FrontierStaffAdvisorEngine
 from corporate_engineer.orchestrator.graph_phases import PipelinePhaseExecutor
+from corporate_engineer.orchestrator.phase_outcomes import build_initial_run_details
 from corporate_engineer.orchestrator.staff_mentor import StaffMentorEngine
 from corporate_engineer.quality.phase_contract import (
     ENGINE_ADVISORY,
@@ -70,21 +71,6 @@ PIPELINE_TRANSITIONS: tuple[dict[str, str], ...] = (
 )
 
 
-def _initial_run_warnings(dry_run: bool, no_executor: bool) -> list[str]:
-    """Build the run warnings for simulation modes (dry-run / no executor)."""
-    warnings: list[str] = []
-    if dry_run:
-        warnings.append(
-            "Dry-run simulation mode active: source mutations and remote git push are disabled."
-        )
-    if no_executor:
-        warnings.append(
-            "No code_executor provided for live run (dry_run=False); "
-            "delivery blocked (SIMULATED_NO_EXECUTOR)."
-        )
-    return warnings
-
-
 class AutonomousEngineeringGraph:
     def __init__(
         self,
@@ -103,6 +89,7 @@ class AutonomousEngineeringGraph:
         self.quality_runner = QualityGateRunner(project_root=self.workspace_path)
         self._phase_executor = PipelinePhaseExecutor(self)
         self._delivery_executor = DeliveryPhaseExecutor(self)
+        self._phase_events: list[Any] | None = None
 
     @property
     def workspace_path(self) -> Path:
@@ -757,12 +744,9 @@ class AutonomousEngineeringGraph:
         t0 = time.perf_counter()
         checkpoints_created: list[str] = []
         no_executor = (not dry_run) and (code_executor is None)
-        is_simulated = dry_run or no_executor
-        warnings = _initial_run_warnings(dry_run, no_executor)
-        execution_mode = (
-            "custom-code-executor" if code_executor is not None else "deterministic-pipeline"
+        warnings, details, execution_mode, is_simulated = build_initial_run_details(
+            dry_run, no_executor, code_executor
         )
-        details: dict[str, Any] = {"execution_mode": execution_mode, "is_simulated": is_simulated}
         if no_executor:
             msg = (
                 "Live run requires a code executor. Use --executor opencode (default) or "
@@ -770,15 +754,19 @@ class AutonomousEngineeringGraph:
             )
             warnings.append(msg)
             return self._build_no_executor_report(msg, warnings, details, dry_run, t0)
-        with self.tracer.span(
-            "dag.lifecycle.pipeline",
-            attributes={
-                "ticket_id": self.task.ticket_id,
-                "dry_run": dry_run,
-                "execution_mode": execution_mode,
-                "is_simulated": is_simulated,
-            },
+        with (
+            self.tracer.span(
+                "dag.lifecycle.pipeline",
+                attributes={
+                    "ticket_id": self.task.ticket_id,
+                    "dry_run": dry_run,
+                    "execution_mode": execution_mode,
+                    "is_simulated": is_simulated,
+                },
+            ),
+            PhaseEventRecorder().capture() as phase_events,
         ):
+            self._phase_events = phase_events
             loop_outcome = self._phase_executor.run_pipeline_loop(
                 dry_run=dry_run,
                 strict_audit=strict_audit,

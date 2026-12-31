@@ -48,6 +48,10 @@ class PhaseEventRecorder:
     @contextmanager
     def capture(self) -> Iterator[list[PhaseEvent]]:
         """Activate recording for the current context and yield the backing event list."""
+        parent = _ACTIVE_EVENTS.get()
+        if parent is not None:
+            yield parent
+            return
         events: list[PhaseEvent] = []
         token = _ACTIVE_EVENTS.set(events)
         try:

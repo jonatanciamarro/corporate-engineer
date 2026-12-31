@@ -179,7 +179,11 @@ def test_cli_run_markdown_output(capsys, tmp_path: Path) -> None:
 
 
 def test_graph_run_pipeline_execution_mode_and_custom_executor(tmp_path: Path) -> None:
-    """Verifica execution_mode determinístico por padrão e suporte a code_executor customizado."""
+    """Verifica execution_mode determinístico no dry-run e executor custom no caminho live.
+
+    REQ-IMP-0136-03: dry-run não invoca executor; por isso o executor customizado
+    é exercitado com ``dry_run=False`` (run live simulado com stub determinístico).
+    """
     from corporate_engineer.models import CodeDiff, RevisedPromptSpec
 
     task_det = TaskInput(
@@ -226,13 +230,14 @@ def test_graph_run_pipeline_execution_mode_and_custom_executor(tmp_path: Path) -
     )
     graph_custom = AutonomousEngineeringGraph(task=task_custom, router=router)
     report_custom = graph_custom.run_pipeline(
-        dry_run=True,
+        dry_run=False,
         strict_audit=False,
         auto_approve_gates=True,
         code_executor=custom_diff_executor,
     )
 
-    assert report_custom.status == "DRY_RUN_SIMULATED"
+    assert report_custom.status == "SUCCESS"
+    assert report_custom.is_simulated is False
     assert report_custom.details["execution_mode"] == "custom-code-executor"
     assert len(captured) == 1
     assert isinstance(captured[0][1], RevisedPromptSpec)
@@ -252,11 +257,12 @@ def test_graph_run_pipeline_execution_mode_and_custom_executor(tmp_path: Path) -
         router=router,
     )
     report_str = graph_str.run_pipeline(
-        dry_run=True,
+        dry_run=False,
         strict_audit=False,
         auto_approve_gates=True,
         code_executor=lambda target, spec: f"# Generated for {target}\nVALUE = 123\n",
     )
+    assert report_str.status == "SUCCESS"
     assert report_str.details["execution_mode"] == "custom-code-executor"
     assert report_str.code_changes_count == 1
     assert "VALUE = 123" in graph_str.state.code_changes[0].new_content

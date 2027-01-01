@@ -228,9 +228,15 @@ class ContextAwarePromptRefiner:
                 "staff",
                 "quiz",
                 "didátic",
+                "3 camadas",
+                "simples pratico detalhado",
+                "staff-brief",
+                "orientacao",
+                "orientação",
             ],
             "modules": [
                 "src/corporate_engineer/orchestrator/staff_mentor.py",
+                "src/corporate_engineer/orchestrator/mentor_layers.py",
             ],
         },
         "advisor": {

@@ -21,7 +21,6 @@ from corporate_engineer.cli.commands.orchestrator import (
     register_dag_parser,
     register_dialectic_parser,
     register_run_parser,
-    register_staff_brief_parser,
     register_swarm_parser,
 )
 from corporate_engineer.cli.commands.pr import register_pr_parser
@@ -40,6 +39,7 @@ from corporate_engineer.cli.commands.rag import (
     register_index_parser,
 )
 from corporate_engineer.cli.commands.spec_scaffold import register_spec_scaffold_parser
+from corporate_engineer.cli.commands.staff_brief import register_staff_brief_parser
 from corporate_engineer.cli.commands.sysinit import register_sysinit_parser
 from corporate_engineer.cli.commands.system_one import (
     register_benchmark_parser,

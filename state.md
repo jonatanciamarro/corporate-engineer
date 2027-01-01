@@ -11,7 +11,7 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `feat/IMP-0146-mentor-3layer` | 🟡 IMP-0146 (P0-5 mentor em 3 camadas) em implementação; #179 (IMP-0145) mergeado. |
+| **Branch Ativa** | `main` | IMP-0147 (#181) mergeado; proximo P1: IMP-0148. |
 
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ativo e verificado em 2026-12-31 (`doctor` HEALTHY); histórico de recuperações consolidado na Seção 5 |
 | **Armazenamento Total** | 🟢 **70.4 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.14.1`) |
@@ -30,8 +30,7 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-> **Onda Ativa**: IMP-0142 (#176) a IMP-0145 (#179) mergeados. Em andamento: **IMP-0146** (template único Simples/Prático/Detalhado + bloco Risco/Impacto/Alternativa/Rollback via `staff-brief --brief/--detailed`). Próximo: IMP-0147 (P1).
-
+> **Onda Ativa**: IMP-0142 (#176) a IMP-0147 (#181) mergeados. Concluido: IMP-0146 (mentor 3 camadas, #180) e IMP-0147 (interview-coach, #181). Proximo P1: IMP-0148 (raciocinio por problema anexado a tarefa/PR).
 > 📚 Conteúdo anterior arquivado em [docs/history/state_archive_v2.md](docs/history/state_archive_v2.md) (`IMP-0114`).
 
 ## 3. Roteiro Consolidado do Framework (Roadmap)

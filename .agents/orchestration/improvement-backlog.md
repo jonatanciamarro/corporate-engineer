@@ -2061,7 +2061,7 @@ Este cat├ílogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline
 
 ### ✅ IMP-0143: Modos de enforcement por maturidade (advisory -> guarded -> strict)
 - **Categoria**: `SECURITY` | `DX` | `CI`
-- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P0)
+- **Status**: `VERIFIED` (mergeado em 2027-01-01 via PR #180; CI verde)
 - **Prioridade**: P0
 - **Data de Descoberta**: 2027-01-01
 - **Problema / Limitacao Atual**: enforcement total assusta time legado; falta graduacao.
@@ -2121,7 +2121,7 @@ Este cat├ílogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline
 
 ### ✅ IMP-0147: Modo Live Coding / Interview (raciocinio passo a passo)
 - **Categoria**: `LEARNING` | `DX`
-- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P1)
+- **Status**: `VERIFIED` (mergeado em 2027-01-01 via PR #181; CI verde)
 - **Prioridade**: P1
 - **Data de Descoberta**: 2027-01-01
 - **Problema / Limitacao Atual**: falta treino estruturado de raciocinio para entrevistas/live coding.

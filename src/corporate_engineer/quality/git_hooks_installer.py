@@ -85,10 +85,10 @@ PRE_PUSH_SCRIPT = """#!/usr/bin/env sh
 # Corp-Pipeline Git Hook: pre-push
 # Enforces Strict Pre-Flight Audit (smoke tier) before code is pushed to remote origin
 # IMP-0054 / ADR-046: smoke tier (-m "not slow") with explicit timeout budget.
+# IMP-0134: optional fast mode (blast-radius tests + light gates). Default remains strict.
 # Windows: force UTF-8 so emoji/status output never fails under cp1252 consoles.
 export PYTHONIOENCODING=utf-8
 
-echo "🚀 [CORP-PIPELINE PRE-PUSH] Running Strict Pre-Flight Audit (smoke tier)..."
 if [ -f ".venv/Scripts/python" ]; then
     PYTHON_CMD=".venv/Scripts/python"
 elif [ -f ".venv/bin/python" ]; then
@@ -97,6 +97,36 @@ else
     PYTHON_CMD="python"
 fi
 
+# IMP-0134: CORP_PREPUSH_MODE=fast runs blast-radius tests + light gates (opt-in).
+# Default/unknown = strict (full smoke audit). CI remains strict and mandatory.
+CORP_PREPUSH_MODE="${CORP_PREPUSH_MODE:-strict}"
+if [ "$CORP_PREPUSH_MODE" = "fast" ]; then
+    echo "🚀 [CORP-PIPELINE PRE-PUSH] Running FAST Pre-Flight (blast-radius + light gates)..."
+    $PYTHON_CMD .agents/skills/corp-pipeline/scripts/secret_scanner.py .
+    if [ $? -ne 0 ]; then
+        echo "❌ [PRE-PUSH REJECTED] Secret scan failed! Fix all errors before pushing."
+        exit 1
+    fi
+    $PYTHON_CMD -m corporate_engineer.cli audit --contracts --contracts-scope push --path .
+    if [ $? -ne 0 ]; then
+        echo "❌ [PRE-PUSH REJECTED] Contract audit failed! Fix all errors before pushing."
+        exit 1
+    fi
+    $PYTHON_CMD -m corporate_engineer.cli audit --wiring --strict
+    if [ $? -ne 0 ]; then
+        echo "❌ [PRE-PUSH REJECTED] Wiring audit failed! Fix all errors before pushing."
+        exit 1
+    fi
+    CORP_TEST_TIMEOUT="${CORP_TEST_TIMEOUT:-900}" $PYTHON_CMD -m corporate_engineer.cli test-surgical --base-branch "${CORP_PREPUSH_BASE_BRANCH:-main}"
+    if [ $? -ne 0 ]; then
+        echo "❌ [PRE-PUSH REJECTED] Surgical tests failed! Fix all errors before pushing."
+        exit 1
+    fi
+    echo "✅ [CORP-PIPELINE PRE-PUSH] FAST Pre-Flight PASS (CI still runs strict). Pushing to origin..."
+    exit 0
+fi
+
+echo "🚀 [CORP-PIPELINE PRE-PUSH] Running Strict Pre-Flight Audit (smoke tier)..."
 # IMP-0087: worker count is configurable per machine (default: auto).
 # Low-RAM sandboxes can export CORP_PREPUSH_WORKERS=2 before pushing.
 CORP_TEST_TIMEOUT=900 $PYTHON_CMD -m corporate_engineer.cli audit --strict --test-marker "not slow" --workers "${CORP_PREPUSH_WORKERS:-auto}"

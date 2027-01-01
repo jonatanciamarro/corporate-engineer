@@ -29,7 +29,7 @@ Repository-wide operating standards and instructions for AI agents working in `c
 ## Standards & Operating Invariants
 
 1. **Corp-Pipeline by Default**: All incoming tasks enter the Corp-Pipeline orchestration loop (Phases 0-6).
-2. **State Tracking**: Always read `state.md` at session start and update it before completing any session or work item.
+2. **Boot Obrigatório (antes da Fase 0)**: Ler `docs/AI_AGENT_GUIDE.md` **antes de qualquer coisa** (antes da Fase 0), depois ler `state.md`, e só então iniciar a Fase 0. Atualizar `state.md` antes de concluir qualquer sessão/item de trabalho.
 3. **Shift-Left TDD**: Write a failing test in `tests/` before modifying implementation in `src/`.
 4. **Strict Typing & Pydantic v2**: Follow PEP 8 and Python 3.11 idioms with explicit type hints everywhere.
 5. **Pre-Flight Mandatory**: Execute `/preflight` and verify 0 errors across all 4 checks before submitting work.

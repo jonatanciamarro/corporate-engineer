@@ -1,7 +1,7 @@
 # Estado Atual do Projeto (`state.md`)
 
 > **Documento Vivo de Estado e Continuidade de Sessão**  
-> *Este arquivo DEVE ser lido no início de cada sessão por qualquer agente e atualizado ao final de cada entrega para garantir transição suave e contexto perene.*
+> *Antes de qualquer coisa na Fase 0 (antes de tudo), ler `docs/AI_AGENT_GUIDE.md`. Em seguida, este arquivo (`state.md`) DEVE ser lido no início de cada sessão por qualquer agente e atualizado ao final de cada entrega para garantir transição suave e contexto perene.*
 
 ---
 

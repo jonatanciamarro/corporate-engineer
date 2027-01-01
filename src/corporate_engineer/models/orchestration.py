@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from corporate_engineer.models.adversarial import (
     AdversarialVerdict,
     ChaosTestCase,
+    DialecticalLoopResult,
 )
 from corporate_engineer.models.base import _FrozenDTO
 from corporate_engineer.models.quality import (
@@ -251,6 +252,10 @@ class AnticipationPlan(_FrozenDTO):
     adversarial_verdict: AdversarialVerdict | None = Field(
         default=None,
         description="Optional Red Team + Transcendence verdict for medium/high risk tasks",
+    )
+    dialectical_result: DialecticalLoopResult | None = Field(
+        default=None,
+        description="Single-source dialectical loop result reused by Phases 1.5-1.7 (IMP-0141)",
     )
     dialectical_summary: str = Field(
         default="",

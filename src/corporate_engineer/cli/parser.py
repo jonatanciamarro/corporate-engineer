@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 
 from corporate_engineer.cli.commands.advisor import register_gate_advise_parser
+from corporate_engineer.cli.commands.data_governance import register_data_governance_parser
 from corporate_engineer.cli.commands.evaluation import (
     register_eval_drift_parser,
     register_eval_holdout_parser,
@@ -85,6 +86,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_spec_scaffold_parser(subparsers)
     register_init_parser(subparsers)
     register_pr_report_parser(subparsers)
+    register_data_governance_parser(subparsers)
     register_sysinit_parser(subparsers)
 
     return parser

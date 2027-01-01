@@ -8,6 +8,7 @@ from __future__ import annotations
 import sys
 
 from corporate_engineer.cli.commands.advisor import handle_gate_advise
+from corporate_engineer.cli.commands.data_governance import handle_data_governance
 from corporate_engineer.cli.commands.evaluation import handle_eval_drift, handle_eval_holdout
 from corporate_engineer.cli.commands.init import handle_init
 from corporate_engineer.cli.commands.lora import handle_lora
@@ -75,6 +76,7 @@ _DISPATCH_MAP = {
     "spec-scaffold": handle_spec_scaffold,
     "init": handle_init,
     "pr-report": handle_pr_report,
+    "data-governance": handle_data_governance,
 }
 
 

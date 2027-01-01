@@ -3,6 +3,15 @@ Quality Gate, TDD and Secret Audit module.
 """
 
 from corporate_engineer.quality.contract_enforcer import ContractEnforcer
+from corporate_engineer.quality.data_governance import (
+    ClassificationResult,
+    RedactingLogFilter,
+    SafeActionDecision,
+    classify_text,
+    evaluate_safe_action,
+    load_safe_mode,
+    redact_text,
+)
 from corporate_engineer.quality.doctor import (
     EnvironmentDoctor,
     register_windows_dll_directories,
@@ -48,6 +57,7 @@ __all__ = [
     "ASTMutationEngine",
     "CanonicalSecretScanner",
     "CapabilityWiringAuditor",
+    "ClassificationResult",
     "ContractEnforcer",
     "EnvironmentDoctor",
     "PhaseContractAuditor",
@@ -55,6 +65,8 @@ __all__ = [
     "PrGateReport",
     "QualityGateRunner",
     "RealityAuditEngine",
+    "RedactingLogFilter",
+    "SafeActionDecision",
     "SafeStorageCleaner",
     "StructuralBudgetAuditor",
     "SurgicalTestRunner",
@@ -66,10 +78,14 @@ __all__ = [
     "check_pr_evidence",
     "check_spec_traceability",
     "check_threat_traceability",
+    "classify_text",
     "collect_changes",
+    "evaluate_safe_action",
     "evaluate_tool_security",
     "handle_post_tool_use",
     "install_git_hooks",
+    "load_safe_mode",
+    "redact_text",
     "register_windows_dll_directories",
     "render_markdown",
     "scan_spec_scaffold",

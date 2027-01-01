@@ -50,7 +50,31 @@
 3. Decida rollback (`git revert <merge>` num PR novo) vs hotfix -- prefira revert quando o blast radius é incerto.
 4. Pós-incidente: registre no `state.md` e no backlog (`IMP-XXXX`) a causa e a trava que evita recorrência.
 
-## 7. Legado
+## 7. Política de dados sensíveis e safe-mode (IMP-0145)
+
+Classificação de todo texto inspecionado (logs, prompts, payloads de ferramentas):
+
+| Classe | Significado | Comportamento |
+|---|---|---|
+| `PUBLIC` | Sem segredo nem PII | Segue normalmente |
+| `INTERNAL` | PII (e-mail, CPF) | Mascarado em logs/prompts; nunca persistir em claro |
+| `SECRET` | Credencial/token/chave (scanner canônico) | Mascarado sempre; bloqueio de escrita/envio pelo guard |
+
+1. Redação automática: `RedactingLogFilter` (`quality/data_governance.py`) está ligado ao
+   logger de telemetria/fallback, e `redact_text`/`classify_text` são reutilizáveis em novos
+   sinks. Logs nunca devem conter segredo em claro -- há teste travando isso.
+2. CLI de apoio: `python -m corporate_engineer.cli data-governance --action scan|redact|check-action`.
+   `scan` com segredo retorna exit 3; `check-action` bloqueado retorna exit 3 com JSON da decisão.
+3. Safe-mode para ações destrutivas (delete, banco, migração reversa, infra/prod):
+   `advisory` apenas avisa; `confirm` (padrão) exige confirmação humana explícita;
+   `strict` bloqueia independentemente. Resolução: env `CORP_SAFE_MODE` >
+   `.corp/config.json` (`safe_mode`) > `confirm`. Valor de env inválido volta para `confirm`
+   (fail-closed para o padrão, nunca para o modo mais permissivo).
+4. Ajuste consciente em repo novo: `corp init` já gera `safe_mode: confirm` e
+   `data_policy` (`redact_logs`, `block_secrets`, confirmação para destrutivas) no
+   `.corp/config.json`. Só relaxe com ticket explícito e registro no PR.
+
+## 8. Legado
 
 1. Antes de "limpar", leia: `.agents/orchestration/improvement-backlog.md` e os ADRs do módulo.
 2. Refactor preservando comportamento: testes verdes antes e depois; baseline estrutural só encolhe.

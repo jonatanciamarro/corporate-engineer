@@ -31,6 +31,11 @@ from corporate_engineer.orchestrator.interview_coach import (
     build_interview_plan,
     render_interview_plan,
 )
+from corporate_engineer.orchestrator.learning_engine import (
+    LearningReport,
+    build_learning_report,
+    render_learning_report,
+)
 from corporate_engineer.orchestrator.mentor_layers import (
     MentorGuidance,
     build_guidance_from_brief,
@@ -62,6 +67,7 @@ __all__ = [
     "GatePhaseOutcome",
     "InterviewPlan",
     "KnowledgeProfile",
+    "LearningReport",
     "MentorGuidance",
     "OpenCodeExecutor",
     "OpenCodeExecutorConfig",
@@ -78,8 +84,10 @@ __all__ = [
     "adversarial",
     "build_guidance_from_brief",
     "build_interview_plan",
+    "build_learning_report",
     "generate_pre_invocation_hook_output",
     "render_interview_plan",
+    "render_learning_report",
     "render_mentor_guidance",
     "resolve_code_executor",
     "resolve_swarm_llm_settings",

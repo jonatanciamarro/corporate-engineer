@@ -443,6 +443,8 @@ DEFAULT_CLI_ONLY_ALLOWLIST: tuple[str, ...] = (
     "corporate_engineer.orchestrator.mentor_layers",
     # IMP-0147: deterministic interview/live-coding coach (CLI only).
     "corporate_engineer.orchestrator.interview_coach",
+    # IMP-0149: deterministic post-task learning/quiz (CLI only).
+    "corporate_engineer.orchestrator.learning_engine",
 )
 
 

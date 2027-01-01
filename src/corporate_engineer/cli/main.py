@@ -12,6 +12,7 @@ from corporate_engineer.cli.commands.data_governance import handle_data_governan
 from corporate_engineer.cli.commands.evaluation import handle_eval_drift, handle_eval_holdout
 from corporate_engineer.cli.commands.init import handle_init
 from corporate_engineer.cli.commands.interview_coach import handle_interview_coach
+from corporate_engineer.cli.commands.learn import handle_learn
 from corporate_engineer.cli.commands.lora import handle_lora
 from corporate_engineer.cli.commands.mcp import handle_mcp
 from corporate_engineer.cli.commands.orchestrator import (
@@ -81,6 +82,7 @@ _DISPATCH_MAP = {
     "reasoning-report": handle_reasoning_report,
     "data-governance": handle_data_governance,
     "interview-coach": handle_interview_coach,
+    "learn": handle_learn,
 }
 
 

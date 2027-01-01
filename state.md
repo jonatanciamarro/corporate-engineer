@@ -11,7 +11,8 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | eat/IMP-0134-prepush-fast-blast-radius | 🟡 IMP-0134 (pre-push fast por blast radius; default strict) em implementação; turnover PR #172 aberto. |
+| **Branch Ativa** | `feat/IMP-0142-corp-init` | 🟡 IMP-0142 (P0-1 MVP `corp init`: bootstrap advisory + dry-run) em implementação; PRs abertos: #172 #173 #175. |
+eat/IMP-0134-prepush-fast-blast-radius | 🟡 IMP-0134 (pre-push fast por blast radius; default strict) em implementação; turnover PR #172 aberto. |
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ativo e verificado em 2026-12-31 (`doctor` HEALTHY); histórico de recuperações consolidado na Seção 5 |
 | **Armazenamento Total** | 🟢 **70.4 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.14.1`) |
 | **Testes (Pytest + Hypothesis)** | 🟢 **959 passed, 1 skipped (suíte completa, 2026-12-26)** | Histórico consolidado na Seção 5 (último: suíte completa **959 passed** em 2026-12-26, 490.41s, inclui piloto BDD do `IMP-0124`; smoke anterior **726 passed** em 2026-12-23) |
@@ -29,7 +30,7 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-> **Onda Ativa**: IMP-0138/0141/0140 mergeados em main (413a994). Em andamento: **IMP-0134** (CORP_PREPUSH_MODE=fast opt-in; CI strict mantida). Turnover PR #172 aberto.
+> **Onda Ativa**: IMP-0134 PR #173 aberto; backlog P0-P2 aprovado (PR #175). Em andamento: **IMP-0142** `corp init` (MVP: dry-run + .corp/config.json + baseline + hooks opcionais).
 
 > 📚 Conteúdo anterior arquivado em [docs/history/state_archive_v2.md](docs/history/state_archive_v2.md) (`IMP-0114`).
 
@@ -86,6 +87,7 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2027-01-01` | Corp-Pipeline (IMP-0142 MVP) | Iniciado IMP-0142 (P0-1): comando `init` (dry-run, modo advisory default, config `.corp/config.json`, baseline, hooks opcionais), testes RED/GREEN, wiring/refiner conectados. |
 | 2026-12-31 | Corp-Pipeline (IMP-0134) | Gate 1 confirmado; modo CORP_PREPUSH_MODE=fast (blast-radius + contratos/wiring/secret scan) no pre-push; default strict preservado; RUNBOOK atualizado. |
 | `2026-12-31` | Corp-Pipeline (IMP-0138/0141/0140) | Stack #166/#167/#168 reempilhada sobre `main` `c8227d5` (conflitos resolvidos; dedupe dialectical + BDD na Fase 2; phase-contract no run real). |
 | `2026-12-31` | Corp-Pipeline (IMP-0138) | Phase-contract audit no run real: `run_pipeline` captura eventos e bloqueia antes do Gate 2; helpers em `phase_outcomes.py`; PR-CORP-121 (#166). |

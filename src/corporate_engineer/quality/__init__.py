@@ -9,6 +9,9 @@ from corporate_engineer.quality.doctor import (
 )
 from corporate_engineer.quality.gate import QualityGateRunner
 from corporate_engineer.quality.git_hooks_installer import install_git_hooks
+from corporate_engineer.quality.init_bootstrap import (
+    bootstrap_repo,
+)
 from corporate_engineer.quality.mutation import ASTMutationEngine
 from corporate_engineer.quality.phase_contract import (
     PhaseContractAuditor,
@@ -48,6 +51,7 @@ __all__ = [
     "SafeStorageCleaner",
     "StructuralBudgetAuditor",
     "SurgicalTestRunner",
+    "bootstrap_repo",
     "check_encoding_hygiene",
     "check_flaky_quarantine",
     "check_glossary_drift",

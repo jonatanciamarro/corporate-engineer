@@ -416,6 +416,8 @@ DEFAULT_OFFLINE_TOOL_ALLOWLIST: tuple[str, ...] = (
     "corporate_engineer.quality.storage_cleaner",
     # Read-only spec scaffold report (IMP-0130): reachable via `spec-scaffold` CLI.
     "corporate_engineer.quality.spec_scaffold",
+    # Repo bootstrap/init report (IMP-0142): reachable via `init` CLI; no hook/MCP by design.
+    "corporate_engineer.quality.init_bootstrap",
     # Offline NLI calibration analysis (IMP-0095): reachable via `dataset calibration`.
     "corporate_engineer.system_one.calibration",
     "corporate_engineer.system_one.benchmark",

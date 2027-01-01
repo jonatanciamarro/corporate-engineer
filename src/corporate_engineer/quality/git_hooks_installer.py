@@ -97,9 +97,29 @@ else
     PYTHON_CMD="python"
 fi
 
+# IMP-0143: enforcement mode (env CORP_ENFORCEMENT_MODE or .corp/config.json) controls default strictness.
+# Safety floor: secret scan always runs. Default/fallback is strict (fail-closed).
+CORP_ENFORCEMENT_MODE="${CORP_ENFORCEMENT_MODE:-}"
+if [ -z "$CORP_ENFORCEMENT_MODE" ] && [ -f ".corp/config.json" ]; then
+    CORP_ENFORCEMENT_MODE=$($PYTHON_CMD -c "import json; print((json.load(open('.corp/config.json',encoding='utf-8')) or {}).get('mode','strict'))" 2>/dev/null || echo strict)
+fi
+CORP_ENFORCEMENT_MODE="${CORP_ENFORCEMENT_MODE:-strict}"
+
 # IMP-0134: CORP_PREPUSH_MODE=fast runs blast-radius tests + light gates (opt-in).
 # Default/unknown = strict (full smoke audit). CI remains strict and mandatory.
 CORP_PREPUSH_MODE="${CORP_PREPUSH_MODE:-strict}"
+if [ "$CORP_ENFORCEMENT_MODE" = "guarded" ] && [ "$CORP_PREPUSH_MODE" = "strict" ]; then
+    CORP_PREPUSH_MODE="fast"
+fi
+
+if [ "$CORP_ENFORCEMENT_MODE" = "advisory" ]; then
+    echo "⚠️ [CORP-PIPELINE PRE-PUSH] ADVISORY mode: running checks (non-blocking) ..."
+    $PYTHON_CMD .agents/skills/corp-pipeline/scripts/secret_scanner.py . || echo "⚠️ [ADVISORY] Secret scan found issues (not blocking)."
+    $PYTHON_CMD -m corporate_engineer.cli audit --wiring --strict || echo "⚠️ [ADVISORY] Wiring audit found issues (not blocking)."
+    echo "⚠️ [CORP-PIPELINE PRE-PUSH] ADVISORY complete. Pushing to origin (no block)."
+    exit 0
+fi
+
 if [ "$CORP_PREPUSH_MODE" = "fast" ]; then
     echo "🚀 [CORP-PIPELINE PRE-PUSH] Running FAST Pre-Flight (blast-radius + light gates)..."
     $PYTHON_CMD .agents/skills/corp-pipeline/scripts/secret_scanner.py .

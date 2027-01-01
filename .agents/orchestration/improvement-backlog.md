@@ -2136,7 +2136,7 @@ Este cat├ílogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline
 
 ### ✅ IMP-0148: "Raciocinio por problema" anexado a cada tarefa/PR
 - **Categoria**: `LEARNING` | `TRACEABILITY`
-- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P1)
+- **Status**: `VERIFIED` (mergeado em 2027-01-01 via PR #183; CI verde)
 - **Prioridade**: P1
 - **Data de Descoberta**: 2027-01-01
 - **Problema / Limitacao Atual**: decisoes se perdem; dificil revisar e aprender depois.

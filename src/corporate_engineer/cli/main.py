@@ -36,6 +36,7 @@ from corporate_engineer.cli.commands.rag import (
     handle_eval,
     handle_index,
 )
+from corporate_engineer.cli.commands.reasoning_report import handle_reasoning_report
 from corporate_engineer.cli.commands.spec_scaffold import handle_spec_scaffold
 from corporate_engineer.cli.commands.staff_brief import handle_staff_brief
 from corporate_engineer.cli.commands.sysinit import handle_sysinit
@@ -77,6 +78,7 @@ _DISPATCH_MAP = {
     "spec-scaffold": handle_spec_scaffold,
     "init": handle_init,
     "pr-report": handle_pr_report,
+    "reasoning-report": handle_reasoning_report,
     "data-governance": handle_data_governance,
     "interview-coach": handle_interview_coach,
 }

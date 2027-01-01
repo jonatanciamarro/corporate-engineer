@@ -2042,4 +2042,212 @@ Este cat├ílogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline
 - **Complexidade**: Media (M).
 - **Riscos**: quebrar contrato do hook PreInvocation ou de `anticipate_with_spec` (mitigar testes de hooks e compatibilidade de assinatura); perder resumo adversarial no hook se remover da Fase 0 (mitigar manter resumo derivado do resultado unico); ordem de `phase_history`/checkpoints mudar (mitigar preservar transicoes FSM e testar).
 - **Criterios de Aceite**: teste com spy/contador prova que run MEDIUM/HIGH executa `run_dialectical_loop` uma unica vez e que o mesmo veredito aparece em `details`, nos steps 1.5-1.7 e no Gate 1; LOW continua sem loop; hook `proactive_advisor` segue retornando resumo valido; pre-flight/wiring verdes.
+---
 
+### ✅ IMP-0142: Bootstrap "corp init" para adotar em qualquer repositório
+- **Categoria**: `DX` | `ARCH` | `PRODUCT`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P0-1)
+- **Prioridade**: P0
+- **Data de Descoberta**: 2027-01-01
+- **Problema / Limitacao Atual**: ferramenta forte dentro deste repo, mas cara de adotar em projeto externo.
+- **Solucao Proposta**: comando `corp init` que detecta stack (Python/Node/TS/Go/Java basico), cria `.corp/config.yml`, instala hooks, gera baseline de auditoria e modo padrao `advisory`; suporta `--dry-run`.
+- **Beneficios Esperados**: adocao em horas em repo de empresa; valor imediato sem quebrar fluxo legado.
+- **Componentes Afetados**: `cli`, `quality`, `scripts`, `docs`, `hooks`.
+- **Complexidade**: Alta (L).
+- **Riscos**: falso positivo em repo legado; mitigar com modo advisory, dry-run e nao alterar codigo-fonte do alvo.
+- **Criterios de Aceite**: `corp init --dry-run` nao altera nada; `corp init` cria config + instala hooks + gera relatorio inicial; smoke em repo Python e Node; nao altera codigo-fonte do projeto-alvo; RUNBOOK "adotar em 10 minutos".
+
+---
+
+### ✅ IMP-0143: Modos de enforcement por maturidade (advisory -> guarded -> strict)
+- **Categoria**: `SECURITY` | `DX` | `CI`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P0)
+- **Prioridade**: P0
+- **Data de Descoberta**: 2027-01-01
+- **Problema / Limitacao Atual**: enforcement total assusta time legado; falta graduacao.
+- **Solucao Proposta**: niveis `advisory` (avisa), `guarded` (bloqueia so alto risco), `strict` (bloqueia tudo), configuraveis por repo.
+- **Beneficios Esperados**: adocao gradual sem travar entrega.
+- **Componentes Afetados**: `quality/gate`, `git_hooks_installer`, `cli`, `config`.
+- **Complexidade**: Media (M).
+- **Riscos**: time ficar preso no advisory; mitigar com metrica/alerta de divida de enforcement.
+- **Criterios de Aceite**: config por repo define modo; bloqueio mostra modo ativo e como mudar conscientemente; default repo novo = advisory (este repo pode manter strict); testes de matriz modo x risco.
+
+---
+
+### ✅ IMP-0144: Relatorio de PR/gate em linguagem clara
+- **Categoria**: `DX` | `PRODUCT` | `QA`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P0)
+- **Prioridade**: P0
+- **Data de Descoberta**: 2027-01-01
+- **Problema / Limitacao Atual**: evidencia tecnica existe, mas falta resumo humano pronto para PR.
+- **Solucao Proposta**: gerar relatorio padrao: o que mudou, risco, testes rodados, o que nao foi testado, seguranca, rollback, proximos passos.
+- **Beneficios Esperados**: confianca para review/gestao; menos ida-e-volta.
+- **Componentes Afetados**: `cli`, `orchestrator`, `docs/pull_requests`.
+- **Complexidade**: Media (M).
+- **Riscos**: greenwashing; mitigar listando apenas evidencia executada.
+- **Criterios de Aceite**: comando gera Markdown deterministico a partir de evidencias reais; item nao executado aparece como "NAO EXECUTADO"; inclui risco/impacto/alternativa/rollback; template usado nos PRs.
+
+---
+
+### ✅ IMP-0145: Safe-mode e politica de dados sensiveis (LLM/MCP/logs)
+- **Categoria**: `SECURITY` | `PRIVACY`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P0)
+- **Prioridade**: P0
+- **Data de Descoberta**: 2027-01-01
+- **Problema / Limitacao Atual**: falta garantia formal de nao vazar segredo/PII em logs/prompts/ferramentas.
+- **Solucao Proposta**: classificacao public/internal/secret, redacao/mascara em logs/prompts, bloqueio de envio de segredos, safe-mode para acoes destrutivas (delete/migracao/infra/prod) com confirmacao humana.
+- **Beneficios Esperados**: confianca para uso corporativo real.
+- **Componentes Afetados**: `hooks`, `mcp`, `quality/secret_scanner`, `config`.
+- **Complexidade**: Media (M).
+- **Riscos**: excesso de bloqueio; mitigar com allowlist explicita e remediacao.
+- **Criterios de Aceite**: segredo/PII detectado = bloqueio com motivo e correcao; acoes destrutivas exigem confirmacao/gate humano; logs nunca armazenam segredo em claro (teste); politica de dados documentada no RUNBOOK.
+
+---
+
+### ✅ IMP-0146: Professor/Conselheiro com saida padrao em 3 camadas
+- **Categoria**: `DX` | `LEARNING` | `PRODUCT`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P0)
+- **Prioridade**: P0
+- **Data de Descoberta**: 2027-01-01
+- **Problema / Limitacao Atual**: mentor util, mas falta formato consistente e didatico.
+- **Solucao Proposta**: formato fixo em toda orientacao: **Simples (1 min)** / **Pratico (faca isso)** / **Detalhado (por que/trade-off)** + **Risco/Impacto/Alternativa/Rollback**; "por que e seguro/inseguro" com exemplos do proprio diff.
+- **Beneficios Esperados**: acelera junior e da confianca ao senior para delegar.
+- **Componentes Afetados**: `orchestrator/staff_mentor`, `cli`, `hooks`.
+- **Complexidade**: Media (M).
+- **Riscos**: verbosidade; mitigar com modo curto por default e expansao sob demanda.
+- **Criterios de Aceite**: template unico em gate/review/erro; inclui risco/impacto/alternativa/rollback quando houver mudanca; modos `--brief` e `--detailed`; testes de snapshot do formato.
+
+---
+
+### ✅ IMP-0147: Modo Live Coding / Interview (raciocinio passo a passo)
+- **Categoria**: `LEARNING` | `DX`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P1)
+- **Prioridade**: P1
+- **Data de Descoberta**: 2027-01-01
+- **Problema / Limitacao Atual**: falta treino estruturado de raciocinio para entrevistas/live coding.
+- **Solucao Proposta**: modo `coach interview` com roteiro: esclarecer -> exemplos/bordas -> brute force -> otimizar -> invariantes -> testes -> implementar -> complexidade -> "pitch de 90s"; hints graduais; rubrica.
+- **Beneficios Esperados**: pratica real de live coding e comunicacao tecnica.
+- **Componentes Afetados**: `cli`, `mentor`, `docs`.
+- **Complexidade**: Media (M).
+- **Riscos**: roteiro rigido; mitigar com niveis iniciante/experiente.
+- **Criterios de Aceite**: gera roteiro de live coding com fala sugerida por tarefa/bug; inclui "o que eu diria ao entrevistador" (60-90s); hints graduais (nao entrega solucao de cara); rubrica (correcao, testes, comunicacao, complexidade, seguranca).
+
+---
+
+### ✅ IMP-0148: "Raciocinio por problema" anexado a cada tarefa/PR
+- **Categoria**: `LEARNING` | `TRACEABILITY`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P1)
+- **Prioridade**: P1
+- **Data de Descoberta**: 2027-01-01
+- **Problema / Limitacao Atual**: decisoes se perdem; dificil revisar e aprender depois.
+- **Solucao Proposta**: artefato `reasoning.md` (ou secao no PR) com problema, hipoteses, opcoes, trade-off, decisao, testes, risco/rollback.
+- **Beneficios Esperados**: memoria tecnica + material de estudo.
+- **Componentes Afetados**: `orchestrator`, `docs/pull_requests`, `cli`.
+- **Complexidade**: Baixa (S).
+- **Riscos**: burocracia; mitigar com template curto auto-preenchido.
+- **Criterios de Aceite**: template gerado por tarefa; linkado a ticket/ADR/PR/testes; gate valida ausencia (WARN advisory / BLOCK strict) para risco MED/HIGH.
+
+---
+
+### ✅ IMP-0149: Modo Aprendizado (quiz pos-tarefa, glossario, erros comuns)
+- **Categoria**: `LEARNING`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P1)
+- **Prioridade**: P1
+- **Data de Descoberta**: 2027-01-01
+- **Problema / Limitacao Atual**: resolver nao garante aprender.
+- **Solucao Proposta**: ao final da tarefa gerar 3-5 perguntas baseadas no diff, glossario dos termos usados e erros comuns do tipo de bug.
+- **Beneficios Esperados**: retencao; evolucao junior->pleno.
+- **Componentes Afetados**: `mentor`, `cli`.
+- **Complexidade**: Baixa (S).
+- **Riscos**: perguntas genericas; mitigar com base no diff/tarefa real.
+- **Criterios de Aceite**: quiz de 3-5 perguntas baseado no diff; gabarito ocultavel (`--reveal`); glossario so com termos que apareceram na tarefa.
+
+---
+
+### ✅ IMP-0150: Explicacao de gate "por que bloqueou / como destravar"
+- **Categoria**: `DX` | `GOVERNANCE`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P1)
+- **Prioridade**: P1
+- **Data de Descoberta**: 2027-01-01
+- **Problema / Limitacao Atual**: gate sem explicacao vira frustracao.
+- **Solucao Proposta**: toda falha de gate retorna motivo, risco, evidencia, menor passo seguro para destravar e comando exato.
+- **Beneficios Esperados**: autonomia do dev; menos bloqueio improdutivo.
+- **Componentes Afetados**: `quality/gate`, `cli`, `hooks`.
+- **Complexidade**: Baixa (S).
+- **Riscos**: mensagem enganosa; mitigar com base na evidencia real do audit.
+- **Criterios de Aceite**: 100% dos BLOCKs incluem "como destravar"; inclui comando copiavel; testes para falhas comuns (lint, teste, secret, wiring, contrato).
+
+---
+
+### ✅ IMP-0151: Integracao GitHub/GitLab (checks + comentario de PR)
+- **Categoria**: `CI` | `INTEGRATION`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P1)
+- **Prioridade**: P1
+- **Data de Descoberta**: 2027-01-01
+- **Problema / Limitacao Atual**: valor precisa aparecer onde o time trabalha (PR).
+- **Solucao Proposta**: publicar resumo do gate/risco/testes como check e comentario de PR (upsert, sem spam).
+- **Beneficios Esperados**: visibilidade e adocao pelo time.
+- **Componentes Afetados**: `git_provider`, `cli`, templates CI.
+- **Complexidade**: Media (M).
+- **Riscos**: ruido em PR; mitigar com comentario unico atualizado.
+- **Criterios de Aceite**: check de status reflete gate; comentario unico com resumo + evidencias; modo dry-run (nao posta, so gera arquivo).
+
+---
+
+### ✅ IMP-0152: Rastreabilidade SDD/BDD/TDD (req <-> teste <-> codigo <-> PR)
+- **Categoria**: `TRACEABILITY` | `QA`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P1)
+- **Prioridade**: P1
+- **Data de Descoberta**: 2027-01-01
+- **Problema / Limitacao Atual**: *DDs existem em partes; falta elo ponta a ponta.
+- **Solucao Proposta**: ID de requisito/cenario propagado em spec, teste, commit/PR e relatorio; matriz automatica.
+- **Beneficios Esperados**: prova de cobertura de comportamento; auditoria facil.
+- **Componentes Afetados**: `spec_scaffold`, `bdd`, `quality`, `docs`.
+- **Complexidade**: Media (M).
+- **Riscos**: overhead; mitigar obrigando so em risco MEDIUM/HIGH.
+- **Criterios de Aceite**: matriz gerada automaticamente (REQ <-> teste <-> arquivo); falha quando requisito MED/HIGH nao tem teste/cenario; exemplo completo no repositorio.
+
+---
+
+### ✅ IMP-0153: Suporte multi-stack e monorepo (perfis de ferramenta)
+- **Categoria**: `ARCH` | `DX`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P2)
+- **Prioridade**: P2
+- **Data de Descoberta**: 2027-01-01
+- **Problema / Limitacao Atual**: empresa real usa varias linguagens/repos.
+- **Solucao Proposta**: perfis de stack (lint/test/build/security) + deteccao por pacote/servico em monorepo; roda gates so no pacote afetado.
+- **Beneficios Esperados**: uso amplo na empresa.
+- **Componentes Afetados**: `config`, `cli`, `quality`.
+- **Complexidade**: Alta (L).
+- **Riscos**: complexidade de configuracao; mitigar com autodeteccao + override simples.
+- **Criterios de Aceite**: Python + Node/TS suportados ponta a ponta; monorepo roda gates no pacote afetado (blast radius); config minima por projeto.
+
+---
+
+### ✅ IMP-0154: Metricas de impacto (qualidade, seguranca, velocidade)
+- **Categoria**: `OBSERVABILITY` | `PRODUCT`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P2)
+- **Prioridade**: P2
+- **Data de Descoberta**: 2027-01-01
+- **Problema / Limitacao Atual**: dificil provar valor gerado.
+- **Solucao Proposta**: metricas locais/CI (gates que bloquearam, regressoes evitadas, tempo de ciclo, cobertura, falhas de seguranca) com export JSON/Markdown.
+- **Beneficios Esperados**: evidencia objetiva de impacto.
+- **Componentes Afetados**: `telemetry`, `cli`, `reports`.
+- **Complexidade**: Media (M).
+- **Riscos**: metrica vaidosa; mitigar com poucas metricas acionaveis.
+- **Criterios de Aceite**: comando `corp metrics` gera resumo por periodo; export JSON/Markdown; sem dados sensiveis.
+
+---
+
+### ✅ IMP-0155: Playbooks de incidente/rollback e "modo producao segura"
+- **Categoria**: `RELIABILITY` | `SECURITY`
+- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P2)
+- **Prioridade**: P2
+- **Data de Descoberta**: 2027-01-01
+- **Problema / Limitacao Atual**: em empresa, saber reverter rapido e diferencial; playbooks incompletos.
+- **Solucao Proposta**: playbooks padronizados (bug em prod, migracao falhou, secret vazou) com gatilho, passos, dono, evidencia, pos-mortem e checklist.
+- **Beneficios Esperados**: resposta madura a incidentes.
+- **Componentes Afetados**: `docs/RUNBOOK.md`, `cli`, `orchestrator`.
+- **Complexidade**: Baixa (S).
+- **Riscos**: playbook desatualizado; mitigar com revisao por incidente real.
+- **Criterios de Aceite**: 3 playbooks prontos (revert, hotfix, vazamento de segredo); cada um com gatilho/passos/dono/evidencia/pos-mortem; exercicio simulado (tabletop) documentado.

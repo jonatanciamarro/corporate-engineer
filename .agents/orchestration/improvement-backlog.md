@@ -1987,7 +1987,7 @@ Este catálogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline Ma
 
 ### ?? IMP-0138: Phase-contract audit no run real (captura de eventos e bloqueio antes do Gate 2)
 - **Categoria**: `QUALITY` | `GOVERNANCE` | `OBSERVABILITY`
-- **Status**: `SAVED_NOT_APPROVED` (aprovado pelo usuario em 2026-12-29 apenas para registro; implementacao exige Gate 1)
+- **Status**: `IMPLEMENTED` (Gate 1 CONFIRM 2026-12-30; branch feat/IMP-0138-phase-contract-runtime; capture no run_pipeline + bloqueio antes do Gate 2) (aprovado pelo usuario em 2026-12-29 apenas para registro; implementacao exige Gate 1)
 - **Prioridade**: P0 (diagnostico arquitetural do pipeline Fase 0 -> Gate 2, 2026-12-29)
 - **Data de Descoberta**: 2026-12-29
 - **Problema / Limitacao Atual**: `PhaseEventRecorder` (`quality/phase_contract.py`) so grava em `ContextVar` quando `capture()` esta ativo; `run_pipeline` nao abre `capture()`, entao os `record()` de Fase 0, Gate 1, Gate 2 e `GATE_2/audit` viram no-op em producao. `PhaseContractAuditor.audit()` somente e chamado em `run_full_probe`/`run_gate_probe` (`audit --phases`/MCP `phase_contract`), que simulam os passos em vez de auditar a execucao real; uma VIOLATION de ordem/ausencia (ex.: Gate 2 sem audit) nao bloqueia o pipeline real.

@@ -31,6 +31,7 @@ from corporate_engineer.orchestrator.phase_outcomes import (
     LoopOutcome,
     PlanningPhaseOutcome,
     advance_gate_reprompt,
+    phase_contract_violation_report,
 )
 from corporate_engineer.quality.gate import DEFAULT_FULL_SUITE_TIMEOUT_SECONDS, resolve_test_timeout
 from corporate_engineer.quality.phase_contract import (
@@ -217,6 +218,11 @@ class PipelinePhaseExecutor:
     ) -> GatePhaseOutcome:
         """Run Gate 2 advisory + human decision, mirroring the original control flow."""
         graph = self.graph
+        pc_term = phase_contract_violation_report(
+            graph, current_prompt, details, warnings, checkpoints_created, is_simulated, t0
+        )
+        if pc_term is not None:
+            return GatePhaseOutcome(terminal_report=pc_term)
         g2_advisory = graph.step_gate_2(
             topic=current_prompt,
             audit_passed=audit_passed,
@@ -292,6 +298,8 @@ class PipelinePhaseExecutor:
                         details=details,
                     )
                 )
+            if (events := getattr(graph, "_phase_events", None)) is not None:
+                events.clear()
             return GatePhaseOutcome(reprompt_prompt=g2_decision.new_prompt)
 
         return GatePhaseOutcome()
@@ -390,6 +398,8 @@ class PipelinePhaseExecutor:
                         details=details,
                     )
                 )
+            if (events := getattr(graph, "_phase_events", None)) is not None:
+                events.clear()
             return GatePhaseOutcome(reprompt_prompt=g1_decision.new_prompt)
 
         return GatePhaseOutcome()

@@ -26,6 +26,11 @@ from corporate_engineer.orchestrator.graph_phases import (
     PlanningPhaseOutcome,
 )
 from corporate_engineer.orchestrator.hooks_runner import generate_pre_invocation_hook_output
+from corporate_engineer.orchestrator.interview_coach import (
+    InterviewPlan,
+    build_interview_plan,
+    render_interview_plan,
+)
 from corporate_engineer.orchestrator.mentor_layers import (
     MentorGuidance,
     build_guidance_from_brief,
@@ -55,6 +60,7 @@ __all__ = [
     "ExecutionGraph",
     "FrontierStaffAdvisorEngine",
     "GatePhaseOutcome",
+    "InterviewPlan",
     "KnowledgeProfile",
     "MentorGuidance",
     "OpenCodeExecutor",
@@ -71,7 +77,9 @@ __all__ = [
     # it defines no symbol of its own, so the AST wiring oracle needs the name.
     "adversarial",
     "build_guidance_from_brief",
+    "build_interview_plan",
     "generate_pre_invocation_hook_output",
+    "render_interview_plan",
     "render_mentor_guidance",
     "resolve_code_executor",
     "resolve_swarm_llm_settings",

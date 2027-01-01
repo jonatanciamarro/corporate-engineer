@@ -439,6 +439,8 @@ DEFAULT_CLI_ONLY_ALLOWLIST: tuple[str, ...] = (
     # IMP-0146: 3-layer mentor template is wired through `staff-brief` CLI flags
     # (--brief/--detailed); pure renderer, no hook/MCP surface by design.
     "corporate_engineer.orchestrator.mentor_layers",
+    # IMP-0147: deterministic interview/live-coding coach (CLI only).
+    "corporate_engineer.orchestrator.interview_coach",
 )
 
 

@@ -418,6 +418,8 @@ DEFAULT_OFFLINE_TOOL_ALLOWLIST: tuple[str, ...] = (
     "corporate_engineer.quality.spec_scaffold",
     # Repo bootstrap/init report (IMP-0142): reachable via `init` CLI; no hook/MCP by design.
     "corporate_engineer.quality.init_bootstrap",
+    # Deterministic PR/Gate report (IMP-0144): reachable via `pr-report` CLI; renderer only, no hook/MCP.
+    "corporate_engineer.quality.pr_report",
     # Offline NLI calibration analysis (IMP-0095): reachable via `dataset calibration`.
     "corporate_engineer.system_one.calibration",
     "corporate_engineer.system_one.benchmark",

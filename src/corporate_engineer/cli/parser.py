@@ -24,6 +24,7 @@ from corporate_engineer.cli.commands.orchestrator import (
     register_swarm_parser,
 )
 from corporate_engineer.cli.commands.pr import register_pr_parser
+from corporate_engineer.cli.commands.pr_report import register_pr_report_parser
 from corporate_engineer.cli.commands.prompt import register_prompt_parser
 from corporate_engineer.cli.commands.quality import (
     register_audit_parser,
@@ -83,6 +84,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_eval_drift_parser(subparsers)
     register_spec_scaffold_parser(subparsers)
     register_init_parser(subparsers)
+    register_pr_report_parser(subparsers)
     register_sysinit_parser(subparsers)
 
     return parser

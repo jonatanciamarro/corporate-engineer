@@ -17,6 +17,12 @@ from corporate_engineer.quality.phase_contract import (
     PhaseContractAuditor,
     PhaseEventRecorder,
 )
+from corporate_engineer.quality.pr_report import (
+    PrGateReport,
+    build_report,
+    collect_changes,
+    render_markdown,
+)
 from corporate_engineer.quality.reality_auditor import RealityAuditEngine
 from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
 from corporate_engineer.quality.spec_scaffold import (
@@ -46,22 +52,26 @@ __all__ = [
     "EnvironmentDoctor",
     "PhaseContractAuditor",
     "PhaseEventRecorder",
+    "PrGateReport",
     "QualityGateRunner",
     "RealityAuditEngine",
     "SafeStorageCleaner",
     "StructuralBudgetAuditor",
     "SurgicalTestRunner",
     "bootstrap_repo",
+    "build_report",
     "check_encoding_hygiene",
     "check_flaky_quarantine",
     "check_glossary_drift",
     "check_pr_evidence",
     "check_spec_traceability",
     "check_threat_traceability",
+    "collect_changes",
     "evaluate_tool_security",
     "handle_post_tool_use",
     "install_git_hooks",
     "register_windows_dll_directories",
+    "render_markdown",
     "scan_spec_scaffold",
     "write_scaffold_stub",
 ]

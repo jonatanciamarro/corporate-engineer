@@ -21,6 +21,7 @@ from corporate_engineer.cli.commands.orchestrator import (
     handle_swarm,
 )
 from corporate_engineer.cli.commands.pr import handle_pr_link
+from corporate_engineer.cli.commands.pr_report import handle_pr_report
 from corporate_engineer.cli.commands.prompt import handle_prompt
 from corporate_engineer.cli.commands.quality import (
     handle_audit,
@@ -73,6 +74,7 @@ _DISPATCH_MAP = {
     "sysinit": handle_sysinit,
     "spec-scaffold": handle_spec_scaffold,
     "init": handle_init,
+    "pr-report": handle_pr_report,
 }
 
 

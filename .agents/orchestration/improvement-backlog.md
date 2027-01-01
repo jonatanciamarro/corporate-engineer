@@ -2166,7 +2166,7 @@ Este cat├ílogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline
 
 ### ✅ IMP-0150: Explicacao de gate "por que bloqueou / como destravar"
 - **Categoria**: `DX` | `GOVERNANCE`
-- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P1)
+- **Status**: `VERIFIED` (mergeado em 2027-01-01 via PR #187; CI verde)
 - **Prioridade**: P1
 - **Data de Descoberta**: 2027-01-01
 - **Problema / Limitacao Atual**: gate sem explicacao vira frustracao.

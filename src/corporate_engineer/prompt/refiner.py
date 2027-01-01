@@ -224,6 +224,10 @@ class ContextAwarePromptRefiner:
                 "tech lead",
                 "entrevista",
                 "interview",
+                "live coding",
+                "interview-coach",
+                "raciocinio passo a passo",
+                "pitch",
                 "analogia",
                 "staff",
                 "quiz",
@@ -237,6 +241,7 @@ class ContextAwarePromptRefiner:
             "modules": [
                 "src/corporate_engineer/orchestrator/staff_mentor.py",
                 "src/corporate_engineer/orchestrator/mentor_layers.py",
+                "src/corporate_engineer/orchestrator/interview_coach.py",
             ],
         },
         "advisor": {

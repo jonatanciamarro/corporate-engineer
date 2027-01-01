@@ -14,6 +14,7 @@ from corporate_engineer.cli.commands.evaluation import (
     register_eval_holdout_parser,
 )
 from corporate_engineer.cli.commands.init import register_init_parser
+from corporate_engineer.cli.commands.interview_coach import register_interview_coach_parser
 from corporate_engineer.cli.commands.lora import register_lora_parser
 from corporate_engineer.cli.commands.mcp import register_mcp_parser
 from corporate_engineer.cli.commands.orchestrator import (
@@ -87,6 +88,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_init_parser(subparsers)
     register_pr_report_parser(subparsers)
     register_data_governance_parser(subparsers)
+    register_interview_coach_parser(subparsers)
     register_sysinit_parser(subparsers)
 
     return parser

@@ -33,6 +33,11 @@ from corporate_engineer.quality.pr_report import (
     render_markdown,
 )
 from corporate_engineer.quality.reality_auditor import RealityAuditEngine
+from corporate_engineer.quality.reasoning_report import (
+    ReasoningReport,
+    build_reasoning_report,
+    render_reasoning_markdown,
+)
 from corporate_engineer.quality.secret_scanner import CanonicalSecretScanner
 from corporate_engineer.quality.spec_scaffold import (
     scan_spec_scaffold,
@@ -65,12 +70,14 @@ __all__ = [
     "PrGateReport",
     "QualityGateRunner",
     "RealityAuditEngine",
+    "ReasoningReport",
     "RedactingLogFilter",
     "SafeActionDecision",
     "SafeStorageCleaner",
     "StructuralBudgetAuditor",
     "SurgicalTestRunner",
     "bootstrap_repo",
+    "build_reasoning_report",
     "build_report",
     "check_encoding_hygiene",
     "check_flaky_quarantine",
@@ -88,6 +95,7 @@ __all__ = [
     "redact_text",
     "register_windows_dll_directories",
     "render_markdown",
+    "render_reasoning_markdown",
     "scan_spec_scaffold",
     "write_scaffold_stub",
 ]

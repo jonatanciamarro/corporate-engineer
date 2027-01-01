@@ -420,6 +420,8 @@ DEFAULT_OFFLINE_TOOL_ALLOWLIST: tuple[str, ...] = (
     "corporate_engineer.quality.init_bootstrap",
     # Deterministic PR/Gate report (IMP-0144): reachable via `pr-report` CLI; renderer only, no hook/MCP.
     "corporate_engineer.quality.pr_report",
+    # Reasoning-per-problem template (IMP-0148): reachable via `reasoning-report` CLI; gate check in contracts.
+    "corporate_engineer.quality.reasoning_report",
     # Data classification/redaction + safe-mode (IMP-0145): reachable via `data-governance` CLI
     # and consumed by hooks/telemetry through RedactingLogFilter; no MCP tool by design.
     "corporate_engineer.quality.data_governance",

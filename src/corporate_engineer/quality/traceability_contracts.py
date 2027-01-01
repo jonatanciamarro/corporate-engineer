@@ -337,11 +337,30 @@ def check_encoding_hygiene(workspace_root: Path) -> list[ContractViolation]:
     return violations
 
 
+def _pr_risk_level(text_lower: str) -> str:
+    if any(token in text_lower for token in ("high", "alto", "crit")):
+        return "HIGH"
+    if any(token in text_lower for token in ("medium", "medio", "médio")):
+        return "MEDIUM"
+    if any(token in text_lower for token in ("low", "baixo")):
+        return "LOW"
+    return "UNKNOWN"
+
+
+def _has_reasoning_section(text_lower: str) -> bool:
+    markers = ("raciocinio", "raciocínio", "reasoning", "hipotese", "hipótese")
+    decision_markers = ("decis", "trade-off", "tradeoff", "rollback")
+    return any(m in text_lower for m in markers) and any(m in text_lower for m in decision_markers)
+
+
 def check_pr_evidence(workspace_root: Path) -> list[ContractViolation]:
-    """WARN when PR docs miss basic delivery evidence (IMP-0133)."""
+    """WARN/BLOCK when PR docs miss delivery evidence or reasoning (IMP-0133/IMP-0148)."""
+    from corporate_engineer.quality.init_bootstrap import load_enforcement_mode
+
     pr_dir = workspace_root / "docs" / "pull_requests"
     if not pr_dir.is_dir():
         return []
+    mode = load_enforcement_mode(workspace_root)
     violations: list[ContractViolation] = []
     for pr_file in sorted(pr_dir.glob("PR-*.md")):
         try:
@@ -374,14 +393,32 @@ def check_pr_evidence(workspace_root: Path) -> list[ContractViolation]:
             missing.append("evidencia de testes (RED/GREEN)")
         if not has_gates:
             missing.append("resultado de gates/pre-flight")
+        rel = pr_file.relative_to(workspace_root).as_posix()
         if missing:
-            rel = pr_file.relative_to(workspace_root).as_posix()
             violations.append(
                 ContractViolation(
                     contract_id="pr-evidence",
                     severity=ContractSeverity.WARN,
                     detail=f"PR doc sem evidencia completa ({rel}): faltando {', '.join(missing)}.",
                     remediation="Preencha risco/tier, RED-GREEN e gates no PR doc (ou marque turnover explicitamente).",
+                )
+            )
+
+        # IMP-0148: reasoning section required for MED/HIGH (WARN advisory, BLOCK strict).
+        risk_level = _pr_risk_level(low)
+        if risk_level in {"MEDIUM", "HIGH"} and not _has_reasoning_section(low):
+            severity = ContractSeverity.BLOCK if mode == "strict" else ContractSeverity.WARN
+            violations.append(
+                ContractViolation(
+                    contract_id="pr-reasoning",
+                    severity=severity,
+                    detail=(
+                        f"PR doc de risco {risk_level} sem secao de raciocinio ({rel}). "
+                        "Inclua problema, hipoteses, opcoes, decisao, trade-off, testes e rollback."
+                    ),
+                    remediation=(
+                        "Adicione secao '## Raciocinio' (ou use python -m corporate_engineer.cli reasoning-report)."
+                    ),
                 )
             )
     return violations

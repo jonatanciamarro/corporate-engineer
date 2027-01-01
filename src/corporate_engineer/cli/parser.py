@@ -39,6 +39,7 @@ from corporate_engineer.cli.commands.rag import (
     register_eval_parser,
     register_index_parser,
 )
+from corporate_engineer.cli.commands.reasoning_report import register_reasoning_report_parser
 from corporate_engineer.cli.commands.spec_scaffold import register_spec_scaffold_parser
 from corporate_engineer.cli.commands.staff_brief import register_staff_brief_parser
 from corporate_engineer.cli.commands.sysinit import register_sysinit_parser
@@ -87,6 +88,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_spec_scaffold_parser(subparsers)
     register_init_parser(subparsers)
     register_pr_report_parser(subparsers)
+    register_reasoning_report_parser(subparsers)
     register_data_governance_parser(subparsers)
     register_interview_coach_parser(subparsers)
     register_sysinit_parser(subparsers)

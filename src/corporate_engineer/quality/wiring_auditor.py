@@ -436,6 +436,9 @@ DEFAULT_CLI_ONLY_ALLOWLIST: tuple[str, ...] = (
     # IMP-0136: OpenCode executor is wired through `cli run` (live pipeline path) and graph;
     # not a hook/MCP surface by design.
     "corporate_engineer.orchestrator.code_executor",
+    # IMP-0146: 3-layer mentor template is wired through `staff-brief` CLI flags
+    # (--brief/--detailed); pure renderer, no hook/MCP surface by design.
+    "corporate_engineer.orchestrator.mentor_layers",
 )
 
 

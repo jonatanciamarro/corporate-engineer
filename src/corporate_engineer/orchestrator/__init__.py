@@ -26,6 +26,11 @@ from corporate_engineer.orchestrator.graph_phases import (
     PlanningPhaseOutcome,
 )
 from corporate_engineer.orchestrator.hooks_runner import generate_pre_invocation_hook_output
+from corporate_engineer.orchestrator.mentor_layers import (
+    MentorGuidance,
+    build_guidance_from_brief,
+    render_mentor_guidance,
+)
 from corporate_engineer.orchestrator.mentor_profiles import (
     KnowledgeProfile,
     select_knowledge_profile,
@@ -51,6 +56,7 @@ __all__ = [
     "FrontierStaffAdvisorEngine",
     "GatePhaseOutcome",
     "KnowledgeProfile",
+    "MentorGuidance",
     "OpenCodeExecutor",
     "OpenCodeExecutorConfig",
     "PipelinePhaseExecutor",
@@ -64,7 +70,9 @@ __all__ = [
     # Facade module kept for the historical import surface (IMP-0073 split);
     # it defines no symbol of its own, so the AST wiring oracle needs the name.
     "adversarial",
+    "build_guidance_from_brief",
     "generate_pre_invocation_hook_output",
+    "render_mentor_guidance",
     "resolve_code_executor",
     "resolve_swarm_llm_settings",
     "select_knowledge_profile",

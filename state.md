@@ -11,7 +11,7 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `feat/IMP-0145-data-safe-mode` | 🟡 IMP-0145 (P0-4 safe-mode + dados sensíveis) em implementação; #178 (IMP-0144) mergeado. |
+| **Branch Ativa** | `feat/IMP-0146-mentor-3layer` | 🟡 IMP-0146 (P0-5 mentor em 3 camadas) em implementação; #179 (IMP-0145) mergeado. |
 
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ativo e verificado em 2026-12-31 (`doctor` HEALTHY); histórico de recuperações consolidado na Seção 5 |
 | **Armazenamento Total** | 🟢 **70.4 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.14.1`) |
@@ -30,7 +30,7 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-> **Onda Ativa**: IMP-0142 (#176), IMP-0143 (#177) e IMP-0144 (#178) mergeados. Em andamento: **IMP-0145** (classificação PUBLIC/INTERNAL/SECRET + redação em logs, `data-governance` CLI, safe-mode confirm por padrão para ações destrutivas; política no RUNBOOK §7). Próximo: IMP-0146.
+> **Onda Ativa**: IMP-0142 (#176) a IMP-0145 (#179) mergeados. Em andamento: **IMP-0146** (template único Simples/Prático/Detalhado + bloco Risco/Impacto/Alternativa/Rollback via `staff-brief --brief/--detailed`). Próximo: IMP-0147 (P1).
 
 > 📚 Conteúdo anterior arquivado em [docs/history/state_archive_v2.md](docs/history/state_archive_v2.md) (`IMP-0114`).
 
@@ -90,7 +90,8 @@
 | `2027-01-01` | Corp-Pipeline (IMP-0142 MVP) | Iniciado IMP-0142 (P0-1): comando `init` (dry-run, modo advisory default, config `.corp/config.json`, baseline, hooks opcionais), testes RED/GREEN, wiring/refiner conectados. |
 | `2027-01-01` | Corp-Pipeline (IMP-0143) | IMP-0142 #176 mergeado. IMP-0143 mergeado via #177 (`b7e294f`): `load_enforcement_mode` (env/.corp/config, default strict), guard com matriz de modo (MEDIUM warn no advisory; HIGH/segredo sempre bloqueado), pre-push template mode-aware; 9 testes verdes. |
 | `2027-01-01` | Corp-Pipeline (IMP-0144) | IMP-0144 mergeado via #178 (`d822d7e`): `quality/pr_report.py` + CLI `pr-report` (Markdown/JSON determinístico, evidência explícita, NAO EXECUTADO anti-greenwashing, git metadata), template `docs/templates/pr_gate_report_template.md`, wiring/refiner/export; 13 testes verdes + 122 de regressão. |
-| `2027-01-01` | Corp-Pipeline (IMP-0145) | Iniciado IMP-0145: `quality/data_governance.py` (classificação/redação segredo+PII, `RedactingLogFilter` no logger de fallback, safe-mode advisory/confirm/strict), CLI `data-governance`, `init` emite `safe_mode`+`data_policy`, RUNBOOK §7; 22 testes do ticket verdes. |
+| `2027-01-01` | Corp-Pipeline (IMP-0145) | IMP-0145 mergeado via #179 (`a5257ee`): `quality/data_governance.py` (classificação/redação segredo+PII, `RedactingLogFilter` no logger de fallback, safe-mode advisory/confirm/strict), CLI `data-governance`, `init` emite `safe_mode`+`data_policy`, RUNBOOK §7; 22 testes do ticket verdes. |
+| `2027-01-01` | Corp-Pipeline (IMP-0146) | Iniciado IMP-0146: `orchestrator/mentor_layers.py` (template determinístico Simples/Prático/Detalhado para gate/review/error; modos brief/standard/detailed), flags `--brief/--detailed/--context/--impact/--alternative/--rollback` no `staff-brief`, export/refiner/wiring; 11 testes verdes. |
 | 2026-12-31 | Corp-Pipeline (IMP-0134) | Gate 1 confirmado; modo CORP_PREPUSH_MODE=fast (blast-radius + contratos/wiring/secret scan) no pre-push; default strict preservado; RUNBOOK atualizado. |
 | `2026-12-31` | Corp-Pipeline (IMP-0138/0141/0140) | Stack #166/#167/#168 reempilhada sobre `main` `c8227d5` (conflitos resolvidos; dedupe dialectical + BDD na Fase 2; phase-contract no run real). |
 | `2026-12-31` | Corp-Pipeline (IMP-0138) | Phase-contract audit no run real: `run_pipeline` captura eventos e bloqueia antes do Gate 2; helpers em `phase_outcomes.py`; PR-CORP-121 (#166). |

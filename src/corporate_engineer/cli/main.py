@@ -18,7 +18,6 @@ from corporate_engineer.cli.commands.orchestrator import (
     handle_dag,
     handle_dialectic,
     handle_run,
-    handle_staff_brief,
     handle_swarm,
 )
 from corporate_engineer.cli.commands.pr import handle_pr_link
@@ -37,6 +36,7 @@ from corporate_engineer.cli.commands.rag import (
     handle_index,
 )
 from corporate_engineer.cli.commands.spec_scaffold import handle_spec_scaffold
+from corporate_engineer.cli.commands.staff_brief import handle_staff_brief
 from corporate_engineer.cli.commands.sysinit import handle_sysinit
 from corporate_engineer.cli.commands.system_one import (
     handle_benchmark,

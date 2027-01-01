@@ -52,6 +52,7 @@
   "details_keys": [
     "adversarial_verdict",
     "anticipation_plan",
+    "bdd",
     "chaos_matrix",
     "chaos_tdd_scenarios",
     "delivery",
@@ -66,6 +67,7 @@
     "pr_url",
     "secret_scan",
     "semantic_evaluation",
+    "spec_scaffold",
     "surgical_test",
     "test_run",
     "wiring_audit"

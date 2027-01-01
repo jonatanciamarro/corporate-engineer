@@ -2017,7 +2017,7 @@ Este cat├ílogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline
 
 ### ?? IMP-0140: BDD/ATDD executavel na Fase 2 (TDD) do grafo para MEDIUM/HIGH
 - **Categoria**: `QUALITY` | `ORCHESTRATOR` | `GOVERNANCE`
-- **Status**: `SAVED_NOT_APPROVED` (aprovado pelo usuario em 2026-12-29 apenas para registro; implementacao exige Gate 1)
+- **Status**: `IMPLEMENTED` (Gate 1 CONFIRM 2026-12-30; branch feat/IMP-0140-bdd-tdd-phase; BDD read-only na Fase 2, aviso quando ausente) (aprovado pelo usuario em 2026-12-29 apenas para registro; implementacao exige Gate 1)
 - **Prioridade**: P1 (diagnostico arquitetural do pipeline Fase 0 -> Gate 2, 2026-12-29)
 - **Data de Descoberta**: 2026-12-29
 - **Problema / Limitacao Atual**: ADR-068/IMP-0124 define BDD/ATDD (`pytest-bdd`, `.feature` em `tests/features/`, steps em `tests/step_defs/`) como obrigatorio por padrao para MEDIUM/HIGH na matriz DD (`docs/standards/dd-taxonomy-matrix.md`), mas `run_tdd_phase` (`orchestrator/graph_phases.py`) so descobre arquivos alterados/testes afetados ou escolhe `spec.tdd_test_scenarios[0]`/`tests/test_<ticket>.py` e chama `graph.step_tdd`; nao gera/valida `.feature` nem executa `pytest-bdd`. O `spec_scaffold` (IMP-0130) ficou apenas na CLI e nao e consumido pelo grafo. O pipeline pode ir a GREEN sem nenhum cenario Gherkin executavel em tarefas MEDIUM/HIGH.

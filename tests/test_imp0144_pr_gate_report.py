@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from corporate_engineer.cli.commands.pr_report import handle_pr_report, register_pr_report_parser
@@ -218,6 +219,7 @@ def test_collect_changes_real_git_repo(tmp_path: Path) -> None:
             check=True,
             capture_output=True,
             text=True,
+            env=os.environ.copy(),
         )
 
     git("init", "-b", "main")

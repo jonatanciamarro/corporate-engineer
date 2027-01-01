@@ -13,6 +13,7 @@ from corporate_engineer.cli.commands.evaluation import (
     register_eval_drift_parser,
     register_eval_holdout_parser,
 )
+from corporate_engineer.cli.commands.gate_explain import register_gate_explain_parser
 from corporate_engineer.cli.commands.init import register_init_parser
 from corporate_engineer.cli.commands.interview_coach import register_interview_coach_parser
 from corporate_engineer.cli.commands.learn import register_learn_parser
@@ -76,6 +77,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_fix_parser(subparsers)
     register_clean_parser(subparsers)
     register_doctor_parser(subparsers)
+    register_gate_explain_parser(subparsers)
     register_benchmark_parser(subparsers)
     register_swarm_parser(subparsers)
     register_prompt_parser(subparsers)

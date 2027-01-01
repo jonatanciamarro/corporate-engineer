@@ -17,6 +17,11 @@ from corporate_engineer.quality.doctor import (
     register_windows_dll_directories,
 )
 from corporate_engineer.quality.gate import QualityGateRunner
+from corporate_engineer.quality.gate_explainer import (
+    GateExplanation,
+    explain_gate_failure,
+    format_gate_explanation,
+)
 from corporate_engineer.quality.git_hooks_installer import install_git_hooks
 from corporate_engineer.quality.init_bootstrap import (
     bootstrap_repo,
@@ -65,6 +70,7 @@ __all__ = [
     "ClassificationResult",
     "ContractEnforcer",
     "EnvironmentDoctor",
+    "GateExplanation",
     "PhaseContractAuditor",
     "PhaseEventRecorder",
     "PrGateReport",
@@ -89,6 +95,8 @@ __all__ = [
     "collect_changes",
     "evaluate_safe_action",
     "evaluate_tool_security",
+    "explain_gate_failure",
+    "format_gate_explanation",
     "handle_post_tool_use",
     "install_git_hooks",
     "load_safe_mode",

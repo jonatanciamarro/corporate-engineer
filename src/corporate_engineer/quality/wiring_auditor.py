@@ -422,6 +422,8 @@ DEFAULT_OFFLINE_TOOL_ALLOWLIST: tuple[str, ...] = (
     "corporate_engineer.quality.pr_report",
     # Reasoning-per-problem template (IMP-0148): reachable via `reasoning-report` CLI; gate check in contracts.
     "corporate_engineer.quality.reasoning_report",
+    # Gate unblock explainer (IMP-0150): reachable via `gate-explain` CLI.
+    "corporate_engineer.quality.gate_explainer",
     # Data classification/redaction + safe-mode (IMP-0145): reachable via `data-governance` CLI
     # and consumed by hooks/telemetry through RedactingLogFilter; no MCP tool by design.
     "corporate_engineer.quality.data_governance",

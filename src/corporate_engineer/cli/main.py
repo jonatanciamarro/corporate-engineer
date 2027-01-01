@@ -10,6 +10,7 @@ import sys
 from corporate_engineer.cli.commands.advisor import handle_gate_advise
 from corporate_engineer.cli.commands.data_governance import handle_data_governance
 from corporate_engineer.cli.commands.evaluation import handle_eval_drift, handle_eval_holdout
+from corporate_engineer.cli.commands.gate_explain import handle_gate_explain
 from corporate_engineer.cli.commands.init import handle_init
 from corporate_engineer.cli.commands.interview_coach import handle_interview_coach
 from corporate_engineer.cli.commands.learn import handle_learn
@@ -65,6 +66,7 @@ _DISPATCH_MAP = {
     "fix": handle_fix,
     "clean": handle_clean,
     "doctor": handle_doctor,
+    "gate-explain": handle_gate_explain,
     "benchmark": handle_benchmark,
     "swarm": handle_swarm,
     "prompt": handle_prompt,

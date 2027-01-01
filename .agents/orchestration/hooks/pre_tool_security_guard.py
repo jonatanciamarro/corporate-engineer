@@ -73,7 +73,7 @@ def run_pre_tool_security_guard_hook() -> None:
         try:
             from corporate_engineer.quality.tool_security_guard import evaluate_tool_security
 
-            decision = evaluate_tool_security(raw_input_data)
+            decision = evaluate_tool_security(raw_input_data, workspace_root=root)
         except Exception as e:  # noqa: BLE001
             decision = _fallback_decision(_internal_error_reason(e))
 

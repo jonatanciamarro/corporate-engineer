@@ -319,4 +319,25 @@ def bootstrap_repo(
     )
 
 
-__all__ = ["BootstrapAction", "InitBootstrapReport", "bootstrap_repo"]
+def load_enforcement_mode(workspace: Path | str | None = None) -> str:
+    """Resolve enforcement mode (IMP-0143).
+
+    Priority: CORP_ENFORCEMENT_MODE env > .corp/config.json > default 'strict'.
+    Unknown/invalid values fail closed to 'strict'.
+    """
+    import os
+
+    env = (os.environ.get("CORP_ENFORCEMENT_MODE") or "").strip().lower()
+    if env in {"advisory", "guarded", "strict"}:
+        return env
+    root = Path(workspace).resolve() if workspace else Path.cwd().resolve()
+    cfg = root / ".corp" / "config.json"
+    try:
+        data = json.loads(cfg.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return "strict"
+    mode = str((data or {}).get("mode", "")).strip().lower() if isinstance(data, dict) else ""
+    return mode if mode in {"advisory", "guarded", "strict"} else "strict"
+
+
+__all__ = ["BootstrapAction", "InitBootstrapReport", "bootstrap_repo", "load_enforcement_mode"]

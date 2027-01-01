@@ -1915,7 +1915,7 @@ Este cat├ílogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline
 
 ### ?? IMP-0134: Pre-push fast opcional por blast radius (mantendo CI strict)
 - **Categoria**: `DX` | `CI` | `RELIABILITY`
-- **Status**: `APPROVED` (aprovado pelo usuario em 2026-12-28; implementar apos priorizacao)
+- **Status**: `IMPLEMENTED` (2026-12-31; PR-CORP-125 / feat/IMP-0134-prepush-fast-blast-radius)
 - **Data de Descoberta**: 2026-12-28
 - **Problema / Limitacao Atual**: pre-push roda strict smoke completo e e lento em maquinas com pouca RAM (ja mitigado por `IMP-0113/0087`), reduzindo fluidez local.
 - **Solucao Proposta**: modo opcional `CORP_PREPUSH_MODE=fast` que roda `test-surgical` (blast radius do diff) + contratos/wiring/secret scan; default permanece strict. CI continua strict completo como gate obrigatorio.

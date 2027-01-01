@@ -23,12 +23,13 @@
 
 ## 3. Pre-push reprovado
 
-1. Leia o motivo: o `audit --strict` agora imprime as linhas `FAILED`/`ERROR` do pytest (`IMP-0086`).
-2. Teste isolado de PATH: rode o teste com `.venv\Scripts` no `PATH` -- se passar só assim, é dependência de ambiente (`IMP-0085`/`IMP-0090`).
-3. Memória do sandbox: `CORP_PREPUSH_WORKERS=2` reduz os workers (`IMP-0087`).
-4. Ratchet estrutural: `pytest tests/test_structural_budget.py -q` mostra o símbolo que cresceu -- extraia código em vez de subir o baseline.
-5. Reachability: módulo CLI-only deve ser declarado `OFFLINE_TOOL` com justificativa ou exposto no loop vivo.
-6. Piso de cobertura (ratchet, `IMP-0108`): hoje **87%** (baseline medido em 2026-12-22 no job combinado do CI). O piso **só sobe** -- código novo sem teste derruba o `coverage-gate` e precisa vir com testes, não com rebaixamento do piso.
+1. Leia o motivo: o audit --strict agora imprime as linhas FAILED/ERROR do pytest (IMP-0086).
+2. Teste isolado de PATH: rode o teste com .venv\Scripts no PATH -- se passar so assim, e dependencia de ambiente (IMP-0085/IMP-0090).
+3. Memoria do sandbox: CORP_PREPUSH_WORKERS=2 reduz os workers (IMP-0087).
+4. Modo fast opcional (opt-in, IMP-0134): CORP_PREPUSH_MODE=fast roda secret scan + audit --contracts + audit --wiring --strict + test-surgical --base-branch ${CORP_PREPUSH_BASE_BRANCH:-main} (blast radius do diff). **Default permanece strict** (smoke completo) e **a CI continua strict obrigatoria** -- o modo fast e apenas feedback local mais rapido, nao substitui o gate real.
+5. Ratchet estrutural: pytest tests/test_structural_budget.py -q mostra o simbolo que cresceu -- extraia codigo em vez de subir o baseline.
+6. Reachability: modulo CLI-only deve ser declarado OFFLINE_TOOL com justificativa ou exposto no loop vivo.
+7. Piso de cobertura (ratchet, IMP-0108): hoje **87%** (baseline medido em 2026-12-22 no job combinado do CI). O piso **só sobe** -- codigo novo sem teste derruba o coverage-gate e precisa vir com testes, nao com rebaixamento do piso.
 
 ## 4. Ticket ruim (pedido vago)
 

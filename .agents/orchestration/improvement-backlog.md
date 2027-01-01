@@ -2151,7 +2151,7 @@ Este cat├ílogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline
 
 ### ✅ IMP-0149: Modo Aprendizado (quiz pos-tarefa, glossario, erros comuns)
 - **Categoria**: `LEARNING`
-- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P1)
+- **Status**: `VERIFIED` (mergeado em 2027-01-01 via PR #185; CI verde)
 - **Prioridade**: P1
 - **Data de Descoberta**: 2027-01-01
 - **Problema / Limitacao Atual**: resolver nao garante aprender.

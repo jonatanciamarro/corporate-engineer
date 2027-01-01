@@ -85,6 +85,16 @@ def _get_fallback_logger() -> logging.Logger:
         handler = _DynamicStderrHandler()
         handler.setFormatter(logging.Formatter("%(message)s"))
         fallback_logger.addHandler(handler)
+    # IMP-0145: fallback payloads pass through the redacting filter so secrets/PII
+    # never reach stderr captures in clear text. Imported lazily to avoid a cycle
+    # (quality.data_governance does not depend on telemetry).
+    try:
+        from corporate_engineer.quality.data_governance import RedactingLogFilter
+
+        if not any(isinstance(f, RedactingLogFilter) for f in fallback_logger.filters):
+            fallback_logger.addFilter(RedactingLogFilter())
+    except (ImportError, OSError, RuntimeError):
+        pass
     return fallback_logger
 
 

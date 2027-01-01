@@ -186,6 +186,13 @@ def _render_config(stack_info: dict[str, Any], mode: str) -> dict[str, Any]:
             "typecheck": stack_info["typecheck_cmd"],
         },
         "policy": {"fail_closed": True, "allow_push": True, "secret_scan": True},
+        "safe_mode": "confirm",
+        "data_policy": {
+            "classification": ["PUBLIC", "INTERNAL", "SECRET"],
+            "redact_logs": True,
+            "block_secrets": True,
+            "require_confirmation_for_destructive": True,
+        },
     }
 
 

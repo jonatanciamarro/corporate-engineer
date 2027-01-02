@@ -538,3 +538,24 @@ def check_flaky_quarantine(workspace_root: Path) -> list[ContractViolation]:  # 
                         )
                     )
     return violations
+
+
+def check_traceability_matrix(workspace_root: Path) -> list[ContractViolation]:
+    """BLOCK REQ MEDIUM/HIGH without test citation or BDD scenario (IMP-0152)."""
+    from corporate_engineer.quality.traceability_matrix import build_traceability_matrix
+
+    matrix = build_traceability_matrix(workspace_root)
+    violations: list[ContractViolation] = []
+    for gap in matrix.gaps:
+        violations.append(
+            ContractViolation(
+                contract_id="req-traceability",
+                severity=ContractSeverity.BLOCK,
+                detail=f"{gap.req_id} ({gap.ticket}, {gap.risk_level}): {gap.reason}",
+                remediation=(
+                    "Adicione teste em tests/**/*.py citando o REQ-ID ou cenario BDD "
+                    "em tests/features/ (IMP-0152)."
+                ),
+            )
+        )
+    return violations

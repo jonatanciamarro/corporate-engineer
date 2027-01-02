@@ -12,6 +12,7 @@ import re
 import subprocess
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from corporate_engineer.models import (
@@ -26,6 +27,7 @@ from corporate_engineer.quality.traceability_contracts import (
     check_pr_evidence,
     check_spec_traceability,
     check_threat_traceability,
+    check_traceability_matrix,
 )
 
 _BRANCH_RE = re.compile(r"^(feat|fix|docs|perf|refactor|test|chore)/[A-Za-z0-9._-]+$")
@@ -50,6 +52,10 @@ _SPEC_SECRET_RES: tuple[re.Pattern[str], ...] = (
 # docs/history/ e este teto e um ratchet (so desce, nunca sobe).
 STATE_SIZE_CEILING_BYTES = 45_000
 
+_EXTERNAL_CONTRACT_HANDLERS: dict[str, Callable[[Path], list[ContractViolation]]] = {
+    "req-traceability": check_traceability_matrix,
+}
+
 _SCOPES: dict[str, tuple[str, ...]] = {
     "commit": ("branch-discipline",),
     "message": ("conventional-commit",),
@@ -61,6 +67,7 @@ _SCOPES: dict[str, tuple[str, ...]] = {
         "agents-reachability",
         "spec-traceability",
         "threat-traceability",
+        "req-traceability",
         "glossary-drift",
         "encoding-hygiene",
         "flaky-quarantine",
@@ -76,6 +83,7 @@ _SCOPES: dict[str, tuple[str, ...]] = {
         "agents-reachability",
         "spec-traceability",
         "threat-traceability",
+        "req-traceability",
         "encoding-hygiene",
         "flaky-quarantine",
         "pr-evidence",
@@ -202,6 +210,10 @@ class ContractEnforcer:
             checked: list[str] = []
             for contract_id in requested:
                 checked.append(contract_id)
+                external = _EXTERNAL_CONTRACT_HANDLERS.get(contract_id)
+                if external is not None:
+                    violations.extend(external(self.workspace_root))
+                    continue
                 handler = getattr(self, f"_check_{contract_id.replace('-', '_')}", None)
                 if handler is None:
                     violations.append(

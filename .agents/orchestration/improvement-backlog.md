@@ -2196,7 +2196,7 @@ Este cat├ílogo preserva ideias e melhorias identificadas pelo **Corp-Pipeline
 
 ### ✅ IMP-0152: Rastreabilidade SDD/BDD/TDD (req <-> teste <-> codigo <-> PR)
 - **Categoria**: `TRACEABILITY` | `QA`
-- **Status**: `APPROVED` (aprovado pelo usuario em 2027-01-01; ordem P1)
+- **Status**: `IMPLEMENTED` (2027-01-02; PR-CORP-136 / branch `feat/IMP-0152-traceability-matrix`; matriz REQ<->teste<->cenario<->codigo<->PR + contrato `req-traceability` + CLI `traceability`; 20 testes verdes)
 - **Prioridade**: P1
 - **Data de Descoberta**: 2027-01-01
 - **Problema / Limitacao Atual**: *DDs existem em partes; falta elo ponta a ponta.

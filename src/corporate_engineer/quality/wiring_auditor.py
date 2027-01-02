@@ -424,6 +424,9 @@ DEFAULT_OFFLINE_TOOL_ALLOWLIST: tuple[str, ...] = (
     "corporate_engineer.quality.reasoning_report",
     # Gate unblock explainer (IMP-0150): reachable via `gate-explain` CLI.
     "corporate_engineer.quality.gate_explainer",
+    # Traceability matrix (IMP-0152): reachable via `traceability` CLI and
+    # `req-traceability` contract; read-only renderer, no hook/MCP surface.
+    "corporate_engineer.quality.traceability_matrix",
     # Data classification/redaction + safe-mode (IMP-0145): reachable via `data-governance` CLI
     # and consumed by hooks/telemetry through RedactingLogFilter; no MCP tool by design.
     "corporate_engineer.quality.data_governance",

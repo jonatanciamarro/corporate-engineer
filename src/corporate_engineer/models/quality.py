@@ -225,6 +225,10 @@ class PhaseOrderRule(_FrozenDTO):
     before: str = Field(description="Engine that must execute first / be present")
     after: str = Field(description="Engine whose presence requires `before`")
     description: str = Field(default="", description="Human-readable rationale")
+    skip_marker: str | None = Field(
+        default=None,
+        description="Optional explicit event proving `before` was intentionally skipped",
+    )
 
 
 class PhaseContractViolation(_FrozenDTO):

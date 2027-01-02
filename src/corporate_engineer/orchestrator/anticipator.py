@@ -31,6 +31,7 @@ from corporate_engineer.quality.phase_contract import (
     ENGINE_CONTEXT,
     ENGINE_MENTOR,
     ENGINE_OQVF,
+    ENGINE_OQVF_SKIPPED,
     ENGINE_REFINER,
     PHASE_0,
     PhaseEventRecorder,
@@ -260,6 +261,8 @@ class ProactiveAnticipator:
                 frontier_advisory
             )
             PhaseEventRecorder.record(PHASE_0, ENGINE_OQVF)
+        else:
+            PhaseEventRecorder.record(PHASE_0, ENGINE_OQVF_SKIPPED)
 
         # 1d. Staff Mentor: pedagogia sobre a decisão já emitida (sempre; profundidade por risco).
         staff_brief = self.staff_mentor.build_brief(

@@ -32,6 +32,7 @@ GATE_2 = "GATE_2"
 ENGINE_REFINER = "refiner"
 ENGINE_CONTEXT = "context"
 ENGINE_OQVF = "o-que-voce-faria"
+ENGINE_OQVF_SKIPPED = "o-que-voce-faria-skipped"
 ENGINE_MENTOR = "mentor"
 ENGINE_ADVISORY = "advisory"
 ENGINE_AUDIT = "audit"
@@ -100,6 +101,7 @@ class PhaseContractAuditor:
             before=ENGINE_OQVF,
             after=ENGINE_MENTOR,
             description="The mentor must teach the decision already issued by the advisor.",
+            skip_marker=ENGINE_OQVF_SKIPPED,
         ),
         PhaseOrderRule(
             rule_id="G1-ADV-MENTOR",
@@ -138,23 +140,35 @@ class PhaseContractAuditor:
             observed = grouped.get(rule.phase, [])
             if rule.after not in observed:
                 continue
-            if rule.before not in observed:
+            if rule.before in observed:
+                if observed.index(rule.before) > observed.index(rule.after):
+                    violations.append(
+                        PhaseContractViolation(
+                            rule_id=rule.rule_id,
+                            phase=rule.phase,
+                            expected=f"{rule.before} antes de {rule.after}",
+                            observed=" -> ".join(observed),
+                            detail=rule.description,
+                        )
+                    )
+            elif rule.skip_marker is not None and rule.skip_marker in observed:
+                if observed.index(rule.skip_marker) > observed.index(rule.after):
+                    violations.append(
+                        PhaseContractViolation(
+                            rule_id=rule.rule_id,
+                            phase=rule.phase,
+                            expected=f"{rule.skip_marker} antes de {rule.after}",
+                            observed=" -> ".join(observed),
+                            detail=rule.description,
+                        )
+                    )
+            else:
                 violations.append(
                     PhaseContractViolation(
                         rule_id=rule.rule_id,
                         phase=rule.phase,
                         expected=f"{rule.before} antes de {rule.after}",
                         observed=f"{rule.after} sem {rule.before}",
-                        detail=rule.description,
-                    )
-                )
-            elif observed.index(rule.before) > observed.index(rule.after):
-                violations.append(
-                    PhaseContractViolation(
-                        rule_id=rule.rule_id,
-                        phase=rule.phase,
-                        expected=f"{rule.before} antes de {rule.after}",
-                        observed=" -> ".join(observed),
                         detail=rule.description,
                     )
                 )

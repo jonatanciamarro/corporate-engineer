@@ -11,7 +11,7 @@
 |---|---|---|
 | **Projeto** | `corporate-engineer` | Framework Corporativo de Engenharia com Agentes AI & Orquestrador Corp-Pipeline |
 | **Versão** | `0.1.0` | Python 3.10+ (Target: Python 3.11) |
-| **Branch Ativa** | `main` | IMP-0150 (#187) mergeado; proximo P1: IMP-0151. |
+| **Branch Ativa** | `feat/IMP-0152-traceability-matrix` | IMP-0152 em andamento (PR-CORP-136); fila aprovada IMP-0152..0155. |
 
 | **Ambiente Local** | `.venv` (Python 3.11.9) | 🟢 Ativo e verificado em 2026-12-31 (`doctor` HEALTHY); histórico de recuperações consolidado na Seção 5 |
 | **Armazenamento Total** | 🟢 **70.4 GB Livres** | Workspace em sandbox Windows (`onnxruntime 1.32.0`, `tokenizers 0.23.3`, `numpy 2.4.6`, `msvc-runtime 14.44` na `.venv`; `node v24.14.1`) |
@@ -30,7 +30,7 @@
 
 📚 **Histórico Completo (`IMP-0001`–`IMP-0035` / `CORP-DISK-CLEANUP`)**: Arquivado em [docs/history/state_archive_v1.md](docs/history/state_archive_v1.md).
 
-> **Onda Ativa**: IMP-0142 (#176) a IMP-0150 (#187) mergeados. Proximo P1: IMP-0151 (integracao GitHub/GitLab checks+comentario PR).
+> **Onda Ativa**: IMP-0152 (matriz de rastreabilidade, PR-CORP-136) em entrega; fila aprovada IMP-0153..0155 na sequencia. IMP-0142..0150 mergeados.
 > 📚 Conteúdo anterior arquivado em [docs/history/state_archive_v2.md](docs/history/state_archive_v2.md) (`IMP-0114`).
 
 ## 3. Roteiro Consolidado do Framework (Roadmap)
@@ -86,6 +86,7 @@
 
 | Data/Hora (ISO) | Autor | Resumo da Alteração |
 |---|---|---|
+| `2027-01-02` | Corp-Pipeline (IMP-0152) | Matriz de rastreabilidade SDD/BDD/TDD: `quality/traceability_matrix.py`, CLI `traceability`, contrato `req-traceability` (docs/all), wiring 6 elos; 20 testes do ticket + regressao 156 passed; correcao do skip OQVF no contrato de fase (`o-que-voce-faria-skipped`) com 4 testes; `audit --wiring --strict` PASS; ADR-077/spec/BDD/PR-CORP-136. |
 | `2027-01-01` | Corp-Pipeline (IMP-0142 MVP) | Iniciado IMP-0142 (P0-1): comando `init` (dry-run, modo advisory default, config `.corp/config.json`, baseline, hooks opcionais), testes RED/GREEN, wiring/refiner conectados. |
 | `2027-01-01` | Corp-Pipeline (IMP-0143) | IMP-0142 #176 mergeado. IMP-0143 mergeado via #177 (`b7e294f`): `load_enforcement_mode` (env/.corp/config, default strict), guard com matriz de modo (MEDIUM warn no advisory; HIGH/segredo sempre bloqueado), pre-push template mode-aware; 9 testes verdes. |
 | `2027-01-01` | Corp-Pipeline (IMP-0144) | IMP-0144 mergeado via #178 (`d822d7e`): `quality/pr_report.py` + CLI `pr-report` (Markdown/JSON determinístico, evidência explícita, NAO EXECUTADO anti-greenwashing, git metadata), template `docs/templates/pr_gate_report_template.md`, wiring/refiner/export; 13 testes verdes + 122 de regressão. |

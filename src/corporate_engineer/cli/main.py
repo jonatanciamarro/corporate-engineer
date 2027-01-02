@@ -48,6 +48,7 @@ from corporate_engineer.cli.commands.system_one import (
     handle_decide,
 )
 from corporate_engineer.cli.commands.telemetry import handle_telemetry
+from corporate_engineer.cli.commands.traceability import handle_traceability
 from corporate_engineer.cli.parser import build_parser
 
 _DISPATCH_MAP = {
@@ -85,6 +86,7 @@ _DISPATCH_MAP = {
     "data-governance": handle_data_governance,
     "interview-coach": handle_interview_coach,
     "learn": handle_learn,
+    "traceability": handle_traceability,
 }
 
 

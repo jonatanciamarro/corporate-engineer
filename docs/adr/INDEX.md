@@ -81,3 +81,4 @@
 | ADR-074 | [Phase-contract audit no run real (IMP-0138)](ADR-074-imp0138-phase-contract-runtime.md) |
 | ADR-075 | [Fonte ?nica do veredito adversarial por run (IMP-0141)](ADR-075-imp0141-dedupe-dialectical-loop.md) |
 | ADR-076 | [BDD/ATDD execut?vel na Fase 2 para MEDIUM/HIGH (IMP-0140)](ADR-076-imp0140-bdd-tdd-phase.md) |
+| ADR-077 | [Matriz de rastreabilidade REQ <-> teste <-> cenario <-> codigo <-> PR (IMP-0152)](ADR-077-imp0152-traceability-matrix.md) |

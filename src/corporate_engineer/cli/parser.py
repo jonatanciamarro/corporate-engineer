@@ -51,6 +51,7 @@ from corporate_engineer.cli.commands.system_one import (
     register_decide_parser,
 )
 from corporate_engineer.cli.commands.telemetry import register_telemetry_parser
+from corporate_engineer.cli.commands.traceability import register_traceability_parser
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -95,6 +96,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_data_governance_parser(subparsers)
     register_interview_coach_parser(subparsers)
     register_learn_parser(subparsers)
+    register_traceability_parser(subparsers)
     register_sysinit_parser(subparsers)
 
     return parser

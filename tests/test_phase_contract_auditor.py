@@ -86,6 +86,89 @@ def test_auditor_requires_audit_before_gate2_advisory() -> None:
     assert any(v.rule_id == "G2-AUDIT-ADV" for v in report.violations)
 
 
+def test_auditor_accepts_declared_phase0_advisor_skip_before_mentor() -> None:
+    from corporate_engineer.models import PhaseEvent
+    from corporate_engineer.quality.phase_contract import (
+        ENGINE_CONTEXT,
+        ENGINE_MENTOR,
+        ENGINE_OQVF_SKIPPED,
+        ENGINE_REFINER,
+        PHASE_0,
+        PhaseContractAuditor,
+    )
+
+    auditor = PhaseContractAuditor(workspace_root=WORKSPACE_ROOT)
+    skipped = [
+        PhaseEvent(phase=PHASE_0, engine=ENGINE_REFINER, sequence=1),
+        PhaseEvent(phase=PHASE_0, engine=ENGINE_CONTEXT, sequence=2),
+        PhaseEvent(phase=PHASE_0, engine=ENGINE_OQVF_SKIPPED, sequence=3),
+        PhaseEvent(phase=PHASE_0, engine=ENGINE_MENTOR, sequence=4),
+    ]
+
+    report = auditor.audit(skipped)
+
+    assert report.passed is True
+    assert report.violations == []
+
+
+def test_auditor_rejects_mentor_without_advisor_or_declared_skip() -> None:
+    from corporate_engineer.models import PhaseEvent
+    from corporate_engineer.quality.phase_contract import PhaseContractAuditor
+
+    auditor = PhaseContractAuditor(workspace_root=WORKSPACE_ROOT)
+    missing_advisor = [
+        PhaseEvent(phase="PHASE_0", engine="refiner", sequence=1),
+        PhaseEvent(phase="PHASE_0", engine="context", sequence=2),
+        PhaseEvent(phase="PHASE_0", engine="mentor", sequence=3),
+    ]
+
+    report = auditor.audit(missing_advisor)
+
+    assert report.passed is False
+    assert any(v.rule_id == "P0-OQVF-MENTOR" for v in report.violations)
+
+
+def test_auditor_rejects_skip_marker_after_mentor() -> None:
+    from corporate_engineer.models import PhaseEvent
+    from corporate_engineer.quality.phase_contract import PhaseContractAuditor
+
+    auditor = PhaseContractAuditor(workspace_root=WORKSPACE_ROOT)
+    late_skip = [
+        PhaseEvent(phase="PHASE_0", engine="refiner", sequence=1),
+        PhaseEvent(phase="PHASE_0", engine="context", sequence=2),
+        PhaseEvent(phase="PHASE_0", engine="mentor", sequence=3),
+        PhaseEvent(phase="PHASE_0", engine="o-que-voce-faria-skipped", sequence=4),
+    ]
+
+    report = auditor.audit(late_skip)
+
+    assert report.passed is False
+    assert any(v.rule_id == "P0-OQVF-MENTOR" for v in report.violations)
+
+
+def test_low_risk_bypass_records_auditable_advisor_skip(tmp_path: Path) -> None:
+    from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
+    from corporate_engineer.quality.phase_contract import (
+        ENGINE_MENTOR,
+        ENGINE_OQVF,
+        ENGINE_OQVF_SKIPPED,
+        PhaseContractAuditor,
+        PhaseEventRecorder,
+    )
+
+    recorder = PhaseEventRecorder()
+    with recorder.capture() as events:
+        plan = ProactiveAnticipator(workspace_path=tmp_path).anticipate("git status")
+
+    engines = [event.engine for event in events if event.phase == "PHASE_0"]
+    assert plan.risk_level == "LOW"
+    assert plan.frontier_advisory is None
+    assert ENGINE_OQVF not in engines
+    assert ENGINE_OQVF_SKIPPED in engines
+    assert engines.index(ENGINE_OQVF_SKIPPED) < engines.index(ENGINE_MENTOR)
+    assert PhaseContractAuditor(workspace_root=tmp_path).audit(events).passed is True
+
+
 def test_phase0_live_instrumentation_is_audited(tmp_path: Path) -> None:
     from corporate_engineer.orchestrator.anticipator import ProactiveAnticipator
     from corporate_engineer.quality.phase_contract import (

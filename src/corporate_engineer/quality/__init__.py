@@ -60,6 +60,14 @@ from corporate_engineer.quality.traceability_contracts import (
     check_pr_evidence,
     check_spec_traceability,
     check_threat_traceability,
+    check_traceability_matrix,
+)
+from corporate_engineer.quality.traceability_matrix import (
+    RequirementTrace,
+    TraceabilityGap,
+    TraceabilityMatrix,
+    build_traceability_matrix,
+    render_traceability_markdown,
 )
 from corporate_engineer.quality.wiring_auditor import CapabilityWiringAuditor
 
@@ -78,19 +86,24 @@ __all__ = [
     "RealityAuditEngine",
     "ReasoningReport",
     "RedactingLogFilter",
+    "RequirementTrace",
     "SafeActionDecision",
     "SafeStorageCleaner",
     "StructuralBudgetAuditor",
     "SurgicalTestRunner",
+    "TraceabilityGap",
+    "TraceabilityMatrix",
     "bootstrap_repo",
     "build_reasoning_report",
     "build_report",
+    "build_traceability_matrix",
     "check_encoding_hygiene",
     "check_flaky_quarantine",
     "check_glossary_drift",
     "check_pr_evidence",
     "check_spec_traceability",
     "check_threat_traceability",
+    "check_traceability_matrix",
     "classify_text",
     "collect_changes",
     "evaluate_safe_action",
@@ -104,6 +117,7 @@ __all__ = [
     "register_windows_dll_directories",
     "render_markdown",
     "render_reasoning_markdown",
+    "render_traceability_markdown",
     "scan_spec_scaffold",
     "write_scaffold_stub",
 ]
